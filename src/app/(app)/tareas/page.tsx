@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { SlidersHorizontal } from "lucide-react";
+import { ListFilter } from "lucide-react";
 import { Header } from "@/components/Header";
 import { SegmentedControl } from "@/components/SegmentedControl";
+import { focusRing } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Tareas" };
 
@@ -16,12 +17,13 @@ export default function TareasPage() {
         ]}
         defaultValue="mine"
       />
+      {/* Opens the filters modal in phase 2. */}
       <button
         type="button"
         aria-label="Filtros"
-        className="grid size-11 shrink-0 place-items-center rounded-full border border-border bg-surface text-ink-2 hover:bg-segment focus-visible:outline-2 focus-visible:outline-primary"
+        className={`grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface text-ink ${focusRing}`}
       >
-        <SlidersHorizontal aria-hidden size={20} strokeWidth={1.75} />
+        <ListFilter aria-hidden size={20} strokeWidth={2} />
       </button>
     </Header>
   );

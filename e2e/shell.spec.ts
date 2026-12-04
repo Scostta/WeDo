@@ -17,7 +17,7 @@ test("bottom bar has 5 slots and every tab navigates", async ({ page }) => {
   await page.goto("/tareas");
   const nav = page.getByRole("navigation", { name: "Principal" });
   await expect(nav.getByRole("listitem")).toHaveCount(5);
-  await expect(nav.getByRole("button", { name: "Nueva tarea" })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Añadir tarea" })).toBeVisible();
 
   for (const tab of TABS) {
     const link = nav.getByRole("link", { name: tab.label });
@@ -33,9 +33,9 @@ for (const tab of TABS) {
     await page.goto(tab.path);
 
     const header = page.getByRole("banner");
-    await expect(header.getByRole("button", { name: /cambiar de grupo/ })).toBeVisible();
+    await expect(header.getByRole("button", { name: "Cambiar de grupo. Grupo actual: Casa" })).toBeVisible();
     await expect(header.getByRole("button", { name: "Avisos" })).toBeVisible();
-    await expect(header.getByRole("button", { name: "Perfil y ajustes" })).toBeVisible();
+    await expect(header.getByRole("button", { name: "Tu perfil y ajustes" })).toBeVisible();
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,

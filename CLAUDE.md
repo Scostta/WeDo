@@ -7,12 +7,12 @@
 ## Stack
 
 - **Next.js (App Router) + TypeScript estricto + Tailwind CSS.**
-- **Supabase**: Postgres, Auth (magic link por email), Realtime para la lista de tareas, RLS en todas las tablas. Todo el esquema del proyecto vive en un schema propio `tareas` (no en `public`).
+- **Supabase**: Postgres, Auth (magic link por email: el correo lleva el enlace **y** un código de 6 dígitos, porque en iOS la PWA instalada no comparte sesión con Safari), Realtime para la lista de tareas, RLS en todas las tablas. Todo el esquema del proyecto vive en un schema propio `tareas` (no en `public`).
 - **PWA instalable** (manifest + service worker). No hay app nativa. Debe funcionar instalada en Android (Chrome) e iPhone (Safari → Añadir a pantalla de inicio).
 - **Web Push** con VAPID (`web-push` en servidor). En iOS solo funciona con la PWA instalada y el permiso se pide tras un toque del usuario.
 - **Drag & drop**: `@dnd-kit` (con soporte táctil: mantener pulsado para arrastrar).
 - **Fechas**: `date-fns` + `date-fns-tz`. Zona horaria por defecto `Europe/Madrid`. En BD todo en `timestamptz`.
-- **Tests**: Vitest (lógica pura: parser, insights, recurrencias), Playwright (humo e2e a 390×844).
+- **Tests**: Vitest (lógica pura: parser, insights, recurrencias), pgTAP (RLS, en `supabase/tests/`), Playwright (humo e2e a 390×844).
 - Gestor de paquetes: pnpm.
 
 No añadir: Redux/Zustand (usar estado de React + Server Actions + Realtime), ORMs (usar el cliente de Supabase con tipos generados), librerías de UI completas (componentes propios con Tailwind), IA para parsear texto (ver "Alta rápida").
@@ -24,13 +24,15 @@ pnpm dev            # Next en local
 pnpm lint           # ESLint
 pnpm typecheck      # tsc --noEmit
 pnpm test           # Vitest
-pnpm e2e            # Playwright
-supabase start      # Supabase local
-supabase db reset   # aplica migraciones + seed
+pnpm test:db        # pgTAP (RLS) contra Supabase local
+pnpm e2e            # Playwright (build de producción en :3100; necesita Supabase local)
+pnpm supabase start      # Supabase local (CLI como devDependency; API en :55321, Mailpit en :55324)
+pnpm supabase db reset   # aplica migraciones + seed
+pnpm env:local      # crea .env.local desde Supabase local sin mostrar valores
 pnpm gen:types      # supabase gen types → src/lib/database.types.ts
 ```
 
-Antes de dar algo por terminado: `pnpm lint && pnpm typecheck && pnpm test` en verde. Si tocas una pantalla, también `pnpm e2e`.
+Antes de dar algo por terminado: `pnpm lint && pnpm typecheck && pnpm test` en verde. Si tocas la BD, también `pnpm test:db`. Si tocas una pantalla, también `pnpm e2e`.
 
 ## Estructura
 
@@ -58,6 +60,7 @@ public/
   icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png, favicon.svg, favicon-32.png
 docs/
   PROMPT-claude-code.md  # plan por fases
+  design/              # capturas de cada pantalla + fuente del diseño
   brand/               # guía de identidad (PDF), originales PNG y notas de uso de los archivos
 ```
 
@@ -81,7 +84,7 @@ Reglas:
 
 ## Reglas de UX (vienen del diseño aprobado)
 
-Diseño de referencia: canvas "App de tareas compartidas" en Claude, con 13 pantallas. Resumen de lo que no se negocia:
+Diseño de referencia: **`docs/design/`** (capturas de las 13 pantallas en `pantallas/`, fuente del diseño en `fuente/`; ver su README). Antes de maquetar una pantalla, abre su captura. Resumen de lo que no se negocia:
 
 - **Barra inferior de 5 huecos**: Tareas · Timeline · **+** (centro) · Resumen · Grupo. No se añaden más pestañas.
 - **Cabecera común** en las 4 pestañas: a la izquierda «Nombre del grupo ▾» (abre el cambio de grupo) y el título; a la derecha la campana (abre los avisos en un popover) y el avatar (abre perfil → Ajustes).

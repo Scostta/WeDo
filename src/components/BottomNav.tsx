@@ -2,15 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, ChartColumn, ListChecks, Plus, Users, type LucideIcon } from "lucide-react";
+import { ChartLine, Plus, SquareCheckBig, Users, type LucideProps } from "lucide-react";
 import { TABS, isActive } from "@/lib/nav";
+import { focusRing } from "./ui";
 
-const ICONS: Record<(typeof TABS)[number]["href"], LucideIcon> = {
-  "/tareas": ListChecks,
-  "/timeline": CalendarDays,
-  "/resumen": ChartColumn,
+/** Timeline icon from the design (staggered bars); no exact Lucide match. */
+function TimelineIcon(props: LucideProps) {
+  return (
+    <svg viewBox="0 0 24 24" width={props.size} height={props.size} fill="none" stroke="currentColor"
+      strokeWidth={props.strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 6h10" />
+      <path d="M8 12h12" />
+      <path d="M4 18h8" />
+    </svg>
+  );
+}
+
+const ICONS = {
+  "/tareas": SquareCheckBig,
+  "/timeline": TimelineIcon,
+  "/resumen": ChartLine,
   "/grupo": Users,
-};
+} satisfies Record<(typeof TABS)[number]["href"], unknown>;
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -20,15 +33,15 @@ export function BottomNav() {
     const Icon = ICONS[tab.href];
     const active = isActive(pathname, tab.href);
     return (
-      <li>
+      <li className="flex justify-center">
         <Link
           href={tab.href}
           aria-current={active ? "page" : undefined}
-          className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
-            active ? "text-primary" : "text-ink-2"
-          }`}
+          className={`flex min-h-12 w-16 flex-col items-center justify-end gap-[3px] rounded-xl text-[11px] ${
+            active ? "font-semibold text-primary" : "font-medium text-ink-2"
+          } ${focusRing}`}
         >
-          <Icon aria-hidden size={22} strokeWidth={active ? 2.25 : 1.75} />
+          <Icon aria-hidden size={22} strokeWidth={2} />
           {tab.label}
         </Link>
       </li>
@@ -38,19 +51,19 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Principal"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface px-3 pt-2 pb-[max(env(safe-area-inset-bottom),12px)]"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5 items-center">
+      <ul className="mx-auto grid max-w-md grid-cols-5 items-end">
         {tabLink(tareas)}
         {tabLink(timeline)}
         <li className="flex justify-center">
-          {/* Opens the quick-add sheet in phase 4. */}
+          {/* Opens the quick-add sheet in phase 4 (long press: dictation). */}
           <button
             type="button"
-            aria-label="Nueva tarea"
-            className="-mt-6 grid size-14 place-items-center rounded-full bg-primary text-white shadow-lg shadow-primary/30 hover:bg-primary-strong active:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            aria-label="Añadir tarea"
+            className={`-mt-[30px] grid size-16 place-items-center rounded-full bg-primary text-white shadow-[0_8px_20px_rgb(116_53_220/0.35)] hover:bg-primary-strong active:bg-primary-strong ${focusRing}`}
           >
-            <Plus aria-hidden size={28} strokeWidth={2.25} />
+            <Plus aria-hidden size={28} strokeWidth={2.5} />
           </button>
         </li>
         {tabLink(resumen)}
