@@ -62,6 +62,7 @@ public/
 docs/
   PROMPT-claude-code.md  # plan por fases
   deploy.md            # pasos para Vercel + Supabase (reloj de avisos, SMTP, VAPID)
+  checklist-dispositivos.md  # pruebas a mano en Android e iPhone reales
   design/              # capturas de cada pantalla + fuente del diseño
   brand/               # guía de identidad (PDF), originales PNG y notas de uso de los archivos
 ```

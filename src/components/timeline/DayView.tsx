@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
+import { StretchedLink } from "@/components/StretchedLink";
 import { focusRing } from "@/components/ui";
 import { CATEGORY_DOT } from "@/lib/colors";
 import { isOverdue, TIME_ZONE } from "@/lib/dates";
@@ -51,7 +51,12 @@ function DayStrip() {
               on ? "bg-ink text-white" : day === today ? "bg-surface shadow-sm" : ""
             } ${focusRing}`}
           >
-            <span className={`text-[11px] ${on ? "text-white/75" : "text-ink-2"}`}>{DAY_LETTERS[i]}</span>
+            {/* Letter drawn with CSS: the button's name is the full day («Lunes 30, 2 tareas»). */}
+            <span
+              aria-hidden
+              data-letter={DAY_LETTERS[i]}
+              className={`text-[11px] before:content-[attr(data-letter)] ${on ? "text-white/75" : "text-ink-2"}`}
+            />
             <span className={`text-base font-semibold ${on ? "text-white" : "text-ink"}`}>{date.getDate()}</span>
             <span aria-hidden className="flex h-[5px] gap-[2px]">
               {tasks.slice(0, 4).map((t) => (
@@ -103,15 +108,16 @@ export function DayView() {
                   aria-hidden
                   className={`mt-4 size-3 shrink-0 rounded-full ring-4 ring-bg ${late ? "bg-danger" : category ? CATEGORY_DOT[category.color] : "bg-ink-3"}`}
                 />
-                <Link
-                  href={href(t.id)}
-                  scroll={false}
-                  aria-label={`Abrir «${t.title}»`}
-                  className={`flex min-w-0 flex-1 flex-col gap-1.5 rounded-[14px] border bg-surface px-3 py-2.5 ${
+                <div
+                  className={`relative flex min-w-0 flex-1 flex-col gap-1.5 rounded-[14px] border bg-surface px-3 py-2.5 ${
                     late ? "border-danger/25" : "border-border"
-                  } ${t.doneAt ? "opacity-70" : ""} ${focusRing}`}
+                  }`}
                 >
-                  <span className={`text-sm font-medium ${t.doneAt ? "text-ink-2 line-through" : "text-ink"}`}>{t.title}</span>
+                  <StretchedLink
+                    href={href(t.id)}
+                    title={t.title}
+                    className={`text-sm font-medium ${t.doneAt ? "text-ink-2 line-through" : "text-ink"}`}
+                  />
                   <span className={`flex items-center gap-1.5 text-xs ${late ? "font-semibold text-danger" : "text-ink-2"}`}>
                     <Avatar name={name} size={20} />
                     {name}
@@ -125,7 +131,7 @@ export function DayView() {
                       />
                     </span>
                   ) : null}
-                </Link>
+                </div>
               </li>
             );
           })}

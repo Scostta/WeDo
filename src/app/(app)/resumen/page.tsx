@@ -42,9 +42,9 @@ function WeekNav({ monday, current }: { monday: string; current: string }) {
         </span>
       </div>
       {monday >= current ? (
-        <span aria-disabled="true" aria-label="Semana siguiente" className={`${arrow} text-ink-3`}>
+        <button type="button" disabled aria-label="Semana siguiente" className={`${arrow} text-ink-3`}>
           <ChevronRight aria-hidden size={20} strokeWidth={2} />
-        </span>
+        </button>
       ) : (
         <Link href={`/resumen?semana=${shiftDays(monday, 7)}`} scroll={false} aria-label="Semana siguiente" className={`${arrow} text-ink`}>
           <ChevronRight aria-hidden size={20} strokeWidth={2} />
@@ -114,7 +114,7 @@ async function Summary({ searchParams }: { searchParams: PageProps<"/resumen">["
       <Header title="Resumen">
         <WeekNav monday={monday} current={current} />
       </Header>
-      <div className="flex flex-col gap-3.5 px-5 pt-1 pb-6">
+      <main className="flex flex-col gap-3.5 px-5 pt-1 pb-6">
         <section aria-labelledby="done-title" className="flex flex-col gap-3 rounded-[20px] bg-ink p-[18px] text-white">
           <div className="flex items-baseline justify-between gap-2">
             <h2 id="done-title" className="text-xs font-semibold tracking-[0.4px] text-white/75">
@@ -228,7 +228,7 @@ async function Summary({ searchParams }: { searchParams: PageProps<"/resumen">["
             </ul>
           </section>
         ) : null}
-      </div>
+      </main>
     </>
   );
 }

@@ -34,7 +34,7 @@ export function GroupSwitcher({ groups, activeId }: { groups: MyGroup[]; activeI
       side="left"
       top={52}
       triggerLabel={`Cambiar de grupo. Grupo actual: ${active?.name ?? ""}`}
-      triggerClassName={`-my-2 -ml-2 inline-flex h-11 max-w-full items-center gap-1 self-start rounded-lg px-2 text-[13px] font-semibold text-ink-2 hover:text-ink ${focusRing}`}
+      triggerClassName={`-my-2 -ml-2 inline-flex h-11 max-w-56 items-center gap-1 self-start rounded-lg px-2 text-[13px] font-semibold text-ink-2 hover:text-ink ${focusRing}`}
       trigger={
         <>
           <span className="truncate">{active?.name}</span>

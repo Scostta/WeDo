@@ -13,12 +13,11 @@ import {
   type Announcements,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import Link from "next/link";
 import { forwardRef, useState, type HTMLAttributes } from "react";
 import { formatInTimeZone } from "date-fns-tz";
 import { Info } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
-import { focusRing } from "@/components/ui";
+import { StretchedLink } from "@/components/StretchedLink";
 import { CATEGORY_DOT } from "@/lib/colors";
 import { isOverdue, TIME_ZONE } from "@/lib/dates";
 import type { TimelineTask } from "@/lib/tasks";
@@ -26,32 +25,25 @@ import { dayItems, dayLabel } from "@/lib/timeline";
 import { useDetailHref } from "./DayView";
 import { useTimeline } from "./TimelineProvider";
 
-type RowProps = { task: TimelineTask; href?: string; dragging?: boolean; overlay?: boolean } & HTMLAttributes<HTMLElement>;
+type RowProps = { task: TimelineTask; href?: string; dragging?: boolean; overlay?: boolean } & HTMLAttributes<HTMLDivElement>;
 
-const Row = forwardRef<HTMLAnchorElement, RowProps>(function Row({ task, href, dragging, overlay, className, ...rest }, ref) {
+const Row = forwardRef<HTMLDivElement, RowProps>(function Row({ task, href, dragging, overlay, className, ...rest }, ref) {
   const { categories, memberName, now } = useTimeline();
   const late = isOverdue(task, now);
   const category = categories.find((c) => c.id === task.categoryId);
-  const classes = `flex min-h-11 items-center gap-2.5 rounded-xl border bg-surface px-2.5 select-none [-webkit-touch-callout:none] ${
+  const classes = `relative flex min-h-11 items-center gap-2.5 rounded-xl border bg-surface px-2.5 select-none [-webkit-touch-callout:none] ${
     late ? "border-danger/25" : "border-border"
-  } ${dragging ? "opacity-40" : ""} ${overlay ? "cursor-grabbing shadow-[0_12px_30px_rgb(28_24_54/0.18)]" : "cursor-grab"} ${focusRing} ${className ?? ""}`;
-  const body = (
-    <>
+  } ${dragging ? "opacity-40" : ""} ${overlay ? "cursor-grabbing shadow-[0_12px_30px_rgb(28_24_54/0.18)]" : "cursor-grab"} ${className ?? ""}`;
+  const titleClass = `min-w-0 flex-1 truncate text-sm font-medium ${task.doneAt ? "text-ink-2 line-through" : "text-ink"}`;
+  return (
+    <div ref={ref} className={classes} {...rest}>
       <span className="w-10 shrink-0 text-xs font-semibold text-ink-2">
         {task.allDay ? "Día" : formatInTimeZone(new Date(task.dueAt), TIME_ZONE, "HH:mm")}
       </span>
       <span aria-hidden className={`size-2 shrink-0 rounded-full ${late ? "bg-danger" : category ? CATEGORY_DOT[category.color] : "bg-ink-3"}`} />
-      <span className={`min-w-0 flex-1 truncate text-sm font-medium ${task.doneAt ? "text-ink-2 line-through" : "text-ink"}`}>
-        {task.title}
-      </span>
+      {href ? <StretchedLink href={href} title={task.title} className={titleClass} /> : <span className={titleClass}>{task.title}</span>}
       <Avatar name={memberName(task.assigneeId)} size={24} />
-    </>
-  );
-  if (!href) return <div className={classes}>{body}</div>;
-  return (
-    <Link ref={ref} href={href} scroll={false} aria-label={`Abrir «${task.title}»`} className={classes} {...rest}>
-      {body}
-    </Link>
+    </div>
   );
 });
 

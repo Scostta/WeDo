@@ -22,6 +22,7 @@ import { buildSections, type BoardTask, type Section } from "@/lib/board";
 import { isOverdue } from "@/lib/dates";
 import { useBoard } from "./BoardProvider";
 import { TaskCard } from "./TaskCard";
+import { WelcomeCard } from "./WelcomeCard";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -124,7 +125,7 @@ function TaskSection({ section, dragging, forceDoneOpen }: { section: Section; d
 
 /** The task list grouped by category, with drag & drop between categories. */
 export function BoardList() {
-  const { tasks, categories, filters, me, now, memberName, moveToSection } = useBoard();
+  const { tasks, categories, members, group, filters, me, now, memberName, moveToSection } = useBoard();
   const [active, setActive] = useState<BoardTask | null>(null);
   const sections = useMemo(
     () => buildSections(tasks, categories, filters, me, now),
@@ -172,10 +173,15 @@ export function BoardList() {
         {visible.map((s) => (
           <TaskSection key={s.key} section={s} dragging={dragging} forceDoneOpen={filters.status === "done"} />
         ))}
-        {visible.length === 0 ? (
-          <p className="my-6 text-center text-sm text-ink-2">
-            {tasks.length === 0 ? "Todavía no hay tareas en este grupo." : "Nada pendiente con estos filtros."}
-          </p>
+        {tasks.length === 0 ? (
+          <WelcomeCard
+            groupName={group.name}
+            inviteCode={group.inviteCode}
+            hasMembers={members.length > 1}
+            hasCategories={categories.length > 0}
+          />
+        ) : visible.length === 0 ? (
+          <p className="my-6 text-center text-sm text-ink-2">Nada pendiente con estos filtros.</p>
         ) : null}
       </div>
       <DragOverlay dropAnimation={null}>

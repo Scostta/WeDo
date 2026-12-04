@@ -32,7 +32,9 @@ async function Timeline({ searchParams }: { searchParams: PageProps<"/timeline">
       <Header title="Timeline">
         <TimelineControls />
       </Header>
-      <TimelineBody />
+      <main>
+        <TimelineBody />
+      </main>
       <TaskDetailFromParams
         taskId={params.tarea}
         groupId={active.id}

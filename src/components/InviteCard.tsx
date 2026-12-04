@@ -3,24 +3,34 @@
 import { useState } from "react";
 import { primaryButtonBase } from "./ui";
 
-/** Share the group's invite link (opens /empezar with the code filled in) or copy it. */
+/**
+ * Shares the group's invite link (opens /empezar with the code filled in).
+ * Returns "copied" when the share sheet isn't available and it was copied instead.
+ */
+export async function shareInvite(groupName: string, code: string): Promise<"shared" | "copied"> {
+  const url = `${window.location.origin}/empezar?modo=unirme&codigo=${encodeURIComponent(code)}`;
+  const text = `Únete a «${groupName}» en WeDo con el código ${code}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: `Únete a ${groupName}`, text, url });
+      return "shared";
+    } catch {
+      // Cancelled or not allowed: fall back to copying.
+    }
+  }
+  await navigator.clipboard.writeText(`${text}: ${url}`);
+  return "copied";
+}
+
+/** Grupo › Miembros: the code and «Compartir». */
 export function InviteCard({ groupName, code }: { groupName: string; code: string }) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
-    const url = `${window.location.origin}/empezar?modo=unirme&codigo=${encodeURIComponent(code)}`;
-    const text = `Únete a «${groupName}» en WeDo con el código ${code}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: `Únete a ${groupName}`, text, url });
-        return;
-      } catch {
-        // Cancelled or not allowed: fall back to copying.
-      }
+    if ((await shareInvite(groupName, code)) === "copied") {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
     }
-    await navigator.clipboard.writeText(`${text}: ${url}`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
   }
 
   return (

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Help } from "@/components/settings/Help";
 import { PushCard } from "@/components/settings/PushCard";
 import { SettingsForm } from "@/components/settings/SettingsForm";
 import { focusRing, sheetLabelClass } from "@/components/ui";
@@ -73,6 +74,8 @@ export default function AjustesPage() {
       <Suspense fallback={<div className="h-96 rounded-card bg-surface" />}>
         <Settings />
       </Suspense>
+
+      <Help />
     </main>
   );
 }

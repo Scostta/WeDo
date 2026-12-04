@@ -25,6 +25,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/tareas">["sea
       me={user.id}
       groupId={active.id}
       nowIso={nowIso}
+      group={{ name: active.name, inviteCode: active.inviteCode }}
       initialFilters={{
         ...DEFAULT_FILTERS,
         person: typeof params.persona === "string" ? (params.persona === user.id ? "me" : params.persona) : "all",
@@ -34,7 +35,9 @@ async function Board({ searchParams }: { searchParams: PageProps<"/tareas">["sea
       <Header title="Tareas">
         <BoardControls />
       </Header>
-      <BoardList />
+      <main>
+        <BoardList />
+      </main>
       <TaskDetailFromParams
         taskId={params.tarea}
         groupId={active.id}

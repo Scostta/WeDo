@@ -5,6 +5,7 @@ import { BellRing, Share, SquarePlus } from "lucide-react";
 import { deletePushSubscription, savePushSubscription } from "@/app/actions/notifications";
 import { focusRing, primaryButtonBase } from "@/components/ui";
 import { pushSupport, type PushSupport } from "@/lib/push/support";
+import { registerServiceWorker } from "@/lib/sw";
 
 const noop = () => () => {};
 
@@ -68,7 +69,7 @@ export function PushCard() {
       const result = await Notification.requestPermission();
       setPermission(result);
       if (result !== "granted") return;
-      const registration = await navigator.serviceWorker.register("/sw.js");
+      const registration = await registerServiceWorker();
       await navigator.serviceWorker.ready;
       const sub =
         (await registration.pushManager.getSubscription()) ??

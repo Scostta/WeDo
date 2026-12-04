@@ -173,7 +173,7 @@ export function TaskDetailSheet({
                 if (!title) e.currentTarget.value = task.title;
                 else if (title !== task.title) save({ title }, { title });
               }}
-              className="w-full resize-none rounded-lg bg-transparent [field-sizing:content] text-2xl leading-tight font-bold text-ink focus:outline-2 focus:outline-primary-tint"
+              className="min-h-11 w-full resize-none rounded-lg bg-transparent [field-sizing:content] text-2xl leading-tight font-bold text-ink focus:outline-2 focus:outline-primary-tint"
             />
           </label>
           {late && when ? <p className="text-sm font-semibold text-danger">Vencida · {when}</p> : null}

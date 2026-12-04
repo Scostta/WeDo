@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { forwardRef, type HTMLAttributes } from "react";
 import { Check, Clock, GripVertical } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { CategoryPill } from "@/components/CategoryPill";
+import { StretchedLink } from "@/components/StretchedLink";
 import { focusRing } from "@/components/ui";
 import type { BoardCategory, BoardTask } from "@/lib/board";
 import { formatWhen } from "@/lib/dates";
@@ -23,17 +23,6 @@ type Props = {
   overlay?: boolean;
 } & HTMLAttributes<HTMLDivElement>;
 
-const bodyClass = "flex min-w-0 flex-1 flex-col gap-[5px] self-stretch justify-center rounded-lg py-1.5";
-
-/** The text of the card: a link to the detail, or plain (drag overlay). */
-function Body({ href, title, children }: { href?: string; title: string; children: ReactNode }) {
-  if (!href) return <div className={bodyClass}>{children}</div>;
-  return (
-    <Link href={href} scroll={false} aria-label={`Abrir «${title}»`} className={`${bodyClass} ${focusRing}`}>
-      {children}
-    </Link>
-  );
-}
 
 /** One task in the list. Long press (touch) or drag (mouse) moves it. */
 export const TaskCard = forwardRef<HTMLDivElement, Props>(function TaskCard(
@@ -66,10 +55,19 @@ export const TaskCard = forwardRef<HTMLDivElement, Props>(function TaskCard(
           {done ? <Check aria-hidden size={14} strokeWidth={3} /> : null}
         </span>
       </button>
-      <Body href={href} title={task.title}>
-        <span className={`text-[15px] leading-[1.3] font-medium ${done ? "text-ink-2 line-through" : "text-ink"}`}>
-          {task.title}
-        </span>
+      {/* The whole text area opens the detail (stretched link); the drag overlay has no link. */}
+      <div className="relative flex min-w-0 flex-1 flex-col justify-center gap-[5px] self-stretch rounded-lg py-1.5">
+        {href ? (
+          <StretchedLink
+            href={href}
+            title={task.title}
+            className={`text-[15px] leading-[1.3] font-medium ${done ? "text-ink-2 line-through" : "text-ink"}`}
+          />
+        ) : (
+          <span className={`text-[15px] leading-[1.3] font-medium ${done ? "text-ink-2 line-through" : "text-ink"}`}>
+            {task.title}
+          </span>
+        )}
         {when || category || task.stepsTotal > 0 ? (
           <span className="flex flex-wrap items-center gap-1.5 text-xs">
             {when ? (
@@ -86,7 +84,7 @@ export const TaskCard = forwardRef<HTMLDivElement, Props>(function TaskCard(
             ) : null}
           </span>
         ) : null}
-      </Body>
+      </div>
       <span role="img" aria-label={`Asignada a ${assigneeName}`}>
         <Avatar name={assigneeName} size={30} />
       </span>

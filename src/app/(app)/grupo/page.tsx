@@ -83,11 +83,11 @@ export default function GrupoPage({ searchParams }: PageProps<"/grupo">) {
           <Tabs searchParams={searchParams} />
         </Suspense>
       </Header>
-      <div className="flex flex-col gap-3 px-5 pt-1">
+      <main className="flex flex-col gap-3 px-5 pt-1">
         <Suspense fallback={<div className="h-64 rounded-card bg-surface" />}>
           <Content searchParams={searchParams} />
         </Suspense>
-      </div>
+      </main>
     </>
   );
 }

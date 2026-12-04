@@ -19,6 +19,7 @@ import type { BoardData } from "@/lib/tasks";
 
 type Board = BoardData & {
   me: string;
+  group: { name: string; inviteCode: string };
   now: Date;
   filters: Filters;
   setFilters: (filters: Filters) => void;
@@ -47,10 +48,13 @@ export function BoardProvider({
   groupId,
   nowIso,
   initialFilters = DEFAULT_FILTERS,
+  group,
   children,
 }: {
   data: BoardData;
   me: string;
+  /** For the welcome card of a new group. */
+  group: { name: string; inviteCode: string };
   groupId: string;
   /** From the URL (`?persona=`, `?categoria=`), e.g. the «Repartir tareas» insight. */
   initialFilters?: Filters;
@@ -106,6 +110,7 @@ export function BoardProvider({
       ...data,
       tasks,
       me,
+      group,
       now,
       filters: effective,
       setFilters,
@@ -122,7 +127,7 @@ export function BoardProvider({
         run({ id: task.id, patch: { categoryId } }, () => moveTask(task.id, categoryId));
       },
     };
-  }, [data, tasks, me, now, filters, setError, applyChange]);
+  }, [data, tasks, me, group, now, filters, setError, applyChange]);
 
   return (
     <BoardContext value={board}>

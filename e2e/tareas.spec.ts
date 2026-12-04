@@ -572,7 +572,7 @@ test("resumen: weekly recap, people, what's left and the week arrows", async ({ 
   // Arrows: back one week, and «next» is disabled on the current week.
   await page.goto("/resumen");
   await expect(page.getByText("Esta semana", { exact: true })).toBeVisible();
-  await expect(page.locator('[aria-label="Semana siguiente"][aria-disabled="true"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: "Semana siguiente" })).toBeDisabled();
   await page.getByRole("link", { name: "Semana anterior" }).click();
   await expect(page).toHaveURL(/\/resumen\?semana=\d{4}-\d{2}-\d{2}$/);
   await expect(page.getByText("Semana pasada", { exact: true })).toBeVisible();

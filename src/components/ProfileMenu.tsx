@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { CircleHelp, LogOut, SlidersVertical, UserPlus } from "lucide-react";
-import { signOut } from "@/app/actions/groups";
+import { CircleHelp, SlidersVertical, UserPlus } from "lucide-react";
 import { getActiveGroup } from "@/lib/groups";
 import { Avatar } from "./Avatar";
 import { Popover } from "./Popover";
-import { dangerMenuItemClass, focusRing, menuItemClass } from "./ui";
+import { SignOutButton } from "./SignOutButton";
+import { focusRing, menuItemClass } from "./ui";
 
 /** The avatar in the header and the profile popover it opens. */
 export async function ProfileMenu() {
@@ -39,17 +39,12 @@ export async function ProfileMenu() {
         <UserPlus aria-hidden size={18} strokeWidth={2} />
         Invitar a {active.name}
       </Link>
-      <Link href="/ajustes" className={menuItemClass}>
+      <Link href="/ajustes#ayuda" className={menuItemClass}>
         <CircleHelp aria-hidden size={18} strokeWidth={2} />
         Ayuda
       </Link>
       <div className="mx-1.5 my-1 h-px bg-divider" />
-      <form action={signOut}>
-        <button type="submit" className={dangerMenuItemClass}>
-          <LogOut aria-hidden size={18} strokeWidth={2} />
-          Cerrar sesión
-        </button>
-      </form>
+      <SignOutButton />
     </Popover>
   );
 }
