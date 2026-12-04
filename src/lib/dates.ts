@@ -74,3 +74,8 @@ export function localDate(now: Date, days = 0, tz = TIME_ZONE): string {
   const today = parseISO(formatInTimeZone(now, tz, "yyyy-MM-dd"));
   return format(addDays(today, days), "yyyy-MM-dd");
 }
+
+/** Same task on another day: keeps its local time (21:00 stays 21:00 across summer time). */
+export function moveToDay(dueAt: string, allDay: boolean, day: string, tz = TIME_ZONE): string {
+  return fromLocalInputs(day, allDay ? null : toLocalInputs(dueAt, tz).time, tz);
+}

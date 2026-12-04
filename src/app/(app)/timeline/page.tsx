@@ -1,20 +1,53 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { TaskDetailFromParams } from "@/components/detail/TaskDetailFromParams";
 import { Header } from "@/components/Header";
-import { SegmentedControl } from "@/components/SegmentedControl";
+import { TimelineBody } from "@/components/timeline/TimelineBody";
+import { TimelineControls } from "@/components/timeline/TimelineControls";
+import { TimelineProvider } from "@/components/timeline/TimelineProvider";
+import { getUser } from "@/lib/auth";
+import { localDate } from "@/lib/dates";
+import { getActiveGroup } from "@/lib/groups";
+import { getTimelineData } from "@/lib/tasks";
+import { isDay, weekStart } from "@/lib/timeline";
 
 export const metadata: Metadata = { title: "Timeline" };
 
-export default function TimelinePage() {
+async function Timeline({ searchParams }: { searchParams: PageProps<"/timeline">["searchParams"] }) {
+  const [user, { active }, params] = await Promise.all([getUser(), getActiveGroup(), searchParams]);
+  const now = new Date();
+  const monday = weekStart(isDay(params.semana) ? params.semana : localDate(now));
+  const data = await getTimelineData(active.id, monday);
+  const nowIso = now.toISOString();
+
   return (
-    <Header title="Timeline">
-      <SegmentedControl
-        label="Vista"
-        options={[
-          { value: "day", label: "Día" },
-          { value: "week", label: "Semana" },
-        ]}
-        defaultValue="day"
+    <TimelineProvider key={active.id} data={data} monday={monday} groupId={active.id} nowIso={nowIso}>
+      <Header title="Timeline">
+        <TimelineControls />
+      </Header>
+      <TimelineBody />
+      <TaskDetailFromParams
+        taskId={params.tarea}
+        groupId={active.id}
+        me={user.id}
+        categories={data.categories}
+        members={data.members}
+        nowIso={nowIso}
       />
-    </Header>
+    </TimelineProvider>
+  );
+}
+
+export default function TimelinePage({ searchParams }: PageProps<"/timeline">) {
+  return (
+    <Suspense
+      fallback={
+        <Header title="Timeline">
+          <div className="h-[52px] flex-1 rounded-xl bg-segment" />
+        </Header>
+      }
+    >
+      <Timeline searchParams={searchParams} />
+    </Suspense>
   );
 }

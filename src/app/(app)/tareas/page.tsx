@@ -3,21 +3,17 @@ import { Suspense } from "react";
 import { BoardControls } from "@/components/board/BoardControls";
 import { BoardList } from "@/components/board/BoardList";
 import { BoardProvider } from "@/components/board/BoardProvider";
-import { TaskDetailSheet } from "@/components/detail/TaskDetailSheet";
+import { TaskDetailFromParams } from "@/components/detail/TaskDetailFromParams";
 import { Header } from "@/components/Header";
 import { getUser } from "@/lib/auth";
 import { getActiveGroup } from "@/lib/groups";
-import { getBoardData, getTaskDetail } from "@/lib/tasks";
+import { getBoardData } from "@/lib/tasks";
 
 export const metadata: Metadata = { title: "Tareas" };
 
 async function Board({ searchParams }: { searchParams: PageProps<"/tareas">["searchParams"] }) {
   const [user, { active }, params] = await Promise.all([getUser(), getActiveGroup(), searchParams]);
-  const taskId = typeof params.tarea === "string" ? params.tarea : null;
-  const [data, detail] = await Promise.all([
-    getBoardData(active.id),
-    taskId ? getTaskDetail(taskId, active.id) : null,
-  ]);
+  const data = await getBoardData(active.id);
   const nowIso = new Date().toISOString();
 
   return (
@@ -27,16 +23,14 @@ async function Board({ searchParams }: { searchParams: PageProps<"/tareas">["sea
         <BoardControls />
       </Header>
       <BoardList />
-      {detail ? (
-        <TaskDetailSheet
-          key={detail.id}
-          detail={detail}
-          categories={data.categories}
-          members={data.members}
-          me={user.id}
-          nowIso={nowIso}
-        />
-      ) : null}
+      <TaskDetailFromParams
+        taskId={params.tarea}
+        groupId={active.id}
+        me={user.id}
+        categories={data.categories}
+        members={data.members}
+        nowIso={nowIso}
+      />
     </BoardProvider>
   );
 }

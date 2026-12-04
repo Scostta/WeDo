@@ -1,7 +1,9 @@
 "use server";
 
 import { z } from "zod";
+import { moveToDay } from "@/lib/dates";
 import { nextDueAt, REPEAT_RULES, type RepeatRule } from "@/lib/recurrence";
+import { isDay } from "@/lib/timeline";
 import { refreshAllScreens } from "@/lib/revalidate";
 import { createClient } from "@/lib/supabase/server";
 
@@ -177,6 +179,28 @@ export async function addComment(taskId: string, body: string): Promise<ActionRe
     .from("task_comments")
     .insert({ task_id: input.data.taskId, body: input.data.body });
   if (error) return { error: "No se ha podido enviar el comentario." };
+  refreshAllScreens();
+  return {};
+}
+
+/** Moves a task to another day, keeping its local time (Timeline › Semana drag & drop). */
+export async function rescheduleTask(taskId: string, day: string): Promise<ActionResult> {
+  const input = z.object({ taskId: id, day: z.string().refine(isDay) }).safeParse({ taskId, day });
+  if (!input.success) return { error: SAVE_ERROR };
+
+  const supabase = await createClient();
+  const { data: task } = await supabase.from("tasks").select("due_at, all_day").eq("id", input.data.taskId).single();
+  if (!task) return { error: SAVE_ERROR };
+  const dueAt = task.due_at
+    ? moveToDay(task.due_at, task.all_day, input.data.day)
+    : moveToDay(new Date().toISOString(), true, input.data.day);
+
+  const { error } = await supabase
+    .from("tasks")
+    .update({ due_at: dueAt, all_day: task.due_at ? task.all_day : true })
+    .eq("id", input.data.taskId);
+  if (error) return { error: SAVE_ERROR };
+
   refreshAllScreens();
   return {};
 }

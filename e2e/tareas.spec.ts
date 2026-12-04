@@ -341,3 +341,97 @@ test("without speech recognition there is no mic, only text", async ({ page }) =
   await sheet.getByRole("button", { name: "Cerrar" }).click();
   await expect(sheet).toBeHidden();
 });
+
+// ---------------------------------------------------------------------------
+// Timeline (phase 5)
+// ---------------------------------------------------------------------------
+
+/** «Viernes 4» for today + `offset` days, in Madrid (as the Timeline labels days). */
+function madridDayLabel(offset: number) {
+  const date = new Date(Date.now() + offset * 86_400_000);
+  const parts = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", weekday: "long", day: "numeric" }).formatToParts(date);
+  const weekday = parts.find((p) => p.type === "weekday")!.value;
+  const day = parts.find((p) => p.type === "day")!.value;
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${day}`;
+}
+
+const isSundayInMadrid = () =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", weekday: "short" }).format(new Date()) === "Sun";
+
+/** A seed task on a neighbouring day of the same week: tomorrow's, or yesterday's on Sundays. */
+const neighbour = () =>
+  isSundayInMadrid()
+    ? { title: "Arreglar la persiana", offset: -1 }
+    : { title: "Llamar al fontanero", offset: 1 };
+
+async function openTimeline(page: Page) {
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Timeline" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Timeline", exact: true })).toBeVisible();
+}
+
+test("timeline: today's tasks in order with the «now» line", async ({ page }) => {
+  await openTimeline(page);
+  await expect(page.getByText(`${madridDayLabel(0)} · Hoy`)).toBeVisible();
+  const list = page.getByRole("list", { name: "Tareas del día" });
+  await expect(list.getByText("AHORA")).toBeVisible();
+  const titles = await list.getByRole("link").evaluateAll((links) => links.map((a) => a.textContent ?? ""));
+  const order = ["Regar las plantas", "Comprar pan y fruta", "Bajar la basura y el reciclaje"].map((t) =>
+    titles.findIndex((x) => x.includes(t)),
+  );
+  expect(order.every((i) => i >= 0)).toBe(true);
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+  await expect(list).toContainText("Lucía · hecha");
+  await expect(list).toContainText("Marcos · se repite cada día");
+
+  // Another day of the week from the strip.
+  const { title, offset } = neighbour();
+  await page.getByRole("button", { name: new RegExp(`^${madridDayLabel(offset)},`) }).click();
+  await expect(list).toContainText(title);
+  await expect(list.getByText("AHORA")).toHaveCount(0);
+});
+
+test("timeline: dragging a task to another day in the week view changes its date", async ({ page }) => {
+  const { title, offset } = neighbour();
+  await openTimeline(page);
+  await page.getByRole("button", { name: "Semana", exact: true }).click();
+  const today = page.getByRole("region", { name: `${madridDayLabel(0)} · Hoy` });
+  const other = page.getByRole("region", { name: madridDayLabel(offset), exact: true });
+  await expect(other).toContainText(title);
+
+  async function dragRow(row: Locator, target: Locator, edge: "top" | "bottom") {
+    await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const from = (await row.boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 10, { steps: 4 });
+    const to = (await target.boundingBox())!;
+    await page.mouse.move(to.x + to.width / 2, edge === "top" ? to.y + 12 : to.y + to.height - 12, { steps: 12 });
+    await page.mouse.up();
+  }
+
+  await dragRow(other.getByRole("link", { name: `Abrir «${title}»` }), today, offset > 0 ? "bottom" : "top");
+  await expect(today).toContainText(title);
+  await expect(other).not.toContainText(title);
+
+  // Same time, today.
+  await today.getByRole("link", { name: `Abrir «${title}»` }).click();
+  await expect(detail(page).getByRole("button", { name: /^Cuándo/ })).toContainText(/^Cuándo\s*Hoy · \d{2}:\d{2}/);
+  await detail(page).getByRole("button", { name: "Cerrar" }).click();
+  // Closing re-renders the page; don't start dragging in the middle of it.
+  await expect(page).toHaveURL(/\/timeline$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await dragRow(today.getByRole("link", { name: `Abrir «${title}»` }), other, offset > 0 ? "top" : "bottom");
+  await expect(other).toContainText(title);
+  await expect(today).not.toContainText(title);
+});
+
+test("timeline: arrows change the week and the date goes back to today", async ({ page }) => {
+  await openTimeline(page);
+  await page.getByRole("link", { name: "Semana siguiente" }).click();
+  await expect(page).toHaveURL(/\/timeline\?semana=\d{4}-\d{2}-\d{2}$/);
+  await expect(page.getByRole("list", { name: "Tareas del día" }).getByText("AHORA")).toHaveCount(0);
+  await page.getByRole("link", { name: /Volver a hoy$/ }).click();
+  await expect(page).toHaveURL(/\/timeline$/);
+  await expect(page.getByText(`${madridDayLabel(0)} · Hoy`)).toBeVisible();
+});

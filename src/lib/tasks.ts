@@ -4,6 +4,7 @@ import type { BoardCategory, BoardTask } from "@/lib/board";
 import type { CategoryColor } from "@/lib/colors";
 import { getMembers, type Member } from "@/lib/groups";
 import type { RepeatRule } from "@/lib/recurrence";
+import { weekRange } from "@/lib/timeline";
 import { createClient } from "@/lib/supabase/server";
 
 export type BoardData = {
@@ -91,5 +92,48 @@ export async function getTaskDetail(taskId: string, groupId: string): Promise<Ta
     doneAt: data.done_at,
     steps: data.task_steps.map((s) => ({ id: s.id, text: s.text, done: s.done })),
     comments: data.task_comments.map((c) => ({ id: c.id, userId: c.user_id, body: c.body, createdAt: c.created_at })),
+  };
+}
+
+export type TimelineTask = BoardTask & { dueAt: string; repeatRule: RepeatRule | null };
+
+export type TimelineData = {
+  tasks: TimelineTask[];
+  categories: BoardCategory[];
+  members: Member[];
+};
+
+/** Dated tasks of one week (Monday to Sunday, Madrid time). */
+export async function getTimelineData(groupId: string, monday: string): Promise<TimelineData> {
+  const { from, to } = weekRange(monday);
+  const supabase = await createClient();
+  const [tasks, categories, members] = await Promise.all([
+    supabase
+      .from("tasks")
+      .select("id, title, assignee_id, category_id, due_at, all_day, done_at, repeat_rule, task_steps(done)")
+      .eq("group_id", groupId)
+      .gte("due_at", from)
+      .lt("due_at", to),
+    supabase.from("categories").select("id, name, color").eq("group_id", groupId).order("position"),
+    getMembers(groupId),
+  ]);
+  if (tasks.error) throw tasks.error;
+  if (categories.error) throw categories.error;
+
+  return {
+    tasks: tasks.data.map((t) => ({
+      id: t.id,
+      title: t.title,
+      assigneeId: t.assignee_id,
+      categoryId: t.category_id,
+      dueAt: t.due_at!,
+      allDay: t.all_day,
+      doneAt: t.done_at,
+      repeatRule: t.repeat_rule as RepeatRule | null,
+      stepsDone: t.task_steps.filter((s) => s.done).length,
+      stepsTotal: t.task_steps.length,
+    })),
+    categories: categories.data.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor })),
+    members,
   };
 }
