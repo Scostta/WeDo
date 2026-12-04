@@ -75,8 +75,8 @@ export function TaskDetailSheet({
   const now = new Date(nowIso);
 
   useRealtimeRefresh(`task:${detail.id}`, [
-    { table: "task_steps", filter: `task_id=eq.${detail.id}` },
-    { table: "task_comments", filter: `task_id=eq.${detail.id}` },
+    { collection: "task_steps", filter: `task = "${detail.id}"` },
+    { collection: "task_comments", filter: `task = "${detail.id}"` },
   ]);
 
 

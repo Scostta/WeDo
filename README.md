@@ -1,6 +1,6 @@
 # WeDo
 
-App para repartir tareas en grupos pequeños (casa, familia, un viaje). PWA con Next.js + Supabase.
+App para repartir tareas en grupos pequeños (casa, familia, un viaje). PWA con Next.js + PocketBase.
 
 - `CLAUDE.md` — reglas del proyecto (stack, datos, UX, marca, convenciones).
 - `docs/PROMPT-claude-code.md` — plan de desarrollo por fases; pégalo como primer mensaje en Claude Code.

@@ -5,9 +5,14 @@ import type { BoardCategory } from "@/lib/board";
 import type { CategoryColor } from "@/lib/colors";
 import { getUser } from "@/lib/auth";
 import { getActiveGroup, getMembers, type Member } from "@/lib/groups";
+import { taskChangeDrafts } from "@/lib/notify";
+import { groupContext, saveDrafts, snapshot } from "@/lib/notify-server";
+import { fromPbMinutes, toPbDate, toPbMinutes } from "@/lib/pb/convert";
+import { pbId } from "@/lib/pb/ids";
+import { createClient } from "@/lib/pb/server";
+import type { CategoryRecord, PrefsRecord, TaskRecord } from "@/lib/pb/types";
 import { REPEAT_RULES } from "@/lib/recurrence";
 import { refreshAllScreens } from "@/lib/revalidate";
-import { createClient } from "@/lib/supabase/server";
 
 export type QuickAddContext = {
   me: string;
@@ -20,34 +25,37 @@ export type QuickAddContext = {
 
 /** What the quick-add sheet needs to parse, loaded fresh when it opens. */
 export async function loadQuickAdd(): Promise<QuickAddContext> {
-  const [user, { active }] = await Promise.all([getUser(), getActiveGroup()]);
-  const supabase = await createClient();
+  const [user, { active }, pb] = await Promise.all([getUser(), getActiveGroup(), createClient()]);
+  const inGroup = pb.filter("group = {:group}", { group: active.id });
   const [members, categories, history, prefs] = await Promise.all([
     getMembers(active.id),
-    supabase.from("categories").select("id, name, color").eq("group_id", active.id).order("position"),
-    supabase
-      .from("tasks")
-      .select("title, category_id")
-      .eq("group_id", active.id)
-      .order("created_at", { ascending: false })
-      .limit(200),
-    supabase.from("notification_prefs").select("default_remind_minutes").eq("user_id", user.id).maybeSingle(),
+    pb.collection("categories").getFullList<CategoryRecord>({ filter: inGroup, sort: "position,created" }),
+    pb.collection("tasks").getList<Pick<TaskRecord, "title" | "category">>(1, 200, {
+      filter: inGroup,
+      sort: "-created",
+      fields: "title,category",
+      skipTotal: true,
+    }),
+    pb
+      .collection("notification_prefs")
+      .getList<PrefsRecord>(1, 1, { filter: pb.filter("user = {:user}", { user: user.id }), skipTotal: true }),
   ]);
+  const myPrefs = prefs.items[0];
 
   return {
     me: user.id,
     members,
-    categories: (categories.data ?? []).map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor })),
-    history: (history.data ?? []).map((t) => ({ title: t.title, categoryId: t.category_id })),
-    // No preferences saved yet: 30 minutes (the default in notification_prefs).
-    defaultRemindMinutes: prefs.data ? prefs.data.default_remind_minutes : 30,
+    categories: categories.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor })),
+    history: history.items.map((t) => ({ title: t.title, categoryId: t.category || null })),
+    // No preferences saved yet: 30 minutes.
+    defaultRemindMinutes: myPrefs ? fromPbMinutes(myPrefs.default_remind_minutes) : 30,
   };
 }
 
 const taskSchema = z.object({
   title: z.string().trim().min(1, "Escribe qué hay que hacer.").max(200),
-  assigneeId: z.uuid(),
-  categoryId: z.uuid().nullable(),
+  assigneeId: pbId,
+  categoryId: pbId.nullable(),
   dueAt: z.iso.datetime({ offset: true }).nullable(),
   allDay: z.boolean(),
   repeatRule: z.enum(REPEAT_RULES).nullable(),
@@ -62,19 +70,28 @@ export async function createTask(task: NewTask): Promise<{ error?: string }> {
   if (!input.success) return { error: input.error.issues[0]?.message ?? "Revisa la tarea." };
   const t = input.data;
 
-  const { active } = await getActiveGroup();
-  const supabase = await createClient();
-  const { error } = await supabase.from("tasks").insert({
-    group_id: active.id,
-    title: t.title,
-    assignee_id: t.assigneeId,
-    category_id: t.categoryId,
-    due_at: t.dueAt,
-    all_day: t.allDay,
-    repeat_rule: t.repeatRule,
-    remind_minutes: t.remindMinutes,
-  });
-  if (error) return { error: "No se ha podido crear la tarea. Vuelve a probar." };
+  const [user, { active }, pb] = await Promise.all([getUser(), getActiveGroup(), createClient()]);
+  try {
+    const created = await pb.collection("tasks").create<TaskRecord>({
+      group: active.id,
+      title: t.title,
+      assignee: t.assigneeId,
+      category: t.categoryId ?? "",
+      due_at: toPbDate(t.dueAt),
+      all_day: t.allDay,
+      repeat_rule: t.repeatRule ?? "",
+      remind_minutes: toPbMinutes(t.remindMinutes),
+      created_by: user.id,
+    });
+    if (created.assignee !== user.id) {
+      const { members, actorName } = await groupContext(pb, active.id, user.id);
+      await saveDrafts(
+        taskChangeDrafts({ before: null, after: snapshot(created), actor: { id: user.id, name: actorName }, members }),
+      );
+    }
+  } catch {
+    return { error: "No se ha podido crear la tarea. Vuelve a probar." };
+  }
 
   refreshAllScreens();
   return {};

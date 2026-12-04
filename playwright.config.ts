@@ -4,11 +4,11 @@ import { defineConfig, devices } from "@playwright/test";
 try {
   process.loadEnvFile(".env.local");
 } catch {
-  // No .env.local: `pnpm env:local` creates it.
+  // No .env.local: `pnpm pb:setup` creates it.
 }
 
 // Production build on its own port: what ships, no dev overlay, no clash with `pnpm dev`.
-// Requires local Supabase running (`pnpm supabase start`) and .env.local (`pnpm env:local`).
+// Requires the local PocketBase running (`pnpm pb:start`) and .env.local (`pnpm pb:setup`).
 const PORT = 3100;
 
 const mobile = {

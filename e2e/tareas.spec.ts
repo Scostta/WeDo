@@ -583,7 +583,7 @@ test("resumen: weekly recap, people, what's left and the week arrows", async ({ 
 
 test("resumen: «Repartir tareas» lands on Tareas filtered by that person", async ({ page }) => {
   // The e2e copy of Marcos (see e2e/global-setup.ts).
-  await page.goto("/tareas?persona=a0000000-0000-4000-9000-000000000002");
+  await page.goto("/tareas?persona=e2exu0000000002");
   await expect(page.getByRole("button", { name: "Quitar filtro Marcos" })).toBeVisible();
   await expect(taskLink(page, "Bajar la basura y el reciclaje")).toBeVisible();
   await expect(taskLink(page, "Llamar al fontanero")).toHaveCount(0);

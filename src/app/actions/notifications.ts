@@ -2,35 +2,45 @@
 
 import { z } from "zod";
 import { getUser } from "@/lib/auth";
+import { pbId } from "@/lib/pb/ids";
+import { createClient, createServiceClient } from "@/lib/pb/server";
+import type { NotificationRecord, PrefsRecord, PushSubscriptionRecord } from "@/lib/pb/types";
 import { refreshAllScreens } from "@/lib/revalidate";
-import { createClient } from "@/lib/supabase/server";
 import { updateTask, type ActionResult } from "./tasks";
 
 const ERROR = "No se ha podido guardar. Vuelve a probar.";
-const id = z.uuid();
+const id = pbId;
 
-/** Marks one notification as read (RLS: only mine). */
+/** Marks one notification as read (API rules: only mine). */
 export async function markRead(notificationId: string): Promise<ActionResult> {
   if (!id.safeParse(notificationId).success) return { error: ERROR };
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("notifications")
-    .update({ read_at: new Date().toISOString() })
-    .eq("id", notificationId)
-    .is("read_at", null);
-  if (error) return { error: ERROR };
+  const pb = await createClient();
+  try {
+    await pb.collection("notifications").update(notificationId, { read_at: new Date().toISOString() });
+  } catch {
+    return { error: ERROR };
+  }
   refreshAllScreens();
   return {};
 }
 
 /** «Marcar leído»: all my unread notifications. */
 export async function markAllRead(): Promise<ActionResult> {
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("notifications")
-    .update({ read_at: new Date().toISOString() })
-    .is("read_at", null);
-  if (error) return { error: ERROR };
+  const [user, pb] = await Promise.all([getUser(), createClient()]);
+  try {
+    const unread = await pb.collection("notifications").getFullList<Pick<NotificationRecord, "id">>({
+      filter: pb.filter('user = {:user} && read_at = ""', { user: user.id }),
+      fields: "id",
+    });
+    if (unread.length > 0) {
+      const now = new Date().toISOString();
+      const batch = pb.createBatch();
+      for (const n of unread) batch.collection("notifications").update(n.id, { read_at: now });
+      await batch.send();
+    }
+  } catch {
+    return { error: ERROR };
+  }
   refreshAllScreens();
   return {};
 }
@@ -38,14 +48,15 @@ export async function markAllRead(): Promise<ActionResult> {
 /** «Aceptar» on an assignment. */
 export async function acceptAssignment(notificationId: string): Promise<ActionResult> {
   if (!id.safeParse(notificationId).success) return { error: ERROR };
-  const supabase = await createClient();
-  const now = new Date().toISOString();
-  const { error } = await supabase
-    .from("notifications")
-    .update({ responded_at: now, read_at: now })
-    .eq("id", notificationId)
-    .eq("type", "assigned");
-  if (error) return { error: ERROR };
+  const pb = await createClient();
+  try {
+    const n = await pb.collection("notifications").getOne<NotificationRecord>(notificationId);
+    if (n.type !== "assigned") return { error: ERROR };
+    const now = new Date().toISOString();
+    await pb.collection("notifications").update(n.id, { responded_at: now, read_at: now });
+  } catch {
+    return { error: ERROR };
+  }
   refreshAllScreens();
   return {};
 }
@@ -54,19 +65,22 @@ export async function acceptAssignment(notificationId: string): Promise<ActionRe
 export async function reassignFromNotification(notificationId: string, assigneeId: string): Promise<ActionResult> {
   const input = z.object({ notificationId: id, assigneeId: id }).safeParse({ notificationId, assigneeId });
   if (!input.success) return { error: ERROR };
-  const supabase = await createClient();
-  const { data: n } = await supabase
-    .from("notifications")
-    .select("task_id")
-    .eq("id", input.data.notificationId)
-    .eq("type", "assigned")
-    .single();
-  if (!n?.task_id) return { error: "Esa tarea ya no existe." };
+  const pb = await createClient();
+  let n: NotificationRecord;
+  try {
+    n = await pb.collection("notifications").getOne<NotificationRecord>(input.data.notificationId);
+  } catch {
+    return { error: "Esa tarea ya no existe." };
+  }
+  if (n.type !== "assigned" || !n.task) return { error: "Esa tarea ya no existe." };
 
-  const result = await updateTask(n.task_id, { assigneeId: input.data.assigneeId });
+  const result = await updateTask(n.task, { assigneeId: input.data.assigneeId });
   if (result.error) return result;
   const now = new Date().toISOString();
-  await supabase.from("notifications").update({ responded_at: now, read_at: now }).eq("id", input.data.notificationId);
+  await pb
+    .collection("notifications")
+    .update(n.id, { responded_at: now, read_at: now })
+    .catch(() => {});
   refreshAllScreens();
   return {};
 }
@@ -79,7 +93,7 @@ const prefsSchema = z
     on_done: z.boolean(),
     on_comment: z.boolean(),
     daily_digest: z.boolean(),
-    default_remind_minutes: z.number().int().min(0).max(60 * 24 * 7),
+    default_remind_minutes: z.number().int().min(0).max(60 * 24 * 7).nullable(),
     quiet_from: time.nullable(),
     quiet_to: time.nullable(),
   })
@@ -87,16 +101,39 @@ const prefsSchema = z
 
 export type PrefsPatch = z.input<typeof prefsSchema>;
 
-/** Saves one or more notification preferences (the row is created on first save). */
+/** The defaults of a person who never saved preferences. */
+const DEFAULT_PREFS = {
+  on_assign: true,
+  on_remind: true,
+  on_done: true,
+  on_comment: true,
+  daily_digest: true,
+  default_remind_minutes: 30,
+  quiet_from: "",
+  quiet_to: "",
+};
+
+/** Saves one or more notification preferences (the record is created on first save). */
 export async function savePrefs(patch: PrefsPatch): Promise<ActionResult> {
   const input = prefsSchema.safeParse(patch);
   if (!input.success) return { error: ERROR };
-  const user = await getUser();
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("notification_prefs")
-    .upsert({ user_id: user.id, ...input.data }, { onConflict: "user_id" });
-  if (error) return { error: ERROR };
+  const p = input.data;
+  const body: Record<string, unknown> = { ...p };
+  if ("default_remind_minutes" in p) body.default_remind_minutes = p.default_remind_minutes ?? -1;
+  if ("quiet_from" in p) body.quiet_from = p.quiet_from ?? "";
+  if ("quiet_to" in p) body.quiet_to = p.quiet_to ?? "";
+
+  const [user, pb] = await Promise.all([getUser(), createClient()]);
+  try {
+    const existing = await pb
+      .collection("notification_prefs")
+      .getList<PrefsRecord>(1, 1, { filter: pb.filter("user = {:user}", { user: user.id }), skipTotal: true });
+    const mine = existing.items[0];
+    if (mine) await pb.collection("notification_prefs").update(mine.id, body);
+    else await pb.collection("notification_prefs").create({ ...DEFAULT_PREFS, ...body, user: user.id });
+  } catch {
+    return { error: ERROR };
+  }
   refreshAllScreens();
   return {};
 }
@@ -107,23 +144,38 @@ const subscriptionSchema = z.object({
   auth: z.string().min(1).max(100),
 });
 
-/** Stores this device's push subscription for the signed-in person. */
+/**
+ * Stores this device's push subscription for the signed-in person. A device
+ * someone else used before (same endpoint) now belongs to me: that needs the
+ * service account, since I can't see their subscription.
+ */
 export async function savePushSubscription(sub: z.input<typeof subscriptionSchema>): Promise<ActionResult> {
   const input = subscriptionSchema.safeParse(sub);
   if (!input.success) return { error: "No se han podido activar los avisos." };
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("save_push_subscription", {
-    p_endpoint: input.data.endpoint,
-    p_p256dh: input.data.p256dh,
-    p_auth: input.data.auth,
-  });
-  if (error) return { error: "No se han podido activar los avisos." };
+  const user = await getUser();
+  const service = createServiceClient();
+  try {
+    const existing = await service.collection("push_subscriptions").getFullList<PushSubscriptionRecord>({
+      filter: service.filter("endpoint = {:endpoint}", { endpoint: input.data.endpoint }),
+    });
+    for (const s of existing) await service.collection("push_subscriptions").delete(s.id);
+    await service.collection("push_subscriptions").create({ user: user.id, ...input.data });
+  } catch {
+    return { error: "No se han podido activar los avisos." };
+  }
   return {};
 }
 
 export async function deletePushSubscription(endpoint: string): Promise<ActionResult> {
   if (!z.url().safeParse(endpoint).success) return { error: ERROR };
-  const supabase = await createClient();
-  await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
+  const pb = await createClient();
+  try {
+    const mine = await pb.collection("push_subscriptions").getFullList<PushSubscriptionRecord>({
+      filter: pb.filter("endpoint = {:endpoint}", { endpoint }),
+    });
+    for (const s of mine) await pb.collection("push_subscriptions").delete(s.id);
+  } catch {
+    // Nothing to undo: the device just keeps its subscription.
+  }
   return {};
 }

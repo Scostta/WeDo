@@ -2,15 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { realtimeToken } from "@/app/actions/realtime";
+import { createBrowserClient } from "@/lib/pb/client";
 
-type Table = "tasks" | "categories" | "task_steps" | "task_comments" | "notifications";
-export type Watch = { table: Table; event?: "*" | "INSERT" | "UPDATE" | "DELETE"; filter?: string };
+type Collection = "tasks" | "categories" | "task_steps" | "task_comments" | "notifications";
+/** A PocketBase collection and, optionally, a filter such as `group = "…"` (creates, updates and deletes). */
+export type Watch = { collection: Collection; filter?: string };
 
 /**
- * Refetches the server data (router.refresh) when watched rows change.
- * Joins with the user's token, not the anon key, so RLS decides what we get.
- * When the screen comes back (tabs are kept alive), refetches once as well.
+ * Refetches the server data (router.refresh) when watched records change.
+ * Connects with the person's own token, so PocketBase's API rules decide what
+ * we're told about. When the screen comes back (tabs are kept alive), refetches once as well.
  */
 export function useRealtimeRefresh(channelName: string, watches: Watch[]) {
   const router = useRouter();
@@ -18,9 +20,8 @@ export function useRealtimeRefresh(channelName: string, watches: Watch[]) {
   const key = JSON.stringify(watches);
 
   useEffect(() => {
-    const supabase = createClient();
     const list = JSON.parse(key) as Watch[];
-    let channel: ReturnType<typeof supabase.channel> | undefined;
+    const unsubscribe: (() => Promise<void>)[] = [];
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const refresh = () => {
@@ -29,15 +30,22 @@ export function useRealtimeRefresh(channelName: string, watches: Watch[]) {
     };
 
     void (async () => {
-      const { data } = await supabase.auth.getSession();
-      if (cancelled || !data.session) return;
-      await supabase.realtime.setAuth(data.session.access_token);
-      if (cancelled) return;
-      channel = supabase.channel(channelName);
+      const token = await realtimeToken().catch(() => null);
+      if (cancelled || !token) return;
+      const pb = createBrowserClient();
+      if (pb.authStore.token !== token) pb.authStore.save(token, null);
       for (const w of list) {
-        channel.on("postgres_changes", { event: w.event ?? "*", schema: "tareas", table: w.table, filter: w.filter }, refresh);
+        const off = await pb
+          .collection(w.collection)
+          .subscribe("*", refresh, w.filter ? { filter: w.filter } : undefined)
+          .catch(() => null);
+        if (!off) continue;
+        if (cancelled) {
+          void off();
+          return;
+        }
+        unsubscribe.push(off);
       }
-      channel.subscribe();
     })();
 
     if (subscribedBefore.current) refresh();
@@ -45,7 +53,7 @@ export function useRealtimeRefresh(channelName: string, watches: Watch[]) {
     return () => {
       cancelled = true;
       clearTimeout(timer);
-      if (channel) void supabase.removeChannel(channel);
+      for (const off of unsubscribe) void off().catch(() => {});
     };
   }, [channelName, key, router]);
 }

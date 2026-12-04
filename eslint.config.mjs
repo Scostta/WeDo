@@ -14,7 +14,9 @@ const eslintConfig = defineConfig([
     // Generated output:
     "playwright-report/**",
     "test-results/**",
-    "src/lib/database.types.ts",
+    // PocketBase's own JS runtime (its globals, its types in pb_data/types.d.ts):
+    "pb/pb_hooks/**",
+    "pb/pb_migrations/**",
   ]),
 ]);
 

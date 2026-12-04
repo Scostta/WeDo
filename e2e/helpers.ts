@@ -1,7 +1,7 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
-// Local Supabase's Mailpit (see supabase/config.jsonc, port 55324).
-const MAILPIT = "http://127.0.0.1:55324";
+// Local Mailpit (see docker-compose.yml).
+const MAILPIT = "http://127.0.0.1:8026";
 
 type MailpitMessage = { ID: string; Created: string };
 
@@ -36,9 +36,11 @@ export async function requestLogin(page: Page, email: string, { open = true } = 
   const html = await waitForEmail(page.request, email, since);
   const text = html.replace(/<[^>]+>/g, " ");
   const code = text.match(/\b(\d{6})\b/)?.[1];
-  const link = html.match(/href="([^"]*\/auth\/confirm[^"]*)"/)?.[1]?.replaceAll("&amp;", "&");
-  if (!code || !link) throw new Error("Login email without code or link");
-  return { code, link };
+  const href = html.match(/href="([^"]*\/auth\/confirm[^"]*)"/)?.[1]?.replaceAll("&amp;", "&");
+  if (!code || !href) throw new Error("Login email without code or link");
+  // The email links to the dev server (PocketBase's app URL); the tests run on their own port.
+  const url = new URL(href);
+  return { code, link: url.pathname + url.search };
 }
 
 /** Full sign-in with the 6-digit code (the path an installed iOS PWA uses). */

@@ -1,5 +1,5 @@
-import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import PocketBase from "pocketbase";
+import { E2E, seedContent, seedGroup } from "../pb/seed.mjs";
 
 /**
  * The e2e tests have their own copy of the seed: same group, people and
@@ -8,26 +8,18 @@ import { readFileSync } from "node:fs";
  * and the copy is created again. The «Casa» you use by hand (@wedo.test) is
  * never touched.
  */
-const E2E_SQL = (sql: string) =>
-  sql
-    .replaceAll("-0000-4000-8000-", "-0000-4000-9000-") // every seed id shares this part
-    .replaceAll("@wedo.test", "@e2e.test")
-    .replaceAll("CASA-4KQ7", "TEST-E2E2");
+export default async function globalSetup() {
+  const pb = new PocketBase(process.env.NEXT_PUBLIC_PB_URL);
+  pb.autoCancellation(false);
+  pb.authStore.save(process.env.PB_SERVICE_TOKEN ?? "", null);
 
-const CLEANUP = `
--- Groups created by test users (their tasks, members… go with them), then the users.
--- Also removes leftovers of older runs (e2e-…@wedo.test).
-delete from tareas.groups
-where created_by in (select id from auth.users where email like '%@e2e.test' or email like 'e2e-%@wedo.test');
-delete from auth.users where email like '%@e2e.test' or email like 'e2e-%@wedo.test';
-`;
+  // Groups created by test people (their members, tasks… go with them), then the people.
+  const people = pb.filter("email ~ {:domain}", { domain: `%@${E2E.domain}` });
+  const groups = await pb.collection("groups").getFullList({ filter: `created_by.email ~ "%@${E2E.domain}"`, fields: "id" });
+  for (const g of groups) await pb.collection("groups").delete(g.id);
+  const users = await pb.collection("users").getFullList({ filter: people, fields: "id" });
+  for (const u of users) await pb.collection("users").delete(u.id);
 
-export default function globalSetup() {
-  const seed = readFileSync("supabase/seed.sql", "utf8");
-  const casa = readFileSync("supabase/seed-casa.sql", "utf8");
-  // The DB container is named after `project_id` in supabase/config.jsonc.
-  execSync("docker exec -i supabase_db_we-do psql -U postgres -v ON_ERROR_STOP=1 -q -1", {
-    input: CLEANUP + E2E_SQL(seed) + E2E_SQL(casa),
-    stdio: ["pipe", "ignore", "inherit"],
-  });
+  await seedGroup(pb, E2E);
+  await seedContent(pb, E2E);
 }

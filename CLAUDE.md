@@ -7,15 +7,16 @@
 ## Stack
 
 - **Next.js (App Router) + TypeScript estricto + Tailwind CSS.**
-- **Supabase**: Postgres, Auth (magic link por email: el correo lleva el enlace **y** un código de 6 dígitos, porque en iOS la PWA instalada no comparte sesión con Safari), Realtime para la lista de tareas, RLS en todas las tablas. Todo el esquema del proyecto vive en un schema propio `tareas` (no en `public`).
+- **PocketBase** (0.40.6, en el VPS; ver `../backend-vps/proyectos/wedo.md`): colecciones con **reglas de API** (lo que antes era RLS), login por **código de un solo uso (OTP)** por email: el correo lleva el enlace **y** el código de 6 dígitos, porque en iOS la PWA instalada no comparte sesión con Safari. Realtime (SSE) para refrescar pantallas. El esquema vive en `pb/pb_migrations/` y los hooks en `pb/pb_hooks/`. La sesión es el token de PocketBase en una cookie httpOnly.
+- **Cuenta de servicio** (`PB_SERVICE_TOKEN`, un superusuario de PocketBase, solo en servidor): solo para lo que una persona no puede hacer con sus permisos (crear grupo, unirse con código, escribir notificaciones, el reloj de cada minuto), y siempre después de comprobar quién es con `getUser()`.
 - **PWA instalable** (manifest + service worker). No hay app nativa. Debe funcionar instalada en Android (Chrome) e iPhone (Safari → Añadir a pantalla de inicio).
 - **Web Push** con VAPID (`web-push` en servidor). En iOS solo funciona con la PWA instalada y el permiso se pide tras un toque del usuario.
 - **Drag & drop**: `@dnd-kit` (con soporte táctil: mantener pulsado para arrastrar).
-- **Fechas**: `date-fns` + `date-fns-tz`. Zona horaria por defecto `Europe/Madrid`. En BD todo en `timestamptz`.
-- **Tests**: Vitest (lógica pura: parser, insights, recurrencias), pgTAP (RLS, en `supabase/tests/`), Playwright (humo e2e a 390×844).
+- **Fechas**: `date-fns` + `date-fns-tz`. Zona horaria por defecto `Europe/Madrid`. En BD todo en UTC (campos `date` de PocketBase; vacío = sin fecha). Las conversiones viven en `lib/pb/convert.ts`.
+- **Tests**: Vitest (lógica pura: parser, insights, recurrencias, avisos), Vitest contra PocketBase local (reglas de API y hooks, en `pb/tests/`), Playwright (humo e2e a 390×844).
 - Gestor de paquetes: pnpm.
 
-No añadir: Redux/Zustand (usar estado de React + Server Actions + Realtime), ORMs (usar el cliente de Supabase con tipos generados), librerías de UI completas (componentes propios con Tailwind), IA para parsear texto (ver "Alta rápida").
+No añadir: Redux/Zustand (usar estado de React + Server Actions + Realtime), ORMs (usar el SDK `pocketbase` con los tipos de `lib/pb/types.ts`), librerías de UI completas (componentes propios con Tailwind), IA para parsear texto (ver "Alta rápida").
 
 ## Comandos
 
@@ -24,13 +25,11 @@ pnpm dev            # Next en local
 pnpm lint           # ESLint
 pnpm typecheck      # tsc --noEmit
 pnpm test           # Vitest
-pnpm test:db        # pgTAP (RLS) contra Supabase local
-pnpm e2e            # Playwright (build de producción en :3100; necesita Supabase local). Usa su propia copia del seed (usuarios @e2e.test, código TEST-E2E2) y la recrea en cada ejecución: no toca la «Casa» de @wedo.test
-pnpm supabase start      # Supabase local (CLI como devDependency; API en :55321, Mailpit en :55324)
-pnpm supabase db reset   # aplica migraciones + seed
-pnpm env:local      # añade a .env.local lo que falte (Supabase local, CRON_SECRET, VAPID) sin mostrar valores
-pnpm cron:local     # activa el reloj de avisos en local (pg_cron → localhost:3000 cada minuto); --off lo para
-pnpm gen:types      # supabase gen types → src/lib/database.types.ts
+pnpm test:db        # reglas de API y hooks contra el PocketBase local (crea y borra sus propios datos)
+pnpm e2e            # Playwright (build de producción en :3100; necesita el PocketBase local). Usa su propia copia del seed (usuarios @e2e.test, código TEST-E2E2) y la recrea en cada ejecución: no toca la «Casa» de @wedo.test
+pnpm pb:start       # PocketBase local 0.40.6 (Docker; API en :8099, panel en :8099/_/) + Mailpit en :8026
+pnpm pb:setup       # cuenta de servicio, .env.local (sin mostrar valores), correo por Mailpit y «Casa» de ejemplo si no existe; --reset-casa repone sus tareas
+pnpm cron:local     # activa el reloj de avisos en local (hook de PocketBase → localhost:3000 cada minuto); --off lo para
 ```
 
 Antes de dar algo por terminado: `pnpm lint && pnpm typecheck && pnpm test` en verde. Si tocas la BD, también `pnpm test:db`. Si tocas una pantalla, también `pnpm e2e`.
@@ -49,40 +48,44 @@ src/
     api/cron/          # recordatorios y resumen diario
   components/          # UI propia (Header, BottomNav, Sheet, Popover, TaskCard, Switch…)
   lib/
-    supabase/          # clientes server/browser
+    pb/                # clientes de PocketBase, sesión, tipos de registros y conversiones
     parse/             # parser de alta rápida (texto → tarea)
     insights/          # cálculo de insights (funciones puras)
     push/              # envío web push
-supabase/
-  migrations/
-  seed.sql             # grupo "Casa" con 4 miembros, 5 categorías y tareas de ejemplo
+pb/
+  pb_migrations/       # esquema: colecciones, reglas de API, OTP (se despliega tal cual al VPS)
+  pb_hooks/            # validación de tareas y el reloj de cada minuto
+  seed.mjs             # grupo "Casa" con 4 miembros, 5 categorías y tareas de ejemplo
+  tests/               # reglas de API (pnpm test:db)
 public/
   brand/               # logo en SVG (letras en trazos) — no editar a mano
   icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png, favicon.svg, favicon-32.png
 docs/
   PROMPT-claude-code.md  # plan por fases
-  deploy.md            # pasos para Vercel + Supabase (reloj de avisos, SMTP, VAPID)
+  deploy.md            # pasos para Vercel + PocketBase en el VPS (reloj de avisos, SMTP, VAPID)
   checklist-dispositivos.md  # pruebas a mano en Android e iPhone reales
   design/              # capturas de cada pantalla + fuente del diseño
   brand/               # guía de identidad (PDF), originales PNG y notas de uso de los archivos
 ```
 
-## Modelo de datos (schema `tareas`)
+## Modelo de datos (colecciones de PocketBase)
 
-- `groups` (id, name, invite_code único, created_by)
-- `group_members` (group_id, user_id, role: `admin` | `member`, display_name)
-- `categories` (id, group_id, name, color: `teal|amber|slate|pink|indigo|lime`, position)
-- `tasks` (id, group_id, title, assignee_id, category_id NULL, due_at NULL, all_day, repeat_rule NULL, remind_minutes NULL, done_at NULL, position, created_by, created_at)
-- `task_steps` (id, task_id, text, done, position)
-- `task_comments` (id, task_id, user_id, body, created_at)
-- `notifications` (id, user_id, group_id, type, task_id, payload jsonb, read_at, created_at)
-- `push_subscriptions` (id, user_id, endpoint único, p256dh, auth, created_at)
-- `notification_prefs` (user_id PK, on_assign, on_remind, on_done, on_comment, daily_digest, default_remind_minutes, quiet_from, quiet_to)
+- `users` (colección de auth de PocketBase; solo email: se crean al pedir el primer código)
+- `groups` (name, invite_code único, created_by)
+- `group_members` (group, user, role: `admin` | `member`, display_name)
+- `categories` (group, name, color: `teal|amber|slate|pink|indigo|lime`, position)
+- `tasks` (group, title, assignee, category vacía = sin categoría, due_at vacío, all_day, repeat_rule vacío, remind_minutes (-1 = sin aviso), done_at vacío, position, created_by, repeat_of, created)
+- `task_steps` (task, text, done, position)
+- `task_comments` (task, user, body, created)
+- `notifications` (user, group, type, task, payload json, read_at, responded_at, pushed_at, dedupe_key único si no está vacío, created)
+- `push_subscriptions` (user, endpoint único, p256dh, auth)
+- `notification_prefs` (user único, on_assign, on_remind, on_done, on_comment, daily_digest, default_remind_minutes (-1 = sin aviso), quiet_from, quiet_to)
+- `app_config` (key, value): ajustes del servidor que leen los hooks (URL y secreto del reloj). Sin acceso por API.
 
 Reglas:
-- **RLS**: solo los miembros de un grupo leen y escriben sus datos. Solo los admins borran el grupo o cambian roles. Cada usuario ve solo sus notificaciones, suscripciones y preferencias.
-- Si se borra una categoría, sus tareas quedan con `category_id = NULL` ("Sin categoría").
-- Una tarea está **vencida** si `done_at IS NULL AND due_at < now()`; una de **todo el día** no vence hasta que acaba su día (Europe/Madrid). La regla vive en `tareas.is_overdue()` (SQL) y en `isOverdue` (`lib/dates`): úsalas, no la reescribas.
+- **Reglas de API**: solo los miembros de un grupo leen y escriben sus datos. Grupos y membresías los crea la cuenta de servicio. Cada usuario ve solo sus notificaciones, suscripciones y preferencias. El hook de `tasks` exige que la persona asignada sea del grupo y que la categoría sea del mismo grupo.
+- Si se borra una categoría, sus tareas quedan con `category` vacía ("Sin categoría").
+- Una tarea está **vencida** si no está hecha y `due_at` ya pasó; una de **todo el día** no vence hasta que acaba su día (Europe/Madrid). La regla vive en `isOverdue` (`lib/dates`): úsala, no la reescribas.
 - `repeat_rule`: solo `daily | weekly | monthly` (texto simple, sin RRULE). Al completar una tarea que se repite, se crea la siguiente.
 
 ## Reglas de UX (vienen del diseño aprobado)
@@ -136,7 +139,7 @@ Diseño de referencia: **`docs/design/`** (capturas de las 13 pantallas en `pant
 - Tipos: me asignan una tarea · recordatorio antes del vencimiento · alguien completa una tarea (solo si participo) · comentario en mis tareas · resumen diario (9:00).
 - Cada notificación se guarda en `notifications` (para el popover) y, si las preferencias lo permiten, se envía por push.
 - Respetar el **horario silencioso**: lo que caiga dentro se retrasa hasta que acabe.
-- Recordatorios y resumen: un endpoint `api/cron/*` protegido con `CRON_SECRET`, llamado cada minuto (Vercel Cron o pg_cron + pg_net, según dónde se despliegue). Debe ser **idempotente**: marcar lo enviado para no repetir.
+- Recordatorios y resumen: un endpoint `api/cron/*` protegido con `CRON_SECRET`, llamado cada minuto (un `cronAdd` de PocketBase en `pb/pb_hooks` lo llama; Vercel Cron no da cada minuto en el plan gratuito). Debe ser **idempotente**: marcar lo enviado para no repetir.
 - iOS: el permiso solo se pide tras pulsar «Activar avisos», y solo si la app está instalada. Si no lo está, se enseñan los pasos para instalarla.
 
 ## Resumen e insights

@@ -1,8 +1,13 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import type PocketBase from "pocketbase";
+import { getUser } from "@/lib/auth";
 import { safeNextPath } from "@/lib/redirect";
-import { createClient } from "@/lib/supabase/server";
+import { anyOf } from "@/lib/pb/filter";
+import { createClient } from "@/lib/pb/server";
+import { tokenPayload } from "@/lib/pb/session";
+import type { GroupRecord, MemberRecord, TaskRecord } from "@/lib/pb/types";
 
 export const ACTIVE_GROUP_COOKIE = "wedo_group";
 
@@ -25,19 +30,38 @@ export type Member = {
   pendingCount: number;
 };
 
-/** Groups I belong to, oldest first (from the `my_groups` view). */
+/** My memberships, oldest first, with each group. */
+async function myMemberships(pb: PocketBase, userId: string) {
+  return pb.collection("group_members").getFullList<MemberRecord & { expand?: { group?: GroupRecord } }>({
+    filter: pb.filter("user = {:userId}", { userId }),
+    expand: "group",
+    sort: "created",
+  });
+}
+
+/** Groups I belong to, oldest first, with how many members and pending tasks each has. */
 export const getMyGroups = cache(async (): Promise<MyGroup[]> => {
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("my_groups").select("*").order("joined_at");
-  if (error) throw error;
-  return data.map((g) => ({
-    id: g.id!,
-    name: g.name!,
-    inviteCode: g.invite_code!,
-    role: g.role as Role,
-    displayName: g.display_name!,
-    memberCount: g.member_count ?? 0,
-    pendingCount: g.pending_count ?? 0,
+  const [user, pb] = await Promise.all([getUser(), createClient()]);
+  const mine = (await myMemberships(pb, user.id)).filter((m) => m.expand?.group);
+  if (mine.length === 0) return [];
+
+  const inMine = anyOf(pb, mine.map((m) => m.group));
+  const [members, pending] = await Promise.all([
+    pb.collection("group_members").getFullList<Pick<MemberRecord, "group">>({ filter: inMine, fields: "group" }),
+    pb
+      .collection("tasks")
+      .getFullList<Pick<TaskRecord, "group">>({ filter: `(${inMine}) && done_at = ""`, fields: "group" }),
+  ]);
+  const count = (list: { group: string }[], id: string) => list.filter((x) => x.group === id).length;
+
+  return mine.map((m) => ({
+    id: m.group,
+    name: m.expand!.group!.name,
+    inviteCode: m.expand!.group!.invite_code,
+    role: m.role,
+    displayName: m.display_name,
+    memberCount: count(members, m.group),
+    pendingCount: count(pending, m.group),
   }));
 });
 
@@ -55,35 +79,37 @@ export const getActiveGroup = cache(async () => {
 
 /** Members of a group with how many pending tasks each one has. */
 export async function getMembers(groupId: string): Promise<Member[]> {
-  const supabase = await createClient();
+  const pb = await createClient();
+  const inGroup = pb.filter("group = {:groupId}", { groupId });
   const [members, pending] = await Promise.all([
-    supabase
-      .from("group_members")
-      .select("user_id, display_name, role")
-      .eq("group_id", groupId)
-      .order("joined_at"),
-    supabase.from("tasks").select("assignee_id").eq("group_id", groupId).is("done_at", null),
+    pb.collection("group_members").getFullList<MemberRecord>({ filter: inGroup, sort: "created" }),
+    pb
+      .collection("tasks")
+      .getFullList<Pick<TaskRecord, "assignee">>({ filter: `${inGroup} && done_at = ""`, fields: "assignee" }),
   ]);
-  if (members.error) throw members.error;
-  if (pending.error) throw pending.error;
 
   const counts = new Map<string, number>();
-  for (const t of pending.data) counts.set(t.assignee_id, (counts.get(t.assignee_id) ?? 0) + 1);
+  for (const t of pending) counts.set(t.assignee, (counts.get(t.assignee) ?? 0) + 1);
 
-  return members.data.map((m) => ({
-    userId: m.user_id,
+  return members.map((m) => ({
+    userId: m.user,
     displayName: m.display_name,
-    role: m.role as Role,
-    pendingCount: counts.get(m.user_id) ?? 0,
+    role: m.role,
+    pendingCount: counts.get(m.user) ?? 0,
   }));
 }
 
 /**
  * Where to go right after signing in: `next`, except that someone without a
  * group goes straight to /empezar instead of bouncing through the tabs.
+ * `pb` is the client just signed in (its cookie isn't readable yet).
  */
-export async function pathAfterLogin(next: unknown): Promise<string> {
+export async function pathAfterLogin(next: unknown, pb: PocketBase): Promise<string> {
   const path = safeNextPath(next);
   if (path.startsWith("/empezar")) return path;
-  return (await getMyGroups()).length > 0 ? path : "/empezar";
+  const userId = tokenPayload(pb.authStore.token)?.id ?? "";
+  const { totalItems } = await pb
+    .collection("group_members")
+    .getList(1, 1, { filter: pb.filter("user = {:userId}", { userId }), fields: "id" });
+  return totalItems > 0 ? path : "/empezar";
 }

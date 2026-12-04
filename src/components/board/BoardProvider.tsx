@@ -78,13 +78,10 @@ export function BoardProvider({
 
 
   // Realtime: any change to the group's tasks or categories refetches the list.
-  // Deletes can't be filtered by column (they only carry the id), so they're unfiltered.
-  const inGroup = `group_id=eq.${groupId}`;
+  const inGroup = `group = "${groupId}"`;
   useRealtimeRefresh(`board:${groupId}`, [
-    { table: "tasks", filter: inGroup },
-    { table: "categories", filter: inGroup },
-    { table: "tasks", event: "DELETE" },
-    { table: "categories", event: "DELETE" },
+    { collection: "tasks", filter: inGroup },
+    { collection: "categories", filter: inGroup },
   ]);
 
   const board = useMemo<Board>(() => {

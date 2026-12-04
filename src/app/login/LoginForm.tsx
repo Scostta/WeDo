@@ -46,6 +46,7 @@ export function LoginForm() {
     <form action={verify} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="email" value={sent.email} />
+      <input type="hidden" name="otpId" value={sent.otpId} />
       <p className="text-[15px] text-ink">
         Te hemos enviado un correo a <strong className="font-semibold">{sent.email}</strong>. Abre el enlace o
         escribe aquí el código de 6 números.

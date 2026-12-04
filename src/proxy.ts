@@ -1,39 +1,51 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { supabaseEnv } from "@/lib/supabase/env";
+import { pocketbase } from "@/lib/pb/server";
+import { isLive, RENEW_BEFORE_SECONDS, SESSION_COOKIE, sessionCookie, tokenPayload } from "@/lib/pb/session";
 
 const PUBLIC_PATHS = ["/login", "/auth/"];
 
-/** Refreshes the Supabase session on every request and keeps signed-out people on /login. */
+/**
+ * Keeps signed-out people on /login and renews the session token while it's
+ * being used (it lasts 30 days; renewed when less than 20 are left). The token
+ * is only read here; PocketBase checks it on every data request.
+ */
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
-  const { url, key } = supabaseEnv();
+  let token = request.cookies.get(SESSION_COOKIE)?.value;
+  let payload = tokenPayload(token);
+  let renewed: string | null = null;
 
-  const supabase = createServerClient(url, key, {
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll: (cookiesToSet, headers) => {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-        Object.entries(headers ?? {}).forEach(([k, v]) => response.headers.set(k, v));
-      },
-    },
-  });
+  if (token && isLive(payload) && payload.exp - Date.now() / 1000 < RENEW_BEFORE_SECONDS) {
+    try {
+      const pb = pocketbase(token);
+      await pb.collection("users").authRefresh({ fields: "id" });
+      renewed = pb.authStore.token;
+      token = renewed;
+      payload = tokenPayload(renewed);
+      request.cookies.set(SESSION_COOKIE, renewed);
+    } catch (error) {
+      // Rejected (account gone, token revoked): signed out. Network trouble: keep going.
+      const status = (error as { status?: number }).status ?? 0;
+      if (status >= 400 && status < 500) payload = null;
+    }
+  }
 
-  const { data } = await supabase.auth.getClaims();
-  const signedIn = Boolean(data?.claims);
+  const signedIn = isLive(payload);
   const { pathname, search } = request.nextUrl;
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p));
 
+  let response: NextResponse;
   if (!signedIn && !isPublic) {
     const login = new URL("/login", request.url);
     login.searchParams.set("next", pathname + search);
-    return NextResponse.redirect(login);
+    response = NextResponse.redirect(login);
+  } else if (signedIn && pathname === "/login") {
+    response = NextResponse.redirect(new URL("/tareas", request.url));
+  } else {
+    response = NextResponse.next({ request });
   }
-  if (signedIn && pathname === "/login") {
-    return NextResponse.redirect(new URL("/tareas", request.url));
-  }
+
+  if (renewed && signedIn) response.cookies.set(sessionCookie(renewed));
+  if (!signedIn && token) response.cookies.delete(SESSION_COOKIE);
   return response;
 }
 

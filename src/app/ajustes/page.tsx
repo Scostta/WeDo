@@ -8,15 +8,15 @@ import { SettingsForm } from "@/components/settings/SettingsForm";
 import { focusRing, sheetLabelClass } from "@/components/ui";
 import { getActiveGroup, getMembers } from "@/lib/groups";
 import { getPrefs } from "@/lib/inbox";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/pb/server";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
 async function Settings() {
   const [prefs, { active }] = await Promise.all([getPrefs(), getActiveGroup()]);
-  const supabase = await createClient();
+  const pb = await createClient();
   const [categories, members] = await Promise.all([
-    supabase.from("categories").select("id", { count: "exact", head: true }).eq("group_id", active.id),
+    pb.collection("categories").getList(1, 1, { filter: pb.filter("group = {:group}", { group: active.id }), fields: "id" }),
     getMembers(active.id),
   ]);
 
@@ -33,7 +33,7 @@ async function Settings() {
           <Link href="/grupo?vista=categorias" className={link}>
             Categorías
             <span className="flex items-center gap-1 text-sm text-ink-2">
-              {categories.count ?? 0}
+              {categories.totalItems}
               <ChevronRight aria-hidden size={16} />
             </span>
           </Link>

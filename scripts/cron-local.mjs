@@ -1,29 +1,32 @@
-// Turns the every-minute tick on (or off) for local development: stores the
-// URL of your dev server and CRON_SECRET in the local Supabase Vault, where
-// tareas.request_tick() (pg_cron) reads them. Never prints the secret.
+// Turns the every-minute clock on (or off) for local development: stores the
+// URL of your dev server and CRON_SECRET in PocketBase's app_config, where the
+// `wedo_tick` cron hook (pb/pb_hooks) reads them. Never prints the secret.
 // Usage: pnpm cron:local [--off] [--url=http://host.docker.internal:3000/api/cron/tick]
-import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import PocketBase from "pocketbase";
 
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const off = process.argv.includes("--off");
 const url =
   process.argv.find((a) => a.startsWith("--url="))?.slice(6) ?? "http://host.docker.internal:3000/api/cron/tick";
-
-// Replace whatever was stored before.
-let sql = "delete from vault.secrets where name in ('wedo_cron_url', 'wedo_cron_secret');\n";
-if (!off) {
-  const secret = readFileSync(".env.local", "utf8").match(/^CRON_SECRET=(.+)$/m)?.[1]?.trim();
-  if (!secret) {
-    console.error("Falta CRON_SECRET en .env.local. Ejecuta antes `pnpm env:local`.");
-    process.exit(1);
-  }
-  const quote = (value) => `$wedo$${value}$wedo$`;
-  sql += `select vault.create_secret(${quote(url)}, 'wedo_cron_url');\n`;
-  sql += `select vault.create_secret(${quote(secret)}, 'wedo_cron_secret');\n`;
+const { NEXT_PUBLIC_PB_URL: pbUrl, PB_SERVICE_TOKEN: token, CRON_SECRET: secret } = process.env;
+if (!pbUrl || !token || !secret) {
+  console.error("Faltan NEXT_PUBLIC_PB_URL, PB_SERVICE_TOKEN o CRON_SECRET en .env.local. Ejecuta antes `pnpm pb:setup`.");
+  process.exit(1);
 }
 
-execSync("docker exec -i supabase_db_we-do psql -U postgres -v ON_ERROR_STOP=1 -q -1", {
-  input: sql,
-  stdio: ["pipe", "ignore", "inherit"],
-});
+const pb = new PocketBase(pbUrl);
+pb.autoCancellation(false);
+pb.authStore.save(token, null);
+
+async function set(key, value) {
+  const found = await pb
+    .collection("app_config")
+    .getFullList({ filter: pb.filter("key = {:key}", { key }) });
+  for (const r of found) await pb.collection("app_config").delete(r.id);
+  if (value !== null) await pb.collection("app_config").create({ key, value });
+}
+
+await set("cron_url", off ? null : url);
+await set("cron_secret", off ? null : secret);
 console.log(off ? "Reloj local parado." : `Reloj local activo: cada minuto llama a ${url}`);

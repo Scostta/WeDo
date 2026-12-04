@@ -1,12 +1,14 @@
 import { cache } from "react";
-import { z } from "zod";
 import type { BoardCategory, BoardTask } from "@/lib/board";
 import type { CategoryColor } from "@/lib/colors";
 import { getMembers, type Member } from "@/lib/groups";
-import type { RepeatRule } from "@/lib/recurrence";
 import type { SummaryTask } from "@/lib/insights";
+import { fromPbDate, fromPbMinutes } from "@/lib/pb/convert";
+import { pbId } from "@/lib/pb/ids";
+import { createClient, isNotFound } from "@/lib/pb/server";
+import type { CategoryRecord, CommentRecord, StepRecord, TaskRecord } from "@/lib/pb/types";
+import type { RepeatRule } from "@/lib/recurrence";
 import { shiftDays, weekRange } from "@/lib/timeline";
-import { createClient } from "@/lib/supabase/server";
 
 export type BoardData = {
   tasks: BoardTask[];
@@ -14,38 +16,66 @@ export type BoardData = {
   members: Member[];
 };
 
+const TASK_FIELDS = "id,title,assignee,category,due_at,all_day,done_at,repeat_rule";
+
+function toSummaryTask(t: Pick<TaskRecord, "id" | "title" | "assignee" | "category" | "due_at" | "all_day" | "done_at">) {
+  return {
+    id: t.id,
+    title: t.title,
+    assigneeId: t.assignee,
+    categoryId: t.category || null,
+    dueAt: fromPbDate(t.due_at),
+    allDay: t.all_day,
+    doneAt: fromPbDate(t.done_at),
+  } satisfies SummaryTask;
+}
+
+/** The group's categories, in the order of the editor. */
+async function getCategories(groupId: string): Promise<BoardCategory[]> {
+  const pb = await createClient();
+  const list = await pb.collection("categories").getFullList<CategoryRecord>({
+    filter: pb.filter("group = {:groupId}", { groupId }),
+    sort: "position,created",
+    fields: "id,name,color",
+  });
+  return list.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor }));
+}
+
+/** Done/total steps per task, for the tasks matching `taskFilter` (e.g. «task.group = …»). */
+async function stepCounts(taskFilter: string) {
+  const pb = await createClient();
+  const steps = await pb
+    .collection("task_steps")
+    .getFullList<Pick<StepRecord, "task" | "done">>({ filter: taskFilter, fields: "task,done" });
+  const counts = new Map<string, { done: number; total: number }>();
+  for (const s of steps) {
+    const c = counts.get(s.task) ?? { done: 0, total: 0 };
+    c.total++;
+    if (s.done) c.done++;
+    counts.set(s.task, c);
+  }
+  return counts;
+}
+
 /** Everything the task list needs for one group, in one round of queries. */
 export const getBoardData = cache(async (groupId: string): Promise<BoardData> => {
-  const supabase = await createClient();
-  const [tasks, categories, members] = await Promise.all([
-    supabase
-      .from("tasks")
-      .select("id, title, assignee_id, category_id, due_at, all_day, done_at, task_steps(done)")
-      .eq("group_id", groupId),
-    supabase
-      .from("categories")
-      .select("id, name, color")
-      .eq("group_id", groupId)
-      .order("position")
-      .order("created_at"),
+  const pb = await createClient();
+  const [tasks, steps, categories, members] = await Promise.all([
+    pb
+      .collection("tasks")
+      .getFullList<TaskRecord>({ filter: pb.filter("group = {:groupId}", { groupId }), fields: TASK_FIELDS }),
+    stepCounts(pb.filter("task.group = {:groupId}", { groupId })),
+    getCategories(groupId),
     getMembers(groupId),
   ]);
-  if (tasks.error) throw tasks.error;
-  if (categories.error) throw categories.error;
 
   return {
-    tasks: tasks.data.map((t) => ({
-      id: t.id,
-      title: t.title,
-      assigneeId: t.assignee_id,
-      categoryId: t.category_id,
-      dueAt: t.due_at,
-      allDay: t.all_day,
-      doneAt: t.done_at,
-      stepsDone: t.task_steps.filter((s) => s.done).length,
-      stepsTotal: t.task_steps.length,
+    tasks: tasks.map((t) => ({
+      ...toSummaryTask(t),
+      stepsDone: steps.get(t.id)?.done ?? 0,
+      stepsTotal: steps.get(t.id)?.total ?? 0,
     })),
-    categories: categories.data.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor })),
+    categories,
     members,
   };
 });
@@ -66,33 +96,35 @@ export type TaskDetail = {
 
 /** One task of the group with its steps and comments, or null if it doesn't exist (or isn't mine to see). */
 export async function getTaskDetail(taskId: string, groupId: string): Promise<TaskDetail | null> {
-  if (!z.uuid().safeParse(taskId).success) return null;
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("tasks")
-    .select(
-      "id, title, assignee_id, category_id, due_at, all_day, repeat_rule, remind_minutes, done_at, task_steps(id, text, done, position), task_comments(id, user_id, body, created_at)",
-    )
-    .eq("id", taskId)
-    .eq("group_id", groupId)
-    .order("position", { referencedTable: "task_steps" })
-    .order("created_at", { referencedTable: "task_comments" })
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) return null;
+  if (!pbId.safeParse(taskId).success) return null;
+  const pb = await createClient();
+  let task: TaskRecord;
+  try {
+    task = await pb.collection("tasks").getOne<TaskRecord>(taskId);
+  } catch (error) {
+    if (isNotFound(error)) return null;
+    throw error;
+  }
+  if (task.group !== groupId) return null;
+
+  const ofTask = pb.filter("task = {:taskId}", { taskId });
+  const [steps, comments] = await Promise.all([
+    pb.collection("task_steps").getFullList<StepRecord>({ filter: ofTask, sort: "position,id" }),
+    pb.collection("task_comments").getFullList<CommentRecord>({ filter: ofTask, sort: "created,id" }),
+  ]);
 
   return {
-    id: data.id,
-    title: data.title,
-    assigneeId: data.assignee_id,
-    categoryId: data.category_id,
-    dueAt: data.due_at,
-    allDay: data.all_day,
-    repeatRule: data.repeat_rule as RepeatRule | null,
-    remindMinutes: data.remind_minutes,
-    doneAt: data.done_at,
-    steps: data.task_steps.map((s) => ({ id: s.id, text: s.text, done: s.done })),
-    comments: data.task_comments.map((c) => ({ id: c.id, userId: c.user_id, body: c.body, createdAt: c.created_at })),
+    id: task.id,
+    title: task.title,
+    assigneeId: task.assignee,
+    categoryId: task.category || null,
+    dueAt: fromPbDate(task.due_at),
+    allDay: task.all_day,
+    repeatRule: task.repeat_rule || null,
+    remindMinutes: fromPbMinutes(task.remind_minutes),
+    doneAt: fromPbDate(task.done_at),
+    steps: steps.map((s) => ({ id: s.id, text: s.text, done: s.done })),
+    comments: comments.map((c) => ({ id: c.id, userId: c.user, body: c.body, createdAt: fromPbDate(c.created)! })),
   };
 }
 
@@ -107,34 +139,34 @@ export type TimelineData = {
 /** Dated tasks of one week (Monday to Sunday, Madrid time). */
 export async function getTimelineData(groupId: string, monday: string): Promise<TimelineData> {
   const { from, to } = weekRange(monday);
-  const supabase = await createClient();
-  const [tasks, categories, members] = await Promise.all([
-    supabase
-      .from("tasks")
-      .select("id, title, assignee_id, category_id, due_at, all_day, done_at, repeat_rule, task_steps(done)")
-      .eq("group_id", groupId)
-      .gte("due_at", from)
-      .lt("due_at", to),
-    supabase.from("categories").select("id, name, color").eq("group_id", groupId).order("position"),
+  const pb = await createClient();
+  const inWeek = pb.filter("group = {:groupId} && due_at >= {:from} && due_at < {:to}", {
+    groupId,
+    from: new Date(from),
+    to: new Date(to),
+  });
+  const [tasks, steps, categories, members] = await Promise.all([
+    pb.collection("tasks").getFullList<TaskRecord>({ filter: inWeek, fields: TASK_FIELDS }),
+    stepCounts(
+      pb.filter("task.group = {:groupId} && task.due_at >= {:from} && task.due_at < {:to}", {
+        groupId,
+        from: new Date(from),
+        to: new Date(to),
+      }),
+    ),
+    getCategories(groupId),
     getMembers(groupId),
   ]);
-  if (tasks.error) throw tasks.error;
-  if (categories.error) throw categories.error;
 
   return {
-    tasks: tasks.data.map((t) => ({
-      id: t.id,
-      title: t.title,
-      assigneeId: t.assignee_id,
-      categoryId: t.category_id,
-      dueAt: t.due_at!,
-      allDay: t.all_day,
-      doneAt: t.done_at,
-      repeatRule: t.repeat_rule as RepeatRule | null,
-      stepsDone: t.task_steps.filter((s) => s.done).length,
-      stepsTotal: t.task_steps.length,
+    tasks: tasks.map((t) => ({
+      ...toSummaryTask(t),
+      dueAt: fromPbDate(t.due_at)!,
+      repeatRule: t.repeat_rule || null,
+      stepsDone: steps.get(t.id)?.done ?? 0,
+      stepsTotal: steps.get(t.id)?.total ?? 0,
     })),
-    categories: categories.data.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor })),
+    categories,
     members,
   };
 }
@@ -152,31 +184,23 @@ export type SummaryData = {
 export async function getSummaryData(groupId: string, monday: string): Promise<SummaryData> {
   const from = weekRange(shiftDays(monday, -21)).from;
   const to = weekRange(monday).to;
-  const fields = "id, title, assignee_id, category_id, due_at, all_day, done_at";
-  const supabase = await createClient();
+  const fields = "id,title,assignee,category,due_at,all_day,done_at";
+  const pb = await createClient();
   const [tasks, open, categories, members] = await Promise.all([
-    supabase.from("tasks").select(fields).eq("group_id", groupId).gte("due_at", from).lt("due_at", to),
-    supabase.from("tasks").select(fields).eq("group_id", groupId).is("done_at", null),
-    supabase.from("categories").select("id, name, color").eq("group_id", groupId).order("position"),
+    pb.collection("tasks").getFullList<TaskRecord>({
+      filter: pb.filter("group = {:groupId} && due_at >= {:from} && due_at < {:to}", {
+        groupId,
+        from: new Date(from),
+        to: new Date(to),
+      }),
+      fields,
+    }),
+    pb
+      .collection("tasks")
+      .getFullList<TaskRecord>({ filter: pb.filter('group = {:groupId} && done_at = ""', { groupId }), fields }),
+    getCategories(groupId),
     getMembers(groupId),
   ]);
-  if (tasks.error) throw tasks.error;
-  if (open.error) throw open.error;
-  if (categories.error) throw categories.error;
 
-  const map = (t: NonNullable<typeof tasks.data>[number]): SummaryTask => ({
-    id: t.id,
-    title: t.title,
-    assigneeId: t.assignee_id,
-    categoryId: t.category_id,
-    dueAt: t.due_at,
-    allDay: t.all_day,
-    doneAt: t.done_at,
-  });
-  return {
-    tasks: tasks.data.map(map),
-    open: open.data.map(map),
-    categories: categories.data.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor })),
-    members,
-  };
+  return { tasks: tasks.map(toSummaryTask), open: open.map(toSummaryTask), categories, members };
 }

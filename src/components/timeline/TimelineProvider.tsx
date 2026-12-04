@@ -77,11 +77,10 @@ export function TimelineProvider({
   }, []);
 
 
-  const inGroup = `group_id=eq.${groupId}`;
+  const inGroup = `group = "${groupId}"`;
   useRealtimeRefresh(`timeline:${groupId}`, [
-    { table: "tasks", filter: inGroup },
-    { table: "tasks", event: "DELETE" },
-    { table: "categories", filter: inGroup },
+    { collection: "tasks", filter: inGroup },
+    { collection: "categories", filter: inGroup },
   ]);
 
   const value = useMemo<Timeline>(() => {

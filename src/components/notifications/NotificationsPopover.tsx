@@ -38,7 +38,7 @@ export function NotificationsPopover({ inbox, me }: { inbox: Inbox; me: string }
   const [reassigning, setReassigning] = useState<AppNotification | null>(null);
   const now = new Date();
 
-  useRealtimeRefresh(`inbox:${me}`, [{ table: "notifications", filter: `user_id=eq.${me}` }]);
+  useRealtimeRefresh(`inbox:${me}`, [{ collection: "notifications", filter: `user = "${me}"` }]);
 
   const run = (action: () => Promise<{ error?: string }>) =>
     startTransition(async () => {
