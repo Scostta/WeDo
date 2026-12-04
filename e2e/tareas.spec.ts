@@ -119,7 +119,7 @@ test("changes made by someone else appear without reloading", async ({ page, bro
   await expect(casa.getByRole("button", doneButton(title))).toBeVisible();
 
   const marcos = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
-  await signInWithCode(marcos, "marcos@wedo.test");
+  await signInWithCode(marcos, "marcos@e2e.test");
   const marcosCasa = section(marcos, "Casa");
   await marcosCasa.getByRole("button", doneButton(title)).click();
   await expect(marcosCasa.getByRole("button", { name: "1 hecha" })).toBeVisible();
@@ -418,12 +418,22 @@ test("timeline: dragging a task to another day in the week view changes its date
   await expect(detail(page).getByRole("button", { name: /^Cuándo/ })).toContainText(/^Cuándo\s*Hoy · \d{2}:\d{2}/);
   await detail(page).getByRole("button", { name: "Cerrar" }).click();
   // Closing re-renders the page; don't start dragging in the middle of it.
-  await expect(page).toHaveURL(/\/timeline$/);
+  await expect(page).toHaveURL(/\/timeline\?vista=semana$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await dragRow(today.getByRole("link", { name: `Abrir «${title}»` }), other, offset > 0 ? "top" : "bottom");
   await expect(other).toContainText(title);
   await expect(today).not.toContainText(title);
+});
+
+test("timeline: the week view is kept in the URL and survives a reload", async ({ page }) => {
+  await openTimeline(page);
+  await page.getByRole("button", { name: "Semana", exact: true }).click();
+  await expect(page).toHaveURL(/\/timeline\?vista=semana$/);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Semana", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Día", exact: true }).click();
+  await expect(page).toHaveURL(/\/timeline$/);
 });
 
 test("timeline: arrows change the week and the date goes back to today", async ({ page }) => {

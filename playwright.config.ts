@@ -14,7 +14,7 @@ const mobile = {
 
 export default defineConfig({
   testDir: "e2e",
-  // Resets the seed group «Casa» before each run (see e2e/global-setup.ts).
+  // Recreates the e2e copy of the seed (users @e2e.test) before each run; see e2e/global-setup.ts.
   globalSetup: "./e2e/global-setup.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

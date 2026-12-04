@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { formError, goToTab, groupButton, header, requestLogin, signInWithCode } from "./helpers";
 
-const SEED_CODE = "CASA-4KQ7";
+// The e2e copy of the seed group (see e2e/global-setup.ts).
+const SEED_CODE = "TEST-E2E2";
 
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -13,14 +14,14 @@ test.describe("signed out", () => {
   });
 
   test("the link in the email signs you in", async ({ page }) => {
-    const { link } = await requestLogin(page, "andres@wedo.test");
+    const { link } = await requestLogin(page, "andres@e2e.test");
     await page.goto(link);
     await expect(page).toHaveURL(/\/tareas$/);
     await expect(groupButton(page)).toHaveAccessibleName(/Casa$/);
   });
 
   test("a wrong code shows an error", async ({ page }) => {
-    await requestLogin(page, "lucia@wedo.test");
+    await requestLogin(page, "lucia@e2e.test");
     await page.getByLabel("Código").fill("000000");
     await page.getByRole("button", { name: "Entrar" }).click();
     await expect(formError(page)).toHaveText("Código incorrecto o caducado.");
@@ -34,7 +35,7 @@ test.describe("signed out", () => {
     const flat = `Piso ${run}`;
 
     // Ana: no groups yet, so she lands on the start screen and creates one.
-    await signInWithCode(page, `e2e-ana-${run}@wedo.test`);
+    await signInWithCode(page, `ana-${run}@e2e.test`);
     await expect(page).toHaveURL(/\/empezar$/);
     await page.getByLabel("Nombre del grupo").fill(trip);
     await page.getByLabel("Tu nombre en el grupo").fill("Ana");
@@ -49,7 +50,7 @@ test.describe("signed out", () => {
 
     // Bruno: creates his own group, then joins Ana's with the code typed sloppily.
     const bruno = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
-    await signInWithCode(bruno, `e2e-bruno-${run}@wedo.test`);
+    await signInWithCode(bruno, `bruno-${run}@e2e.test`);
     await bruno.getByLabel("Nombre del grupo").fill(flat);
     await bruno.getByLabel("Tu nombre en el grupo").fill("Bruno");
     await bruno.getByRole("button", { name: "Crear grupo" }).click();
@@ -85,7 +86,7 @@ test.describe("signed out", () => {
   });
 
   test("an unknown code is rejected", async ({ page }) => {
-    await signInWithCode(page, `e2e-bad-${Date.now()}@wedo.test`);
+    await signInWithCode(page, `bad-${Date.now()}@e2e.test`);
     await page.goto("/empezar?modo=unirme");
     await page.getByLabel("Código del grupo").fill("ZZZZ-9999");
     await page.getByLabel("Tu nombre en el grupo").fill("Ana");
@@ -96,10 +97,10 @@ test.describe("signed out", () => {
   test("the invite link opens the join form with the code", async ({ page }) => {
     await page.goto(`/empezar?modo=unirme&codigo=${SEED_CODE}`);
     await expect(page).toHaveURL(/\/login\?next=/);
-    const { code } = await requestLogin(page, `e2e-link-${Date.now()}@wedo.test`, { open: false });
+    const { code } = await requestLogin(page, `link-${Date.now()}@e2e.test`, { open: false });
     await page.getByLabel("Código").fill(code);
     await page.getByRole("button", { name: "Entrar" }).click();
-    await expect(page).toHaveURL(/\/empezar\?modo=unirme&codigo=CASA-4KQ7$/);
+    await expect(page).toHaveURL(/\/empezar\?modo=unirme&codigo=TEST-E2E2$/);
     await expect(page.getByLabel("Código del grupo")).toHaveValue(SEED_CODE);
   });
 });
@@ -128,7 +129,7 @@ test.describe("profile menu", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test("shows the role and signs out", async ({ page }) => {
-    await signInWithCode(page, "patricia@wedo.test");
+    await signInWithCode(page, "patricia@e2e.test");
     await header(page).getByRole("button", { name: "Tu perfil y ajustes" }).click();
     const menu = page.getByRole("dialog", { name: "Perfil y ajustes" });
     await expect(menu).toContainText("Admin de Casa");
