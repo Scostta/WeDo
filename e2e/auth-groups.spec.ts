@@ -108,8 +108,8 @@ test.describe("as Patricia", () => {
   test("Grupo lists the members and the invite code", async ({ page }) => {
     await page.goto("/grupo");
     const members = page.getByRole("list", { name: "Miembros" });
-    await expect(members.getByRole("listitem")).toHaveCount(4);
-    await expect(members).toContainText("Patricia (tú)");
+    // The seed members (someone may have joined «Casa» by hand: don't count exactly).
+    for (const name of ["Patricia (tú)", "Marcos", "Lucía", "Andrés"]) await expect(members).toContainText(name);
     await expect(members.getByRole("listitem").first()).toContainText("Admin");
     await expect(page.getByLabel(`Código del grupo: ${SEED_CODE}`)).toBeVisible();
   });

@@ -23,6 +23,8 @@ async function drag(page: Page, card: Locator, targetSection: string) {
 test.beforeEach(async ({ page }) => {
   await page.goto("/tareas");
   await expect(section(page, "Casa")).toBeVisible();
+  // The list is visible before React hydrates it; drag & drop needs it hydrated.
+  await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
 });
 
 test("overdue tasks come first, in red, out of their category", async ({ page }) => {
@@ -232,4 +234,110 @@ test("completing a repeating task creates the next one", async ({ page }) => {
   await pick(page, /^Repetir/, "Repetir", "No se repite");
   await detail(page).getByRole("button", { name: "Cerrar" }).click();
   await expect(papeleo.getByRole("link", { name: `Abrir «${title}»` })).toHaveCount(1);
+});
+
+// ---------------------------------------------------------------------------
+// Quick add (phase 4)
+// ---------------------------------------------------------------------------
+
+/** A fake recognizer (Playwright has no microphone) that "hears" `phrase`. */
+async function fakeSpeech(page: Page, phrase: string | null) {
+  await page.addInitScript((heard) => {
+    const w = window as unknown as Record<string, unknown>;
+    if (heard === null) {
+      w.SpeechRecognition = undefined;
+      w.webkitSpeechRecognition = undefined;
+      return;
+    }
+    class FakeRecognition {
+      onresult: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      start() {
+        setTimeout(() => this.onresult?.({ results: [Object.assign([{ transcript: heard }], { isFinal: true })] }), 200);
+      }
+      stop() {
+        setTimeout(() => this.onend?.(), 50);
+      }
+      abort() {
+        this.onend?.();
+      }
+    }
+    w.SpeechRecognition = FakeRecognition;
+    w.webkitSpeechRecognition = FakeRecognition;
+  }, phrase);
+  await page.reload();
+  await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+}
+
+async function deleteTask(page: Page, title: string) {
+  await openTask(page, title);
+  await detail(page).getByRole("button", { name: "Borrar", exact: true }).click();
+  await detail(page).getByRole("button", { name: "Sí, borrar" }).click();
+  await expect(page.getByRole("link", { name: `Abrir «${title}»` })).toHaveCount(0);
+}
+
+test("quick add: a typed phrase becomes editable chips and a task", async ({ page }) => {
+  const title = "Regar las plantas del balcón";
+  await page.getByRole("button", { name: /^Añadir tarea/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Nueva tarea" });
+  const input = sheet.getByLabel("Qué hay que hacer");
+  await input.fill("Lucía regar las plantas mañana a las 20h");
+
+  await expect(sheet.getByRole("button", { name: "Persona: Lucía. Cambiar" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Cuándo: Mañana · 20:00. Cambiar" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Aviso: 30 min antes. Cambiar" })).toBeVisible();
+  await expect(sheet).toContainText("Título: Regar las plantas");
+
+  // Change a chip by hand; typing more doesn't undo it.
+  await sheet.getByRole("button", { name: "Categoría: sin categoría. Cambiar" }).click();
+  await page.getByRole("dialog", { name: "Categoría" }).getByRole("button", { name: "Casa", exact: true }).click();
+  await input.fill("Lucía regar las plantas del balcón mañana a las 20h");
+  await expect(sheet.getByRole("button", { name: "Categoría: Casa. Cambiar" })).toBeVisible();
+  await expect(sheet).toContainText(`Título: ${title}`);
+
+  await sheet.getByRole("button", { name: "Crear tarea" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(section(page, "Casa")).toContainText(title);
+  await expect(section(page, "Casa")).toContainText("Mañana 20:00");
+
+  await deleteTask(page, title);
+});
+
+test("quick add by voice: hold + and talk", async ({ page }) => {
+  const title = "Sacar la basura del garaje";
+  await fakeSpeech(page, "Que Marcos saque la basura del garaje mañana a las nueve");
+  const plus = page.getByRole("button", { name: /^Añadir tarea/ });
+  await expect(plus).toHaveAccessibleName("Añadir tarea (mantén pulsado para dictar)");
+
+  const box = (await plus.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  const sheet = page.getByRole("dialog", { name: "Nueva tarea" });
+  await expect(sheet).toContainText("Escuchando… suelta para terminar");
+  await expect(sheet).toContainText("Que Marcos saque la basura del garaje mañana a las nueve");
+  await page.mouse.up();
+
+  await expect(sheet).toContainText("Toca el micro para volver a dictar");
+  await expect(sheet).toContainText(title);
+  await expect(sheet).toContainText("Marcos");
+  await expect(sheet).toContainText("Mañana · 09:00");
+  await sheet.getByRole("button", { name: "Crear tarea" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(section(page, "Casa")).toContainText(title);
+
+  await deleteTask(page, title);
+});
+
+test("without speech recognition there is no mic, only text", async ({ page }) => {
+  await fakeSpeech(page, null);
+  const plus = page.getByRole("button", { name: /^Añadir tarea/ });
+  await expect(plus).toHaveAccessibleName("Añadir tarea");
+  await plus.click();
+  const sheet = page.getByRole("dialog", { name: "Nueva tarea" });
+  await expect(sheet.getByLabel("Qué hay que hacer")).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Dictar por voz" })).toHaveCount(0);
+  await expect(sheet).not.toContainText("Truco");
+  await sheet.getByRole("button", { name: "Cerrar" }).click();
+  await expect(sheet).toBeHidden();
 });
