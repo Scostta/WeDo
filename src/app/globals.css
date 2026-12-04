@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens from CLAUDE.md. The default Tailwind palette is removed on
+ * purpose: only these colors exist, so UI code can't drift off-brand.
+ * The logo blue (#2475F5) is intentionally NOT a token — it lives only in
+ * the brand SVGs.
+ */
+@theme {
+  --color-*: initial;
+
+  /* Surfaces */
+  --color-bg: #f7f5fb;
+  --color-surface: #ffffff;
+  --color-border: #e6e2ef;
+  --color-divider: #f0edf6;
+  --color-segment: #ece8f4;
+
+  /* Text */
+  --color-ink: #1c1836;
+  --color-ink-2: #5e5a70;
+  --color-ink-3: #8c879c;
+  --color-title: #172b80; /* brand navy: screen and section titles */
+  --color-white: #ffffff;
+
+  /* Primary and states */
+  --color-primary: #7435dc;
+  --color-primary-strong: #5b21b6;
+  --color-primary-tint: #ede4fc;
+  --color-primary-tint-soft: #f5effe;
+  --color-accent: #ffd27a;
+  --color-danger: #b42318;
+  --color-danger-bg: #fde7e5;
+
+  /* People: always a neutral avatar */
+  --color-avatar: #e9e4f5;
+
+  /* Categories (names match the DB values) */
+  --color-cat-teal-bg: #ddf5ec;
+  --color-cat-teal-fg: #0b5c4a;
+  --color-cat-teal-dot: #5cc9a7;
+  --color-cat-amber-bg: #fff1cc;
+  --color-cat-amber-fg: #7a4a00;
+  --color-cat-amber-dot: #f5c155;
+  --color-cat-slate-bg: #e8ebf2;
+  --color-cat-slate-fg: #3a4660;
+  --color-cat-slate-dot: #9aa6bd;
+  --color-cat-pink-bg: #fde2ec;
+  --color-cat-pink-fg: #9b1c4e;
+  --color-cat-pink-dot: #f28ab2;
+  --color-cat-indigo-bg: #dceefd;
+  --color-cat-indigo-fg: #12507f;
+  --color-cat-indigo-dot: #6bb6f0;
+  --color-cat-lime-bg: #eaf6d3;
+  --color-cat-lime-fg: #3d5f0e;
+  --color-cat-lime-dot: #a6d45c;
+
+  /* Radii (chips use rounded-full) */
+  --radius-card: 16px;
+  --radius-sheet: 28px;
+}
+
+@theme inline {
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  @apply bg-bg font-sans text-ink antialiased;
+}

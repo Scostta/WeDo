@@ -1,0 +1,1 @@
+-- Seed data (group "Casa", members, categories, tasks) arrives in phase 1.
