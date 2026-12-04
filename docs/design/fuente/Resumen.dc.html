@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Resumen semanal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Montserrat,system-ui,sans-serif;color:#1C1836}
+a{color:#7435DC;text-decoration:none}a:hover{color:#5B21B6}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F7F5FB; display: flex; flex-direction: column; overflow: hidden; position: relative">
+
+  <header style="padding: 18px 20px 8px; display: flex; justify-content: space-between; align-items: center">
+    <div style="display: flex; flex-direction: column">
+      <button onClick="{{openGroups}}" aria-label="Cambiar de grupo. Grupo actual: Casa" style="align-self: flex-start; height: 28px; padding: 0; border: none; background: transparent; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: #4A4560; cursor: pointer">
+        Casa
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+      </button>
+      <h1 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.1; color: #172B80">Resumen</h1>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center">
+      <button onClick="{{openAvisos}}" aria-label="Avisos, 3 sin leer" style="width: 44px; height: 44px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E6E2EF; display: flex; align-items: center; justify-content: center; position: relative; color: #1C1836; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+        <span style="position: absolute; top: 6px; right: 6px; min-width: 16px; height: 16px; border-radius: 8px; background: #B42318; color: #FFFFFF; font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center">3</span>
+      </button>
+      <button onClick="{{openPerfil}}" aria-label="Tu perfil y ajustes" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #1C1836; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer">S</button>
+    </div>
+  </header>
+
+  <div style="padding: 4px 20px 10px; display: flex; justify-content: space-between; align-items: center">
+    <button aria-label="Semana anterior" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #E6E2EF; background: #FFFFFF; display: flex; align-items: center; justify-content: center; color: #1C1836; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 2px">
+      <span style="font-size: 15px; font-weight: 600">Esta semana</span>
+      <span style="font-size: 12px; color: #5E5A70">30 nov – 6 dic · semana 49</span>
+    </div>
+    <button aria-label="Semana siguiente" disabled style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #E6E2EF; background: #FFFFFF; display: flex; align-items: center; justify-content: center; color: #A9A2BC"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; padding: 4px 20px 120px; display: flex; flex-direction: column; gap: 14px">
+
+    <section style="background: #1C1836; color: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-size: 12px; font-weight: 600; color: #C9C9CE; letter-spacing: 0.4px">LOGRADO ESTA SEMANA</span>
+        <span style="font-size: 12px; font-weight: 600; color: #86EFAC">+3 vs. semana pasada</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 8px">
+        <span style="font-family: Montserrat, sans-serif; font-size: 48px; font-weight: 700; line-height: 1">12</span>
+        <span style="font-size: 16px; color: #D4D4D8">de 19 tareas hechas</span>
+      </div>
+      <div style="height: 10px; border-radius: 5px; background: #3A3556; overflow: hidden"><div style="width: 63%; height: 10px; border-radius: 5px; background: #C4A6F7"></div></div>
+      <span style="font-size: 13px; color: #D4D4D8">Quedan 7 · 1 vencida · 3 días por delante</span>
+    </section>
+
+    <section style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 16px; font-weight: 600; color: #172B80">Por persona</h2>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="width: 28px; height: 28px; border-radius: 14px; background: #E9E4F5; color: #1C1836; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">S</span>
+        <span style="width: 64px; font-size: 14px">Sergio</span>
+        <div style="flex: 1; height: 8px; border-radius: 4px; background: #F0EDF6"><div style="width: 67%; height: 8px; border-radius: 4px; background: #7435DC"></div></div>
+        <span style="width: 32px; text-align: right; font-size: 13px; font-weight: 600">4/6</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="width: 28px; height: 28px; border-radius: 14px; background: #E9E4F5; color: #1C1836; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">P</span>
+        <span style="width: 64px; font-size: 14px">Patricia</span>
+        <div style="flex: 1; height: 8px; border-radius: 4px; background: #F0EDF6"><div style="width: 75%; height: 8px; border-radius: 4px; background: #7435DC"></div></div>
+        <span style="width: 32px; text-align: right; font-size: 13px; font-weight: 600">3/4</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="width: 28px; height: 28px; border-radius: 14px; background: #E9E4F5; color: #1C1836; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">L</span>
+        <span style="width: 64px; font-size: 14px">Lucía</span>
+        <div style="flex: 1; height: 8px; border-radius: 4px; background: #F0EDF6"><div style="width: 100%; height: 8px; border-radius: 4px; background: #7435DC"></div></div>
+        <span style="width: 32px; text-align: right; font-size: 13px; font-weight: 600">4/4</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="width: 28px; height: 28px; border-radius: 14px; background: #E9E4F5; color: #1C1836; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">M</span>
+        <span style="width: 64px; font-size: 14px">Marcos</span>
+        <div style="flex: 1; height: 8px; border-radius: 4px; background: #F0EDF6"><div style="width: 20%; height: 8px; border-radius: 4px; background: #7435DC"></div></div>
+        <span style="width: 32px; text-align: right; font-size: 13px; font-weight: 600">1/5</span>
+      </div>
+    </section>
+
+    <section style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 16px; font-weight: 600; color: #172B80">Por categoría</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <div style="background: #DDF5EC; color: #0B5C4A; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600">Casa</span><span style="font-family: Montserrat, sans-serif; font-size: 20px; font-weight: 700">5/8</span></div>
+        <div style="background: #FFF1CC; color: #7A4A00; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600">Compra</span><span style="font-family: Montserrat, sans-serif; font-size: 20px; font-weight: 700">3/3</span></div>
+        <div style="background: #FDE2EC; color: #9B1C4E; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600">Planes</span><span style="font-family: Montserrat, sans-serif; font-size: 20px; font-weight: 700">3/4</span></div>
+        <div style="background: #DCEEFD; color: #12507F; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600">Papeleo</span><span style="font-family: Montserrat, sans-serif; font-size: 20px; font-weight: 700">1/3</span></div>
+        <div style="background: #E8EBF2; color: #3A4660; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600">Coche</span><span style="font-family: Montserrat, sans-serif; font-size: 20px; font-weight: 700">0/1</span></div>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 16px; font-weight: 600; color: #172B80">Lo que falta</h2>
+        <a href="Main.dc.html" style="font-size: 13px; font-weight: 600">Ver las 7</a>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 16px; display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px">
+          <span style="width: 24px; height: 24px; flex: none; border-radius: 12px; background: #E9E4F5; color: #1C1836; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">M</span>
+          <span style="flex: 1; font-size: 14px">Arreglar la persiana</span>
+          <span style="font-size: 12px; font-weight: 600; color: #B42318; background: #FDE7E5; padding: 3px 8px; border-radius: 999px">Vencida</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid #F0EDF6">
+          <span style="width: 24px; height: 24px; flex: none; border-radius: 12px; background: #E9E4F5; color: #1C1836; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">S</span>
+          <span style="flex: 1; font-size: 14px">Pagar la factura de la luz</span>
+          <span style="font-size: 12px; color: #5E5A70">Hoy 12:00</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid #F0EDF6">
+          <span style="width: 24px; height: 24px; flex: none; border-radius: 12px; background: #E9E4F5; color: #1C1836; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">P</span>
+          <span style="flex: 1; font-size: 14px">Llamar al fontanero</span>
+          <span style="font-size: 12px; color: #5E5A70">Mañana</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid #F0EDF6">
+          <span style="width: 24px; height: 24px; flex: none; border-radius: 12px; background: #E9E4F5; color: #1C1836; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">M</span>
+          <span style="flex: 1; font-size: 14px">Renovar el seguro de casa</span>
+          <span style="font-size: 12px; color: #5E5A70">Lun 7</span>
+        </div>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <h2 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 16px; font-weight: 600; color: #172B80">Insights</h2>
+      <div style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 16px; padding: 14px; display: flex; gap: 12px; align-items: flex-start">
+        <span style="width: 36px; height: 36px; flex: none; border-radius: 12px; background: #F1E9FE; color: #6D28D9; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"></path><path d="M8 21H3v-5"></path><path d="M21 3l-7 7"></path><path d="M3 21l7-7"></path></svg></span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; line-height: 1.4"><strong>Marcos va cargado:</strong> 4 pendientes, una ya vencida. Sergio tiene hueco el fin de semana.</span>
+          <button style="align-self: flex-start; height: 36px; padding: 0 14px; border-radius: 10px; border: none; background: #7435DC; font: inherit; font-size: 13px; font-weight: 600; color: #FFFFFF">Repartir tareas</button>
+        </div>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 16px; padding: 14px; display: flex; gap: 12px; align-items: flex-start">
+        <span style="width: 36px; height: 36px; flex: none; border-radius: 12px; background: #E3F5E8; color: #15803D; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"></path><path d="M14 7h7v7"></path></svg></span>
+        <span style="flex: 1; font-size: 14px; line-height: 1.4"><strong>Compra</strong> se ha hecho siempre a tiempo las últimas 3 semanas.</span>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 16px; padding: 14px; display: flex; gap: 12px; align-items: flex-start">
+        <span style="width: 36px; height: 36px; flex: none; border-radius: 12px; background: #FDECDD; color: #9A3412; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4"></path><path d="M8 3v4"></path><path d="M3 10h18"></path></svg></span>
+        <span style="flex: 1; font-size: 14px; line-height: 1.4"><strong>El jueves</strong> concentra 6 tareas. Mover alguna al sábado equilibraría la semana.</span>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 16px; padding: 14px; display: flex; gap: 12px; align-items: flex-start">
+        <span style="width: 36px; height: 36px; flex: none; border-radius: 12px; background: #DCEEFD; color: #12507F; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
+        <span style="flex: 1; font-size: 14px; line-height: 1.4"><strong>Papeleo</strong> se retrasa 2 días de media. Activa un aviso 1 día antes.</span>
+      </div>
+    </section>
+  </div>
+
+  <nav aria-label="Principal" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 1px solid #E6E2EF; padding: 8px 12px 20px; display: flex; justify-content: space-around; align-items: flex-end; z-index: 5">
+    <a href="Main.dc.html" style="width: 64px; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: #5E5A70">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"></path><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"></path></svg>
+      Tareas
+    </a>
+    <a href="Timeline.dc.html" style="width: 64px; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: #5E5A70">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10"></path><path d="M8 12h12"></path><path d="M4 18h8"></path></svg>
+      Timeline
+    </a>
+    <a href="Nueva.dc.html" aria-label="Añadir tarea (mantén pulsado para dictar)" style="width: 64px; height: 64px; margin-top: -30px; border-radius: 32px; background: #7435DC; color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(116,53,220,0.35)">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+    </a>
+    <a href="Resumen.dc.html" aria-current="page" style="width: 64px; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: #7435DC">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg>
+      Resumen
+    </a>
+    <a href="Grupo.dc.html" style="width: 64px; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: #5E5A70">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14a6 6 0 0 1 3.5 6"></path></svg>
+      Grupo
+    </a>
+  </nav>
+  <sc-if value="{{showAvisos}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="Avisos" on-close="{{closeAvisos}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+  <sc-if value="{{showPerfil}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="Perfil" on-close="{{closePerfil}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+  <sc-if value="{{showGroups}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="Grupos" on-close="{{closeGroups}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  chrome() {
+    const s = this.state || {};
+    return {
+      showAvisos: !!s.showAvisos, openAvisos: () => this.setState({ showAvisos: true }), closeAvisos: () => this.setState({ showAvisos: false }),
+      showPerfil: !!s.showPerfil, openPerfil: () => this.setState({ showPerfil: true }), closePerfil: () => this.setState({ showPerfil: false }),
+      showGroups: !!s.showGroups, openGroups: () => this.setState({ showGroups: true }), closeGroups: () => this.setState({ showGroups: false })
+    };
+  }
+  renderVals() { return this.chrome(); }
+}
+</script>
+</body>
+</html>

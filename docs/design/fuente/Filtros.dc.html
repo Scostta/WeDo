@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Filtros</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; font-family: Montserrat, system-ui, sans-serif; color: #1C1836; background: rgba(24,24,27,0.45); display: flex; flex-direction: column; justify-content: flex-end">
+  <button onClick="{{close}}" aria-label="Cerrar filtros" style="position: absolute; inset: 0; border: none; background: transparent; cursor: pointer"></button>
+
+  <section role="dialog" aria-label="Filtros" style="position: relative; background: #FFFFFF; border-radius: 28px 28px 0 0; padding: 12px 20px 24px; display: flex; flex-direction: column; gap: 20px">
+    <div style="width: 40px; height: 5px; border-radius: 3px; background: #D8D3E4; align-self: center"></div>
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h2 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 22px; font-weight: 700; color: #172B80">Filtros</h2>
+      <button onClick="{{clear}}" style="height: 44px; padding: 0 4px; border: none; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #7435DC; cursor: pointer">Limpiar todo</button>
+    </div>
+
+    <fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 10px">
+      <legend style="padding: 0 0 10px; font-size: 12px; font-weight: 600; color: #5E5A70; letter-spacing: 0.4px">PERSONA</legend>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{people}}" as="p" hint-placeholder-count="5">
+          <button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="{{p.style}}">
+            <span style="{{p.avatar}}">
+              <sc-if value="{{p.isAll}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14a6 6 0 0 1 3.5 6"></path></svg></sc-if>
+              <sc-if value="{{p.notAll}}" hint-placeholder-val="{{true}}">{{p.initial}}</sc-if>
+            </span>
+            <span style="font-size: 12px; font-weight: 500">{{p.name}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </fieldset>
+
+    <fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <legend style="padding: 0; font-size: 12px; font-weight: 600; color: #5E5A70; letter-spacing: 0.4px">CATEGORÍA</legend>
+        <button onClick="{{editCats}}" style="height: 36px; padding: 0 4px; border: none; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #7435DC; display: flex; align-items: center; gap: 4px; cursor: pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+          Editar categorías
+        </button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="6">
+          <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">
+            <span style="{{c.dot}}"></span>{{c.name}}
+            <sc-if value="{{c.isOn}}" hint-placeholder-val="{{false}}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+            </sc-if>
+          </button>
+        </sc-for>
+      </div>
+    </fieldset>
+
+    <fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 10px">
+      <legend style="padding: 0 0 10px; font-size: 12px; font-weight: 600; color: #5E5A70; letter-spacing: 0.4px">ESTADO</legend>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #ECE8F4; border-radius: 12px; padding: 4px">
+        <sc-for list="{{states}}" as="s" hint-placeholder-count="3">
+          <button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="{{s.style}}">{{s.name}}</button>
+        </sc-for>
+      </div>
+    </fieldset>
+
+    <div style="display: flex; gap: 10px">
+      <button onClick="{{close}}" style="flex: 1; height: 52px; border-radius: 14px; border: 1px solid #D8D3E4; background: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600; color: #1C1836; cursor: pointer">Cancelar</button>
+      <button onClick="{{apply}}" style="flex: 2; height: 52px; border-radius: 14px; border: none; background: #7435DC; font: inherit; font-size: 15px; font-weight: 600; color: #FFFFFF; cursor: pointer">Aplicar filtros</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"who":{"editor":null},"cat":{"editor":null},"status":{"editor":null},"categories":{"editor":null},"onApply":{"editor":null},"onClose":{"editor":null},"onEditCats":{"editor":null},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { who: props.who || 'p', cat: props.cat || 'compra', status: props.status || 'pending' };
+  }
+  renderVals() {
+    const PAL = {
+      teal: { bg: '#DDF5EC', fg: '#0B5C4A', dot: '#5CC9A7' },
+      amber: { bg: '#FFF1CC', fg: '#7A4A00', dot: '#F5C155' },
+      slate: { bg: '#E8EBF2', fg: '#3A4660', dot: '#9AA6BD' },
+      pink: { bg: '#FDE2EC', fg: '#9B1C4E', dot: '#F28AB2' },
+      indigo: { bg: '#DCEEFD', fg: '#12507F', dot: '#6BB6F0' },
+      lime: { bg: '#EAF6D3', fg: '#3D5F0E', dot: '#A6D45C' }
+    };
+    const people = [
+      { id: 'all', name: 'Todos', initial: '∗', color: '#4A4560' },
+      { id: 's', name: 'Yo', initial: 'S', color: '#7435DC' },
+      { id: 'p', name: 'Patricia', initial: 'P', color: '#C2410C' },
+      { id: 'l', name: 'Lucía', initial: 'L', color: '#15803D' },
+      { id: 'm', name: 'Marcos', initial: 'M', color: '#7C3AED' }
+    ];
+    const cats = this.props.categories || [
+      { id: 'casa', name: 'Casa', color: 'teal' },
+      { id: 'compra', name: 'Compra', color: 'amber' },
+      { id: 'coche', name: 'Coche', color: 'slate' },
+      { id: 'planes', name: 'Planes', color: 'pink' },
+      { id: 'papeleo', name: 'Papeleo', color: 'indigo' }
+    ];
+    const st = this.state;
+    return {
+      people: people.map((p) => {
+        const on = st.who === p.id;
+        return {
+          name: p.name, initial: p.initial, isAll: p.id === 'all', notAll: p.id !== 'all', on: on ? 'true' : 'false',
+          pick: () => this.setState({ who: p.id }),
+          style: 'min-height: 72px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; color: #1C1836; ' + (on ? 'background: #F5EFFE; border: 2px solid #7435DC' : 'background: #FFFFFF; border: 2px solid #F0EDF6'),
+          avatar: 'width: 32px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; background: #E9E4F5; color: #1C1836'
+        };
+      }),
+      cats: [{ id: 'all', name: 'Todas', color: null }].concat(cats).map((c) => {
+        const on = st.cat === c.id;
+        const pal = c.color ? PAL[c.color] : null;
+        return {
+          name: c.name, on: on ? 'true' : 'false', isOn: on,
+          pick: () => this.setState({ cat: c.id }),
+          style: 'height: 40px; padding: 0 14px; border-radius: 20px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; cursor: pointer; ' +
+            (pal ? 'background: ' + pal.bg + '; color: ' + pal.fg + '; border: 2px solid ' + (on ? pal.fg : pal.bg) : (on ? 'background: #1C1836; color: #FFFFFF; border: 2px solid #1C1836' : 'background: #FFFFFF; color: #1C1836; border: 2px solid #E6E2EF')),
+          dot: pal ? 'width: 8px; height: 8px; border-radius: 4px; background: ' + pal.dot : 'display: none'
+        };
+      }),
+      states: [{ id: 'all', name: 'Todas' }, { id: 'pending', name: 'Pendientes' }, { id: 'done', name: 'Hechas' }].map((s) => {
+        const on = st.status === s.id;
+        return {
+          name: s.name, on: on ? 'true' : 'false',
+          pick: () => this.setState({ status: s.id }),
+          style: 'height: 40px; border: none; border-radius: 9px; font: inherit; font-size: 14px; cursor: pointer; ' + (on ? 'background: #FFFFFF; font-weight: 600; color: #1C1836' : 'background: transparent; font-weight: 500; color: #4A4560')
+        };
+      }),
+      clear: () => this.setState({ who: 'all', cat: 'all', status: 'all' }),
+      close: () => { if (this.props.onClose) this.props.onClose(); },
+      editCats: () => { if (this.props.onEditCats) this.props.onEditCats(); },
+      apply: () => { if (this.props.onApply) this.props.onApply({ who: st.who, cat: st.cat, status: st.status }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

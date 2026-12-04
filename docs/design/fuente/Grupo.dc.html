@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Grupo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Montserrat,system-ui,sans-serif;color:#1C1836}
+a{color:#7435DC;text-decoration:none}a:hover{color:#5B21B6}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F7F5FB; display: flex; flex-direction: column; overflow: hidden; position: relative">
+
+  <header style="padding: 18px 20px 8px; display: flex; justify-content: space-between; align-items: center">
+    <div style="display: flex; flex-direction: column">
+      <button onClick="{{openGroups}}" aria-label="Cambiar de grupo. Grupo actual: Casa" style="align-self: flex-start; height: 28px; padding: 0; border: none; background: transparent; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: #4A4560; cursor: pointer">
+        Casa
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+      </button>
+      <h1 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.1; color: #172B80">Grupo</h1>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center">
+      <button onClick="{{openAvisos}}" aria-label="Avisos, 3 sin leer" style="width: 44px; height: 44px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E6E2EF; display: flex; align-items: center; justify-content: center; position: relative; color: #1C1836; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+        <span style="position: absolute; top: 6px; right: 6px; min-width: 16px; height: 16px; border-radius: 8px; background: #B42318; color: #FFFFFF; font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center">3</span>
+      </button>
+      <button onClick="{{openPerfil}}" aria-label="Tu perfil y ajustes" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #1C1836; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer">S</button>
+    </div>
+  </header>
+
+  <div style="padding: 4px 20px 12px">
+    <div role="tablist" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #ECE8F4; border-radius: 12px; padding: 4px">
+      <button role="tab" aria-selected="{{isMembersAttr}}" onClick="{{showMembers}}" style="{{tabMembersStyle}}">Miembros</button>
+      <button role="tab" aria-selected="{{isCatsAttr}}" onClick="{{showCats}}" style="{{tabCatsStyle}}">Categorías</button>
+    </div>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; padding: 4px 20px 120px; display: flex; flex-direction: column; gap: 12px">
+
+    <sc-if value="{{isMembers}}" hint-placeholder-val="{{false}}">
+      <div style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 16px; display: flex; flex-direction: column">
+        <sc-for list="{{members}}" as="m" hint-placeholder-count="4">
+          <div style="{{m.rowStyle}}">
+            <span style="{{m.avatar}}">{{m.initial}}</span>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 15px; font-weight: 500">{{m.name}}</span>
+              <span style="font-size: 12px; color: #5E5A70">{{m.role}}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
+              <span style="font-size: 15px; font-weight: 600">{{m.pending}}</span>
+              <span style="font-size: 11px; color: #5E5A70">pendientes</span>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="background: #FFFFFF; border: 1.5px dashed #D8D3E4; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 15px; font-weight: 600">Invitar a alguien</span>
+          <span style="font-size: 13px; color: #5E5A70">Comparte el enlace o el código del grupo</span>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <span style="flex: 1; height: 44px; border-radius: 12px; background: #F7F5FB; display: flex; align-items: center; justify-content: center; font-family: Montserrat, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: 3px">CASA-4KQ7</span>
+          <button style="height: 44px; padding: 0 16px; border: none; border-radius: 12px; background: #7435DC; color: #FFFFFF; font-size: 14px; font-weight: 600; cursor: pointer">Compartir</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isCats}}" hint-placeholder-val="{{true}}">
+      <div style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 16px; display: flex; flex-direction: column">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+          <div style="{{c.rowStyle}}">
+            <span style="{{c.pill}}"><span style="{{c.dot}}"></span>{{c.name}}</span>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 4px; align-items: flex-end">
+              <span style="font-size: 12px; color: #5E5A70">{{c.progress}}</span>
+              <div style="width: 100%; max-width: 120px; height: 6px; border-radius: 3px; background: #F0EDF6"><div style="{{c.bar}}"></div></div>
+            </div>
+            <button onClick="{{openEditor}}" aria-label="{{c.editLabel}}" style="width: 44px; height: 44px; flex: none; border: none; border-radius: 12px; background: transparent; color: #4A4560; display: flex; align-items: center; justify-content: center; cursor: pointer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+            </button>
+          </div>
+        </sc-for>
+      </div>
+      <button onClick="{{openEditor}}" style="height: 52px; border: 1.5px dashed #BFB8D0; border-radius: 16px; background: transparent; font-size: 15px; font-weight: 600; color: #1C1836; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+        Nueva categoría
+      </button>
+    </sc-if>
+  </div>
+
+  <nav aria-label="Principal" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 1px solid #E6E2EF; padding: 8px 12px 20px; display: flex; justify-content: space-around; align-items: flex-end; z-index: 5">
+    <a href="Main.dc.html" style="width: 64px; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: #5E5A70">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"></path><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"></path></svg>
+      Tareas
+    </a>
+    <a href="Timeline.dc.html" style="width: 64px; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: #5E5A70">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10"></path><path d="M8 12h12"></path><path d="M4 18h8"></path></svg>
+      Timeline
+    </a>
+    <a href="Nueva.dc.html" aria-label="Añadir tarea (mantén pulsado para dictar)" style="width: 64px; height: 64px; margin-top: -30px; border-radius: 32px; background: #7435DC; color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(116,53,220,0.35)">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+    </a>
+    <a href="Resumen.dc.html" style="width: 64px; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: #5E5A70">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg>
+      Resumen
+    </a>
+    <a href="Grupo.dc.html" aria-current="page" style="width: 64px; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: #7435DC">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14a6 6 0 0 1 3.5 6"></path></svg>
+      Grupo
+    </a>
+  </nav>
+
+  <sc-if value="{{editorOpen}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="Categorias" categories="{{categories}}" on-save="{{saveCats}}" on-close="{{closeEditor}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+  <sc-if value="{{showAvisos}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="Avisos" on-close="{{closeAvisos}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+  <sc-if value="{{showPerfil}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="Perfil" on-close="{{closePerfil}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+  <sc-if value="{{showGroups}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="Grupos" on-close="{{closeGroups}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["categorias","miembros"],"default":"categorias"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      tab: null, editorOpen: false,
+      categories: [
+        { id: 'casa', name: 'Casa', color: 'teal', done: 5, total: 8 },
+        { id: 'compra', name: 'Compra', color: 'amber', done: 3, total: 3 },
+        { id: 'coche', name: 'Coche', color: 'slate', done: 0, total: 1 },
+        { id: 'planes', name: 'Planes', color: 'pink', done: 3, total: 4 },
+        { id: 'papeleo', name: 'Papeleo', color: 'indigo', done: 1, total: 3 }
+      ]
+    };
+  }
+  chrome() {
+    const s = this.state || {};
+    return {
+      showAvisos: !!s.showAvisos, openAvisos: () => this.setState({ showAvisos: true }), closeAvisos: () => this.setState({ showAvisos: false }),
+      showPerfil: !!s.showPerfil, openPerfil: () => this.setState({ showPerfil: true }), closePerfil: () => this.setState({ showPerfil: false }),
+      showGroups: !!s.showGroups, openGroups: () => this.setState({ showGroups: true }), closeGroups: () => this.setState({ showGroups: false })
+    };
+  }
+  renderVals() {
+    const PAL = {
+      teal: { bg: '#DDF5EC', fg: '#0B5C4A', dot: '#5CC9A7' },
+      amber: { bg: '#FFF1CC', fg: '#7A4A00', dot: '#F5C155' },
+      slate: { bg: '#E8EBF2', fg: '#3A4660', dot: '#9AA6BD' },
+      pink: { bg: '#FDE2EC', fg: '#9B1C4E', dot: '#F28AB2' },
+      indigo: { bg: '#DCEEFD', fg: '#12507F', dot: '#6BB6F0' },
+      lime: { bg: '#EAF6D3', fg: '#3D5F0E', dot: '#A6D45C' }
+    };
+    const tab = this.state.tab || this.props.tab || 'categorias';
+    const isCats = tab === 'categorias';
+    const seg = (on) => 'height: 40px; border: none; border-radius: 9px; font-size: 14px; cursor: pointer; ' + (on ? 'background: #FFFFFF; font-weight: 600; color: #1C1836' : 'background: transparent; font-weight: 500; color: #4A4560');
+    const members = [
+      { name: 'Sergio (tú)', initial: 'S', color: '#7435DC', role: 'Administrador', pending: 2 },
+      { name: 'Patricia', initial: 'P', color: '#C2410C', role: 'Administradora', pending: 1 },
+      { name: 'Lucía', initial: 'L', color: '#15803D', role: 'Miembro', pending: 0 },
+      { name: 'Marcos', initial: 'M', color: '#7C3AED', role: 'Miembro', pending: 4 }
+    ];
+    return Object.assign(this.chrome(), {
+      isCats: isCats, isMembers: !isCats,
+      isCatsAttr: isCats ? 'true' : 'false', isMembersAttr: isCats ? 'false' : 'true',
+      tabCatsStyle: seg(isCats), tabMembersStyle: seg(!isCats),
+      showCats: () => this.setState({ tab: 'categorias' }),
+      showMembers: () => this.setState({ tab: 'miembros' }),
+      members: members.map((m, i) => Object.assign({}, m, {
+        rowStyle: 'display: flex; align-items: center; gap: 12px; padding: 12px 14px; ' + (i ? 'border-top: 1px solid #F0EDF6' : ''),
+        avatar: 'width: 40px; height: 40px; flex: none; border-radius: 20px; background: #E9E4F5; color: #1C1836; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center'
+      })),
+      cats: this.state.categories.map((c, i) => {
+        const p = PAL[c.color] || PAL.slate;
+        const done = c.done || 0, total = c.total || 0;
+        return {
+          name: c.name,
+          progress: total ? done + ' de ' + total + ' hechas' : 'Sin tareas',
+          editLabel: 'Editar ' + c.name,
+          rowStyle: 'display: flex; align-items: center; gap: 12px; padding: 8px 6px 8px 14px; ' + (i ? 'border-top: 1px solid #F0EDF6' : ''),
+          pill: 'display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; background: ' + p.bg + '; color: ' + p.fg,
+          dot: 'width: 8px; height: 8px; border-radius: 4px; background: ' + p.dot,
+          bar: 'height: 6px; border-radius: 3px; background: ' + p.dot + '; width: ' + (total ? Math.round(done / total * 100) : 0) + '%'
+        };
+      }),
+      editorOpen: this.state.editorOpen,
+      openEditor: () => this.setState({ editorOpen: true }),
+      closeEditor: () => this.setState({ editorOpen: false }),
+      categories: this.state.categories,
+      saveCats: (next) => {
+        const old = {};
+        this.state.categories.forEach((c) => { old[c.id] = c; });
+        this.setState({ editorOpen: false, categories: next.map((c) => Object.assign({ done: 0, total: 0 }, old[c.id] ? { done: old[c.id].done, total: old[c.id].total } : {}, c)) });
+      }
+    });
+  }
+}
+</script>
+</body>
+</html>

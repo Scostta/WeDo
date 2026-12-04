@@ -1,4 +1,4 @@
-Vamos a construir **WeDo**, la app de tareas compartidas descrita en CLAUDE.md. Léelo entero antes de empezar: stack, modelo de datos, reglas de UX y convenciones están ahí y son obligatorios.
+Vamos a construir **WeDo**, la app de tareas compartidas descrita en CLAUDE.md. Léelo entero antes de empezar: stack, modelo de datos, reglas de UX y convenciones están ahí y son obligatorios. El diseño de cada pantalla está en `docs/design/` (lee su README): en cada fase, abre las capturas de las pantallas que vas a tocar y respétalas.
 
 ## Cómo quiero que trabajes
 

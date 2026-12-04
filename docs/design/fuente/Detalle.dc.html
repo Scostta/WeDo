@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Detalle de tarea</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; font-family: Montserrat, system-ui, sans-serif; color: #1C1836; background: rgba(24,24,27,0.45); display: flex; flex-direction: column; justify-content: flex-end">
+  <button onClick="{{close}}" aria-label="Cerrar tarea" style="position: absolute; inset: 0; border: none; background: transparent; cursor: pointer"></button>
+
+  <section role="dialog" aria-label="{{title}}" style="position: relative; height: 800px; box-sizing: border-box; background: #F7F5FB; border-radius: 28px 28px 0 0; display: flex; flex-direction: column; overflow: hidden">
+    <div style="padding: 10px 16px 6px; display: flex; flex-direction: column; gap: 8px; background: #F7F5FB">
+      <div style="width: 40px; height: 5px; border-radius: 3px; background: #D8D3E4; align-self: center"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <button onClick="{{close}}" aria-label="Cerrar" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #ECE8F4; display: flex; align-items: center; justify-content: center; color: #1C1836; cursor: pointer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+        <button onClick="{{toggle}}" aria-pressed="{{doneAttr}}" style="{{doneBtnStyle}}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+          {{doneLabel}}
+        </button>
+      </div>
+    </div>
+
+    <div style="flex: 1; overflow-y: auto; padding: 6px 16px 24px; display: flex; flex-direction: column; gap: 16px">
+      <label style="display: flex; flex-direction: column; gap: 6px">
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Título de la tarea</span>
+        <textarea rows="2" defaultValue="{{title}}" style="resize: none; border: none; background: transparent; padding: 0 4px; font-family: Montserrat, sans-serif; font-size: 24px; font-weight: 700; line-height: 1.2; color: #1C1836"></textarea>
+      </label>
+      <sc-if value="{{overdue}}" hint-placeholder-val="{{false}}">
+        <span style="align-self: flex-start; margin-top: -6px; padding: 4px 10px; border-radius: 999px; background: #FDE7E5; color: #B42318; font-size: 12px; font-weight: 600">Vencida · {{when}}</span>
+      </sc-if>
+
+      <div style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 16px; display: flex; flex-direction: column">
+        <button style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border: none; background: transparent; text-align: left; cursor: pointer">
+          <span style="width: 92px; font-size: 13px; color: #5E5A70">Asignada a</span>
+          <span style="width: 26px; height: 26px; border-radius: 13px; background: #E9E4F5; color: #1C1836; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{initial}}</span>
+          <span style="flex: 1; font-size: 15px; font-weight: 500; color: #1C1836">{{who}}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8C879C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+        </button>
+        <button style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border: none; border-top: 1px solid #F0EDF6; background: transparent; text-align: left; cursor: pointer">
+          <span style="width: 92px; font-size: 13px; color: #5E5A70">Cuándo</span>
+          <span style="flex: 1; font-size: 15px; font-weight: 500; color: #1C1836">{{when}}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8C879C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+        </button>
+        <button style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border: none; border-top: 1px solid #F0EDF6; background: transparent; text-align: left; cursor: pointer">
+          <span style="width: 92px; font-size: 13px; color: #5E5A70">Categoría</span>
+          <span style="flex: 1; display: flex"><span style="{{catStyle}}"><span style="{{catDot}}"></span>{{catName}}</span></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8C879C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+        </button>
+        <button style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border: none; border-top: 1px solid #F0EDF6; background: transparent; text-align: left; cursor: pointer">
+          <span style="width: 92px; font-size: 13px; color: #5E5A70">Repetir</span>
+          <span style="flex: 1; font-size: 15px; font-weight: 500; color: #1C1836">No se repite</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8C879C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+        </button>
+        <button style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border: none; border-top: 1px solid #F0EDF6; background: transparent; text-align: left; cursor: pointer">
+          <span style="width: 92px; font-size: 13px; color: #5E5A70">Aviso</span>
+          <span style="flex: 1; font-size: 15px; font-weight: 500; color: #1C1836">30 min antes</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8C879C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+        </button>
+      </div>
+
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px">
+          <h3 style="margin: 0; font-size: 12px; font-weight: 600; color: #5E5A70; letter-spacing: 0.4px">PASOS</h3>
+          <span style="font-size: 12px; color: #5E5A70">{{stepsDone}}</span>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 16px; display: flex; flex-direction: column">
+          <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+            <div style="{{s.rowStyle}}">
+              <button onClick="{{s.toggle}}" role="checkbox" aria-checked="{{s.on}}" aria-label="{{s.text}}" style="{{s.boxStyle}}">
+                <sc-if value="{{s.isOn}}" hint-placeholder-val="{{false}}">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+                </sc-if>
+              </button>
+              <span style="{{s.textStyle}}">{{s.text}}</span>
+            </div>
+          </sc-for>
+          <div style="display: flex; align-items: center; gap: 10px; padding: 6px 14px 8px; border-top: 1px solid #F0EDF6">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8C879C" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+            <label style="flex: 1">
+              <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Añadir paso</span>
+              <input placeholder="Añadir paso" style="width: 100%; height: 40px; border: none; background: transparent; font: inherit; font-size: 15px; color: #1C1836">
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <h3 style="margin: 0; padding: 0 4px; font-size: 12px; font-weight: 600; color: #5E5A70; letter-spacing: 0.4px">COMENTARIOS</h3>
+        <div style="display: flex; gap: 10px; align-items: flex-start">
+          <span style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: #E9E4F5; color: #1C1836; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">S</span>
+          <div style="flex: 1; background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 4px 14px 14px 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 12px; color: #5E5A70"><strong style="color: #1C1836">Sergio</strong> · 10:05</span>
+            <span style="font-size: 14px; line-height: 1.4">Que no se te olvide revisar la fecha de caducidad.</span>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 22px; padding: 2px 2px 2px 14px">
+          <label style="flex: 1">
+            <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Escribir un comentario</span>
+            <input placeholder="Escribe un comentario…" style="width: 100%; height: 40px; border: none; background: transparent; font: inherit; font-size: 15px; color: #1C1836">
+          </label>
+          <button aria-label="Enviar comentario" style="width: 40px; height: 40px; border-radius: 20px; border: none; background: #7435DC; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg>
+          </button>
+        </div>
+      </section>
+
+      <div style="display: flex; gap: 10px">
+        <button style="flex: 1; height: 48px; border-radius: 14px; border: 1px solid #D8D3E4; background: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; color: #1C1836; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg>
+          Mover a…
+        </button>
+        <button style="flex: 1; height: 48px; border-radius: 14px; border: 1px solid #F4C7C3; background: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; color: #B42318; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M6 6l1 14h10l1-14"></path></svg>
+          Borrar
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"task":{"editor":null},"onClose":{"editor":null},"onToggle":{"editor":null},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      done: null,
+      steps: (props.task && !/pan/i.test(props.task.title)) ? [] : [
+        { text: 'Pan integral', on: true },
+        { text: 'Plátanos', on: true },
+        { text: 'Manzanas', on: false },
+        { text: 'Naranjas para zumo', on: false },
+        { text: 'Fresas si hay', on: false }
+      ]
+    };
+  }
+  renderVals() {
+    const PAL = {
+      teal: { bg: '#DDF5EC', fg: '#0B5C4A', dot: '#5CC9A7' },
+      amber: { bg: '#FFF1CC', fg: '#7A4A00', dot: '#F5C155' },
+      slate: { bg: '#E8EBF2', fg: '#3A4660', dot: '#9AA6BD' },
+      pink: { bg: '#FDE2EC', fg: '#9B1C4E', dot: '#F28AB2' },
+      indigo: { bg: '#DCEEFD', fg: '#12507F', dot: '#6BB6F0' },
+      lime: { bg: '#EAF6D3', fg: '#3D5F0E', dot: '#A6D45C' }
+    };
+    const t = this.props.task || { title: 'Comprar pan y fruta', who: 'Patricia', initial: 'P', when: 'Hoy · 18:30', catName: 'Compra', catColor: 'amber', done: false, overdue: false };
+    const done = this.state.done === null ? !!t.done : this.state.done;
+    const c = PAL[t.catColor] || PAL.slate;
+    const steps = this.state.steps;
+    return {
+      title: t.title, who: t.who, initial: t.initial, when: t.when, catName: t.catName, overdue: !!t.overdue && !done,
+      catStyle: 'display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; background: ' + c.bg + '; color: ' + c.fg,
+      catDot: 'width: 8px; height: 8px; border-radius: 4px; background: ' + c.dot,
+      doneAttr: done ? 'true' : 'false',
+      doneLabel: done ? 'Hecha' : 'Marcar como hecha',
+      doneBtnStyle: 'height: 44px; padding: 0 16px; border-radius: 22px; display: flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; ' + (done ? 'background: #7435DC; color: #FFFFFF; border: 1px solid #7435DC' : 'background: #FFFFFF; color: #1C1836; border: 1px solid #D8D3E4'),
+      toggle: () => { this.setState({ done: !done }); if (this.props.onToggle) this.props.onToggle(); },
+      close: () => { if (this.props.onClose) this.props.onClose(); },
+      stepsDone: steps.length ? steps.filter((s) => s.on).length + ' de ' + steps.length : 'Sin pasos todavía',
+      steps: steps.map((s, i) => ({
+        text: s.text, isOn: s.on, on: s.on ? 'true' : 'false',
+        toggle: () => this.setState({ steps: steps.map((x, j) => j === i ? { text: x.text, on: !x.on } : x) }),
+        rowStyle: 'display: flex; align-items: center; gap: 4px; padding: 0 14px 0 4px; ' + (i ? 'border-top: 1px solid #F0EDF6' : ''),
+        boxStyle: 'width: 44px; height: 44px; flex: none; border: none; padding: 0; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 11px #FFFFFF, inset 0 0 0 13px ' + (s.on ? '#7435DC' : '#BFB8D0') + '; background: ' + (s.on ? '#7435DC' : '#FFFFFF'),
+        textStyle: 'font-size: 15px; ' + (s.on ? 'color: #8C879C; text-decoration: line-through' : 'color: #1C1836')
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

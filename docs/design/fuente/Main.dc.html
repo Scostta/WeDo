@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tareas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Montserrat,system-ui,sans-serif;color:#1C1836}
+a{color:#7435DC;text-decoration:none}a:hover{color:#5B21B6}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F7F5FB; display: flex; flex-direction: column; overflow: hidden; position: relative">
+
+  <header style="padding: 18px 20px 8px; display: flex; justify-content: space-between; align-items: center">
+    <div style="display: flex; flex-direction: column">
+      <button onClick="{{openGroups}}" aria-label="Cambiar de grupo. Grupo actual: Casa" style="align-self: flex-start; height: 28px; padding: 0; border: none; background: transparent; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: #4A4560; cursor: pointer">
+        Casa
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+      </button>
+      <h1 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.1; color: #172B80">Tareas</h1>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center">
+      <button onClick="{{openAvisos}}" aria-label="Avisos, 3 sin leer" style="width: 44px; height: 44px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E6E2EF; display: flex; align-items: center; justify-content: center; position: relative; color: #1C1836; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+        <span style="position: absolute; top: 6px; right: 6px; min-width: 16px; height: 16px; border-radius: 8px; background: #B42318; color: #FFFFFF; font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center">3</span>
+      </button>
+      <button onClick="{{openPerfil}}" aria-label="Tu perfil y ajustes" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #1C1836; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer">S</button>
+    </div>
+  </header>
+
+  <div style="padding: 4px 20px 10px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; gap: 8px; align-items: center">
+      <div role="group" aria-label="Qué tareas ver" style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #ECE8F4; border-radius: 12px; padding: 4px">
+        <button onClick="{{showMine}}" aria-pressed="{{mineOn}}" style="{{mineStyle}}">Mías</button>
+        <button onClick="{{showAll}}" aria-pressed="{{allOn}}" style="{{allStyle}}">Todos</button>
+      </div>
+      <button onClick="{{openFilters}}" aria-label="{{filterLabel}}" style="{{filterBtnStyle}}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg>
+        <sc-if value="{{hasFilters}}" hint-placeholder-val="{{false}}">
+          <span style="position: absolute; top: 4px; right: 4px; min-width: 16px; height: 16px; border-radius: 8px; background: #7435DC; color: #FFFFFF; font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #1C1836">{{filterCount}}</span>
+        </sc-if>
+      </button>
+    </div>
+    <sc-if value="{{hasFilters}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+        <sc-for list="{{activeChips}}" as="f" hint-placeholder-count="2">
+          <button onClick="{{f.remove}}" aria-label="{{f.label}}" style="{{f.style}}">
+            {{f.name}}
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+          </button>
+        </sc-for>
+        <button onClick="{{clearFilters}}" style="height: 32px; padding: 0 6px; border: none; background: transparent; font-size: 13px; font-weight: 600; color: #7435DC; cursor: pointer">Limpiar</button>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; padding: 4px 20px 120px; display: flex; flex-direction: column; gap: 18px">
+    <sc-for list="{{sections}}" as="s" hint-placeholder-count="3">
+      <section onDragOver="{{s.over}}" onDrop="{{s.drop}}" style="{{s.style}}">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <h2 style="{{s.headStyle}}"><span style="{{s.dotStyle}}"></span>{{s.label}}</h2>
+          <span style="{{s.countStyle}}">{{s.count}}</span>
+        </div>
+        <sc-for list="{{s.tasks}}" as="t" hint-placeholder-count="2">
+          <div draggable="true" onDragStart="{{t.dragStart}}" onDragOver="{{t.dragOver}}" onDrop="{{t.drop}}" onDragEnd="{{t.dragEnd}}" style="{{t.cardStyle}}">
+            <span aria-hidden="true" style="width: 16px; flex: none; color: #A9A2BC; cursor: grab; display: flex; justify-content: center">
+              <svg width="12" height="18" viewBox="0 0 14 24" fill="currentColor"><circle cx="4" cy="6" r="1.6"></circle><circle cx="10" cy="6" r="1.6"></circle><circle cx="4" cy="12" r="1.6"></circle><circle cx="10" cy="12" r="1.6"></circle><circle cx="4" cy="18" r="1.6"></circle><circle cx="10" cy="18" r="1.6"></circle></svg>
+            </span>
+            <button onClick="{{t.toggle}}" aria-label="{{t.checkLabel}}" style="{{t.checkStyle}}">
+              <sc-if value="{{t.done}}" hint-placeholder-val="{{false}}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+              </sc-if>
+            </button>
+            <button onClick="{{t.open}}" aria-label="{{t.openLabel}}" style="flex: 1; min-width: 0; padding: 6px 0; border: none; background: transparent; text-align: left; display: flex; flex-direction: column; gap: 5px; cursor: pointer">
+              <span style="{{t.titleStyle}}">{{t.title}}</span>
+              <span style="display: flex; gap: 6px; align-items: center; font-size: 12px; flex-wrap: wrap">
+                <span style="{{t.whenStyle}}">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                  {{t.when}}
+                </span>
+                <sc-if value="{{t.showCat}}" hint-placeholder-val="{{false}}">
+                  <span style="{{t.catStyle}}"><span style="{{t.catDot}}"></span>{{t.catName}}</span>
+                </sc-if>
+                <sc-if value="{{t.hasSteps}}" hint-placeholder-val="{{false}}">
+                  <span style="color: #5E5A70">· {{t.steps}}</span>
+                </sc-if>
+              </span>
+            </button>
+            <span aria-label="{{t.whoLabel}}" style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: #E9E4F5; color: #1C1836; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{t.initial}}</span>
+          </div>
+        </sc-for>
+        <sc-if value="{{s.empty}}" hint-placeholder-val="{{false}}">
+          <div style="height: 44px; border: 1.5px dashed #D8D3E4; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5E5A70">Suelta aquí una tarea</div>
+        </sc-if>
+      </section>
+    </sc-for>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+      <p style="margin: 24px 0; text-align: center; color: #5E5A70; font-size: 14px">Nada pendiente con estos filtros.</p>
+    </sc-if>
+  </div>
+
+  <nav aria-label="Principal" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 1px solid #E6E2EF; padding: 8px 12px 20px; display: flex; justify-content: space-around; align-items: flex-end; z-index: 5">
+    <a href="Main.dc.html" aria-current="page" style="width: 64px; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: #7435DC">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"></path><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"></path></svg>
+      Tareas
+    </a>
+    <a href="Timeline.dc.html" style="width: 64px; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: #5E5A70">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10"></path><path d="M8 12h12"></path><path d="M4 18h8"></path></svg>
+      Timeline
+    </a>
+    <a href="Nueva.dc.html" aria-label="Añadir tarea (mantén pulsado para dictar)" style="width: 64px; height: 64px; margin-top: -30px; border-radius: 32px; background: #7435DC; color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(116,53,220,0.35)">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+    </a>
+    <a href="Resumen.dc.html" style="width: 64px; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: #5E5A70">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg>
+      Resumen
+    </a>
+    <a href="Grupo.dc.html" style="width: 64px; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: #5E5A70">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14a6 6 0 0 1 3.5 6"></path></svg>
+      Grupo
+    </a>
+  </nav>
+
+  <sc-if value="{{openTask}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="Detalle" task="{{openTask}}" on-close="{{closeTask}}" on-toggle="{{toggleOpen}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+  <sc-if value="{{showFilters}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="Filtros" who="{{who}}" cat="{{cat}}" status="{{status}}" categories="{{categories}}" on-apply="{{applyFilters}}" on-close="{{closeFilters}}" on-edit-cats="{{filtersToCats}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+  <sc-if value="{{showCats}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="Categorias" categories="{{categories}}" counts="{{catCounts}}" on-save="{{saveCats}}" on-close="{{closeCats}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+  <sc-if value="{{showAvisos}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="Avisos" on-close="{{closeAvisos}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+  <sc-if value="{{showPerfil}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="Perfil" on-close="{{closePerfil}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+  <sc-if value="{{showGroups}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="Grupos" on-close="{{closeGroups}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      who: 'all', cat: 'all', status: 'all', dragId: null, overId: null, overGroup: null,
+      showCats: false, showFilters: false, openId: null,
+      categories: [
+        { id: 'casa', name: 'Casa', color: 'teal' },
+        { id: 'compra', name: 'Compra', color: 'amber' },
+        { id: 'coche', name: 'Coche', color: 'slate' },
+        { id: 'planes', name: 'Planes', color: 'pink' },
+        { id: 'papeleo', name: 'Papeleo', color: 'indigo' }
+      ],
+      tasks: [
+        { id: 't10', title: 'Arreglar la persiana', who: 'm', day: 'Ayer', time: '20:00', cat: 'casa', overdue: true },
+        { id: 't1', title: 'Pagar la factura de la luz', who: 's', day: 'Hoy', time: '12:00', cat: 'papeleo' },
+        { id: 't2', title: 'Comprar pan y fruta', who: 'p', day: 'Hoy', time: '18:30', cat: 'compra', steps: '2/5' },
+        { id: 't3', title: 'Reservar mesa para el sábado', who: 'l', day: 'Hoy', time: '10:00', cat: 'planes', done: true },
+        { id: 't4', title: 'Bajar la basura y el reciclaje', who: 'm', day: 'Hoy', time: '21:00', cat: 'casa' },
+        { id: 't5', title: 'Llevar el coche al taller', who: 's', day: 'Mañana', time: '09:00', cat: 'coche' },
+        { id: 't6', title: 'Llamar al fontanero', who: 'p', day: 'Mañana', time: '11:00', cat: 'casa' },
+        { id: 't9', title: 'Limpiar la nevera', who: 's', day: 'Sáb', time: '10:00', cat: 'casa' },
+        { id: 't7', title: 'Regalo de cumple para la abuela', who: 'l', day: 'Dom', time: '17:00', cat: 'planes' },
+        { id: 't8', title: 'Renovar el seguro de casa', who: 'm', day: 'Lun 7', time: '', cat: 'papeleo' }
+      ]
+    };
+  }
+  chrome() {
+    const s = this.state || {};
+    return {
+      showAvisos: !!s.showAvisos, openAvisos: () => this.setState({ showAvisos: true }), closeAvisos: () => this.setState({ showAvisos: false }),
+      showPerfil: !!s.showPerfil, openPerfil: () => this.setState({ showPerfil: true }), closePerfil: () => this.setState({ showPerfil: false }),
+      showGroups: !!s.showGroups, openGroups: () => this.setState({ showGroups: true }), closeGroups: () => this.setState({ showGroups: false })
+    };
+  }
+  move(id, groupVal, beforeId) {
+    const reset = { dragId: null, overId: null, overGroup: null };
+    if (!id || groupVal === 'overdue' || id === beforeId) { this.setState(reset); return; }
+    const tasks = this.state.tasks.slice();
+    const from = tasks.findIndex((t) => t.id === id);
+    if (from < 0) { this.setState(reset); return; }
+    const moved = Object.assign({}, tasks[from], { cat: groupVal });
+    tasks.splice(from, 1);
+    const to = beforeId ? tasks.findIndex((t) => t.id === beforeId) : -1;
+    if (to < 0) tasks.push(moved); else tasks.splice(to, 0, moved);
+    this.setState(Object.assign({ tasks: tasks }, reset));
+  }
+  renderVals() {
+    const PAL = {
+      teal: { bg: '#DDF5EC', fg: '#0B5C4A', dot: '#5CC9A7' },
+      amber: { bg: '#FFF1CC', fg: '#7A4A00', dot: '#F5C155' },
+      slate: { bg: '#E8EBF2', fg: '#3A4660', dot: '#9AA6BD' },
+      pink: { bg: '#FDE2EC', fg: '#9B1C4E', dot: '#F28AB2' },
+      indigo: { bg: '#DCEEFD', fg: '#12507F', dot: '#6BB6F0' },
+      lime: { bg: '#EAF6D3', fg: '#3D5F0E', dot: '#A6D45C' }
+    };
+    const people = { s: 'Sergio', p: 'Patricia', l: 'Lucía', m: 'Marcos' };
+    const st = this.state;
+    const cats = st.categories;
+    const none = { id: 'none', name: 'Sin categoría', color: 'slate' };
+    const cById = {};
+    cats.forEach((c) => { cById[c.id] = c; });
+    const catOf = (t) => cById[t.cat] || none;
+
+    const visible = st.tasks.filter((t) => (st.who === 'all' || t.who === st.who) && (st.cat === 'all' || catOf(t).id === st.cat) && (st.status === 'all' || (st.status === 'done') === !!t.done));
+
+    const groups = [];
+    if (visible.some((t) => t.overdue && !t.done)) groups.push({ val: 'overdue', label: 'Vencidas', overdue: true });
+    cats.filter((c) => st.cat === 'all' || c.id === st.cat).forEach((c) => groups.push({ val: c.id, label: c.name, color: c.color }));
+    if (st.cat === 'all' && st.tasks.some((t) => !cById[t.cat])) groups.push({ val: 'none', label: none.name, color: 'slate' });
+
+    const counts = {};
+    st.tasks.forEach((t) => { counts[t.cat] = (counts[t.cat] || 0) + 1; });
+
+    const card = (t, g) => {
+      const c = PAL[catOf(t).color];
+      const isDone = !!t.done;
+      const isOver = st.overId === t.id && st.dragId && st.dragId !== t.id;
+      const late = t.overdue && !isDone;
+      return {
+        title: t.title, initial: people[t.who][0], done: isDone, catName: catOf(t).name, showCat: !!g.overdue,
+        hasSteps: !!t.steps, steps: (t.steps || '') + ' pasos',
+        when: (t.day + (t.time ? ' ' + t.time : '')),
+        whoLabel: 'Asignada a ' + people[t.who],
+        openLabel: 'Abrir ' + t.title,
+        checkLabel: isDone ? 'Marcar como pendiente' : 'Marcar como hecha',
+        open: () => this.setState({ openId: t.id }),
+        toggle: () => this.setState({ tasks: st.tasks.map((x) => x.id === t.id ? Object.assign({}, x, { done: !isDone }) : x) }),
+        dragStart: (e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id); this.setState({ dragId: t.id }); },
+        dragOver: (e) => { e.preventDefault(); e.stopPropagation(); if (st.overId !== t.id) this.setState({ overId: t.id, overGroup: g.val }); },
+        drop: (e) => { e.preventDefault(); e.stopPropagation(); this.move(st.dragId, g.val, t.id); },
+        dragEnd: () => this.setState({ dragId: null, overId: null, overGroup: null }),
+        cardStyle: 'background: #FFFFFF; border: 1px solid ' + (late ? '#F4C7C3' : '#E6E2EF') + '; border-radius: 14px; padding: 2px 12px 2px 6px; display: flex; gap: 4px; align-items: center; cursor: grab; ' + (st.dragId === t.id ? 'opacity: 0.4; ' : '') + (isOver ? 'box-shadow: 0 -4px 0 0 #7435DC' : ''),
+        checkStyle: 'width: 44px; height: 44px; flex: none; border: none; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 22px; box-shadow: inset 0 0 0 9px #FFFFFF, inset 0 0 0 11px ' + (isDone ? '#7435DC' : '#BFB8D0') + '; background: ' + (isDone ? '#7435DC' : '#FFFFFF'),
+        titleStyle: 'font-size: 15px; font-weight: 500; line-height: 1.3; ' + (isDone ? 'color: #8C879C; text-decoration: line-through' : 'color: #1C1836'),
+        whenStyle: 'display: flex; align-items: center; gap: 4px; ' + (late ? 'color: #B42318; font-weight: 600' : 'color: #5E5A70'),
+        catStyle: 'display: flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-weight: 500; background: ' + c.bg + '; color: ' + c.fg,
+        catDot: 'width: 6px; height: 6px; border-radius: 3px; background: ' + c.dot
+      };
+    };
+
+    const sections = groups.map((g) => {
+      const raw = g.overdue
+        ? visible.filter((t) => t.overdue && !t.done)
+        : visible.filter((t) => !(t.overdue && !t.done) && catOf(t).id === g.val);
+      const list = raw.map((t) => card(t, g));
+      const pal = g.color ? PAL[g.color] : null;
+      const pending = list.filter((t) => !t.done).length;
+      const overHere = st.dragId && !g.overdue && st.overGroup === g.val && !st.overId;
+      return {
+        label: g.label, tasks: list, empty: list.length === 0 && !g.overdue,
+        count: g.overdue ? 'Revisar' : pending + (pending === 1 ? ' pendiente' : ' pendientes'),
+        countStyle: 'font-size: 12px; ' + (g.overdue ? 'color: #B42318; font-weight: 600' : 'color: #5E5A70'),
+        over: (e) => { if (g.overdue) return; e.preventDefault(); if (st.overGroup !== g.val || st.overId) this.setState({ overGroup: g.val, overId: null }); },
+        drop: (e) => { e.preventDefault(); this.move(st.dragId, g.val, null); },
+        style: 'display: flex; flex-direction: column; gap: 8px; border-radius: 16px; padding: 4px; margin: -4px; ' + (overHere ? 'background: #EDE4FC' : ''),
+        headStyle: g.overdue
+          ? 'margin: 0; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-family: Montserrat, sans-serif; font-size: 15px; font-weight: 600; background: #FDE7E5; color: #B42318'
+          : 'margin: 0; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-family: Montserrat, sans-serif; font-size: 15px; font-weight: 600; background: ' + pal.bg + '; color: ' + pal.fg,
+        dotStyle: 'width: 8px; height: 8px; border-radius: 4px; background: ' + (g.overdue ? '#B42318' : pal.dot)
+      };
+    }).filter((s) => s.tasks.length > 0 || st.dragId);
+
+    const chip = 'height: 32px; padding: 0 10px; border-radius: 16px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; cursor: pointer; ';
+    const activeChips = [];
+    if (st.who !== 'all' && st.who !== 's') activeChips.push({ name: people[st.who], label: 'Quitar filtro ' + people[st.who], remove: () => this.setState({ who: 'all' }), style: chip + 'background: #FFFFFF; color: #1C1836; border: 1px solid #E6E2EF' });
+    if (st.cat !== 'all' && cById[st.cat]) { const cp = PAL[cById[st.cat].color]; activeChips.push({ name: cById[st.cat].name, label: 'Quitar filtro ' + cById[st.cat].name, remove: () => this.setState({ cat: 'all' }), style: chip + 'background: ' + cp.bg + '; color: ' + cp.fg + '; border: 1px solid ' + cp.bg }); }
+    if (st.status !== 'all') { const sn = st.status === 'done' ? 'Hechas' : 'Pendientes'; activeChips.push({ name: sn, label: 'Quitar filtro ' + sn, remove: () => this.setState({ status: 'all' }), style: chip + 'background: #FFFFFF; color: #1C1836; border: 1px solid #E6E2EF' }); }
+    const nF = activeChips.length;
+    const seg = (on) => 'height: 36px; border: none; border-radius: 9px; font-size: 14px; cursor: pointer; ' + (on ? 'background: #FFFFFF; font-weight: 600; color: #1C1836' : 'background: transparent; font-weight: 500; color: #4A4560');
+
+    const ot = st.openId ? st.tasks.find((t) => t.id === st.openId) : null;
+    const openTask = ot ? {
+      title: ot.title, who: people[ot.who], initial: people[ot.who][0], when: ot.day + (ot.time ? ' · ' + ot.time : ''),
+      catName: catOf(ot).name, catColor: catOf(ot).color, done: !!ot.done, overdue: !!ot.overdue && !ot.done
+    } : null;
+
+    return Object.assign(this.chrome(), {
+      who: st.who, cat: st.cat, status: st.status,
+      mineOn: st.who === 's' ? 'true' : 'false', allOn: st.who === 'all' ? 'true' : 'false',
+      mineStyle: seg(st.who === 's'), allStyle: seg(st.who === 'all'),
+      showMine: () => this.setState({ who: 's' }),
+      showAll: () => this.setState({ who: 'all' }),
+      hasFilters: nF > 0, filterCount: nF, activeChips: activeChips,
+      filterLabel: nF ? 'Filtros, ' + nF + ' activos' : 'Filtros',
+      filterBtnStyle: 'width: 44px; height: 44px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; ' + (nF ? 'background: #1C1836; color: #FFFFFF; border: 1px solid #1C1836' : 'background: #FFFFFF; color: #1C1836; border: 1px solid #E6E2EF'),
+      clearFilters: () => this.setState({ cat: 'all', status: 'all', who: (st.who === 's' ? 's' : 'all') }),
+      showFilters: st.showFilters,
+      openFilters: () => this.setState({ showFilters: true }),
+      closeFilters: () => this.setState({ showFilters: false }),
+      applyFilters: (f) => this.setState({ who: f.who, cat: f.cat, status: f.status, showFilters: false }),
+      filtersToCats: () => this.setState({ showFilters: false, showCats: true }),
+      sections: sections,
+      empty: sections.length === 0,
+      openTask: openTask,
+      closeTask: () => this.setState({ openId: null }),
+      toggleOpen: () => this.setState({ tasks: st.tasks.map((x) => x.id === st.openId ? Object.assign({}, x, { done: !x.done }) : x) }),
+      showCats: st.showCats,
+      closeCats: () => this.setState({ showCats: false }),
+      saveCats: (next) => this.setState({ categories: next, showCats: false, cat: next.some((c) => c.id === st.cat) ? st.cat : 'all' }),
+      categories: cats,
+      catCounts: counts
+    });
+  }
+}
+</script>
+</body>
+</html>
