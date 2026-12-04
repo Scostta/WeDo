@@ -1,30 +1,48 @@
 import type { Metadata } from "next";
-import { ListFilter } from "lucide-react";
+import { Suspense } from "react";
+import { BoardControls } from "@/components/board/BoardControls";
+import { BoardList } from "@/components/board/BoardList";
+import { BoardProvider } from "@/components/board/BoardProvider";
 import { Header } from "@/components/Header";
-import { SegmentedControl } from "@/components/SegmentedControl";
-import { focusRing } from "@/components/ui";
+import { getUser } from "@/lib/auth";
+import { getActiveGroup } from "@/lib/groups";
+import { getBoardData } from "@/lib/tasks";
 
 export const metadata: Metadata = { title: "Tareas" };
 
+async function Board() {
+  const [user, { active }] = await Promise.all([getUser(), getActiveGroup()]);
+  const data = await getBoardData(active.id);
+  return (
+    // Keyed by group: switching groups starts with fresh filters.
+    <BoardProvider key={active.id} data={data} me={user.id} groupId={active.id} nowIso={new Date().toISOString()}>
+      <Header title="Tareas">
+        <BoardControls />
+      </Header>
+      <BoardList />
+    </BoardProvider>
+  );
+}
+
+function BoardSkeleton() {
+  return (
+    <>
+      <Header title="Tareas">
+        <div className="h-[52px] flex-1 rounded-xl bg-segment" />
+      </Header>
+      <div aria-hidden className="flex flex-col gap-2 px-5 pt-1">
+        <div className="h-8 w-28 rounded-full bg-segment" />
+        <div className="h-16 rounded-[14px] bg-surface" />
+        <div className="h-16 rounded-[14px] bg-surface" />
+      </div>
+    </>
+  );
+}
+
 export default function TareasPage() {
   return (
-    <Header title="Tareas">
-      <SegmentedControl
-        label="Qué tareas ver"
-        options={[
-          { value: "mine", label: "Mías" },
-          { value: "all", label: "Todos" },
-        ]}
-        defaultValue="mine"
-      />
-      {/* Opens the filters modal in phase 2. */}
-      <button
-        type="button"
-        aria-label="Filtros"
-        className={`grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface text-ink ${focusRing}`}
-      >
-        <ListFilter aria-hidden size={20} strokeWidth={2} />
-      </button>
-    </Header>
+    <Suspense fallback={<BoardSkeleton />}>
+      <Board />
+    </Suspense>
   );
 }

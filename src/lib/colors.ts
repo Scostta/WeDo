@@ -17,3 +17,23 @@ export function groupColor(groupId: string): CategoryColor {
   for (const ch of groupId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
   return CATEGORY_COLORS[hash % CATEGORY_COLORS.length]!;
 }
+
+/** Dot / progress-bar classes per category color. */
+export const CATEGORY_DOT: Record<CategoryColor, string> = {
+  teal: "bg-cat-teal-dot",
+  amber: "bg-cat-amber-dot",
+  slate: "bg-cat-slate-dot",
+  pink: "bg-cat-pink-dot",
+  indigo: "bg-cat-indigo-dot",
+  lime: "bg-cat-lime-dot",
+};
+
+/** Names for screen readers ("Color menta"). */
+export const CATEGORY_COLOR_NAME: Record<CategoryColor, string> = {
+  teal: "menta",
+  amber: "mantequilla",
+  slate: "gris",
+  pink: "rosa",
+  indigo: "azul cielo",
+  lime: "lima",
+};

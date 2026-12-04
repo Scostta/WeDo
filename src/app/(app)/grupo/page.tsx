@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
+import { CategoriesPanel } from "@/components/CategoriesPanel";
 import { Header } from "@/components/Header";
 import { InviteCard } from "@/components/InviteCard";
 import { SegmentedLinks } from "@/components/segmented";
 import { getUser } from "@/lib/auth";
+import { countByCategory } from "@/lib/board";
 import { getActiveGroup, getMembers } from "@/lib/groups";
+import { getBoardData } from "@/lib/tasks";
 
 export const metadata: Metadata = { title: "Grupo" };
 
@@ -31,8 +34,14 @@ async function Tabs({ searchParams }: { searchParams: PageProps<"/grupo">["searc
 
 async function Content({ searchParams }: { searchParams: PageProps<"/grupo">["searchParams"] }) {
   const view = viewFrom((await searchParams).vista);
-  if (view === "categorias") return null; // Category manager arrives in phase 2.
-  return <Members />;
+  return view === "categorias" ? <Categories /> : <Members />;
+}
+
+async function Categories() {
+  const { active } = await getActiveGroup();
+  const { tasks, categories } = await getBoardData(active.id);
+  const { total, done } = countByCategory(tasks);
+  return <CategoriesPanel categories={categories} total={total} done={done} />;
 }
 
 async function Members() {

@@ -60,7 +60,7 @@ export function LoginForm() {
           pattern="[0-9 ]{6,7}"
           maxLength={7}
           placeholder="123456"
-          className={`${inputBase} text-center text-xl font-semibold tracking-[6px]`}
+          className={`${inputBase} h-12 bg-surface text-center text-xl font-semibold tracking-[6px]`}
         />
       </label>
       {checked.error ? (

@@ -8,10 +8,10 @@ export function Avatar({
   me = false,
 }: {
   name: string;
-  size?: 36 | 40 | 44 | 48;
+  size?: 30 | 36 | 40 | 44 | 48;
   me?: boolean;
 }) {
-  const sizes = { 36: "size-9 text-sm", 40: "size-10 text-[15px]", 44: "size-11 text-base", 48: "size-12 text-lg" };
+  const sizes = { 30: "size-[30px] text-xs", 36: "size-9 text-sm", 40: "size-10 text-[15px]", 44: "size-11 text-base", 48: "size-12 text-lg" };
   return (
     <span
       aria-hidden

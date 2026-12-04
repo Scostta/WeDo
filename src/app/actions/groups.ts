@@ -1,10 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ACTIVE_GROUP_COOKIE, getMyGroups } from "@/lib/groups";
+import { refreshAllScreens } from "@/lib/revalidate";
 import { createClient } from "@/lib/supabase/server";
 
 export type GroupFormState = { error?: string };
@@ -15,14 +15,6 @@ const inviteCode = z
   .string()
   .transform((s) => s.toUpperCase().replace(/[^A-Z0-9]/g, ""))
   .refine((s) => s.length === 8, "El código tiene 8 letras o números, como CASA-4KQ7.");
-
-/**
- * Every screen shows the active group, and the client keeps recently visited
- * tabs alive, so a group change must drop all of them, not just the current one.
- */
-function refreshAllScreens() {
-  revalidatePath("/", "layout");
-}
 
 async function setActiveGroup(groupId: string) {
   (await cookies()).set(ACTIVE_GROUP_COOKIE, groupId, {
