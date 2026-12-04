@@ -198,3 +198,21 @@ export async function rescheduleTask(taskId: string, day: string): Promise<Actio
   refreshAllScreens();
   return {};
 }
+
+/** Insight «Activar aviso»: a reminder `minutes` before for the pending tasks of a category that have none (or a shorter one). */
+export async function remindCategory(categoryId: string, minutes: number): Promise<ActionResult & { count?: number }> {
+  const input = z
+    .object({ categoryId: id, minutes: z.number().int().min(0).max(60 * 24 * 7) })
+    .safeParse({ categoryId, minutes });
+  if (!input.success) return { error: SAVE_ERROR };
+  const supabase = await createClient();
+  const { error, count } = await supabase
+    .from("tasks")
+    .update({ remind_minutes: input.data.minutes }, { count: "exact" })
+    .eq("category_id", input.data.categoryId)
+    .is("done_at", null)
+    .or(`remind_minutes.is.null,remind_minutes.lt.${input.data.minutes}`);
+  if (error) return { error: SAVE_ERROR };
+  refreshAllScreens();
+  return { count: count ?? 0 };
+}

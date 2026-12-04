@@ -4,7 +4,8 @@ import type { BoardCategory, BoardTask } from "@/lib/board";
 import type { CategoryColor } from "@/lib/colors";
 import { getMembers, type Member } from "@/lib/groups";
 import type { RepeatRule } from "@/lib/recurrence";
-import { weekRange } from "@/lib/timeline";
+import type { SummaryTask } from "@/lib/insights";
+import { shiftDays, weekRange } from "@/lib/timeline";
 import { createClient } from "@/lib/supabase/server";
 
 export type BoardData = {
@@ -133,6 +134,48 @@ export async function getTimelineData(groupId: string, monday: string): Promise<
       stepsDone: t.task_steps.filter((s) => s.done).length,
       stepsTotal: t.task_steps.length,
     })),
+    categories: categories.data.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor })),
+    members,
+  };
+}
+
+export type SummaryData = {
+  /** Tasks due from 3 weeks before `monday` to the end of its week. */
+  tasks: SummaryTask[];
+  /** All pending tasks of the group (any date), for the load insight. */
+  open: SummaryTask[];
+  categories: BoardCategory[];
+  members: Member[];
+};
+
+/** What «Resumen» needs for one week (and the 3 before it, for the insights). */
+export async function getSummaryData(groupId: string, monday: string): Promise<SummaryData> {
+  const from = weekRange(shiftDays(monday, -21)).from;
+  const to = weekRange(monday).to;
+  const fields = "id, title, assignee_id, category_id, due_at, all_day, done_at";
+  const supabase = await createClient();
+  const [tasks, open, categories, members] = await Promise.all([
+    supabase.from("tasks").select(fields).eq("group_id", groupId).gte("due_at", from).lt("due_at", to),
+    supabase.from("tasks").select(fields).eq("group_id", groupId).is("done_at", null),
+    supabase.from("categories").select("id, name, color").eq("group_id", groupId).order("position"),
+    getMembers(groupId),
+  ]);
+  if (tasks.error) throw tasks.error;
+  if (open.error) throw open.error;
+  if (categories.error) throw categories.error;
+
+  const map = (t: NonNullable<typeof tasks.data>[number]): SummaryTask => ({
+    id: t.id,
+    title: t.title,
+    assigneeId: t.assignee_id,
+    categoryId: t.category_id,
+    dueAt: t.due_at,
+    allDay: t.all_day,
+    doneAt: t.done_at,
+  });
+  return {
+    tasks: tasks.data.map(map),
+    open: open.data.map(map),
     categories: categories.data.map((c) => ({ id: c.id, name: c.name, color: c.color as CategoryColor })),
     members,
   };

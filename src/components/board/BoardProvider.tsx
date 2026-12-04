@@ -46,16 +46,19 @@ export function BoardProvider({
   me,
   groupId,
   nowIso,
+  initialFilters = DEFAULT_FILTERS,
   children,
 }: {
   data: BoardData;
   me: string;
   groupId: string;
+  /** From the URL (`?persona=`, `?categoria=`), e.g. the «Repartir tareas» insight. */
+  initialFilters?: Filters;
   /** Server time of the render, so server and client agree on what's overdue. */
   nowIso: string;
   children: ReactNode;
 }) {
-  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<Filters>(initialFilters);
   const [now, setNow] = useState(() => new Date(nowIso));
   const [error, setError] = useFlash();
   const [, startTransition] = useTransition();

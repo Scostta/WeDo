@@ -6,6 +6,7 @@ import { BoardProvider } from "@/components/board/BoardProvider";
 import { TaskDetailFromParams } from "@/components/detail/TaskDetailFromParams";
 import { Header } from "@/components/Header";
 import { getUser } from "@/lib/auth";
+import { DEFAULT_FILTERS } from "@/lib/board";
 import { getActiveGroup } from "@/lib/groups";
 import { getBoardData } from "@/lib/tasks";
 
@@ -18,7 +19,18 @@ async function Board({ searchParams }: { searchParams: PageProps<"/tareas">["sea
 
   return (
     // Keyed by group: switching groups starts with fresh filters.
-    <BoardProvider key={active.id} data={data} me={user.id} groupId={active.id} nowIso={nowIso}>
+    <BoardProvider
+      key={active.id}
+      data={data}
+      me={user.id}
+      groupId={active.id}
+      nowIso={nowIso}
+      initialFilters={{
+        ...DEFAULT_FILTERS,
+        person: typeof params.persona === "string" ? (params.persona === user.id ? "me" : params.persona) : "all",
+        category: typeof params.categoria === "string" ? params.categoria : "all",
+      }}
+    >
       <Header title="Tareas">
         <BoardControls />
       </Header>

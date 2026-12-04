@@ -111,6 +111,9 @@ test("dragging a task to another category moves it", async ({ page }) => {
   await drag(page, section(page, "Casa").getByText("Comprar pan y fruta"), "Compra");
   await expect(section(page, "Compra")).toContainText("Comprar pan y fruta");
   await expect(section(page, "Casa")).not.toContainText("Comprar pan y fruta");
+  // The screen updates before the server does: check it was saved.
+  await page.reload();
+  await expect(section(page, "Compra")).toContainText("Comprar pan y fruta");
 });
 
 test("changes made by someone else appear without reloading", async ({ page, browser }) => {
@@ -426,6 +429,9 @@ test("timeline: dragging a task to another day in the week view changes its date
   await dragRow(today.getByRole("link", { name: `Abrir «${title}»` }), other, offset > 0 ? "top" : "bottom");
   await expect(other).toContainText(title);
   await expect(today).not.toContainText(title);
+  // The screen updates before the server does: check it was saved.
+  await page.reload();
+  await expect(page.getByRole("region", { name: madridDayLabel(offset), exact: true })).toContainText(title);
 });
 
 test("timeline: the week view is kept in the URL and survives a reload", async ({ page }) => {
@@ -542,4 +548,43 @@ test("avisos: the cron endpoint needs its secret and creates due reminders", asy
   await expect(inbox(page)).toContainText(`Recordatorio: ${title} vence en 30 min`);
   await inbox(page).getByRole("button", { name: "Cerrar avisos" }).click();
   await deleteTask(page, title);
+});
+
+// ---------------------------------------------------------------------------
+// Resumen (phase 7)
+// ---------------------------------------------------------------------------
+
+test("resumen: weekly recap, people, what's left and the week arrows", async ({ page }) => {
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Resumen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Resumen", exact: true })).toBeVisible();
+
+  await expect(page.getByRole("region", { name: "LOGRADO ESTA SEMANA" })).toContainText(/\d+\s*de \d+ tareas? hechas?/);
+  const people = page.getByRole("region", { name: "Por persona" });
+  for (const name of ["Patricia", "Marcos", "Lucía", "Andrés"]) await expect(people).toContainText(name);
+
+  // «Lo que falta» opens the task.
+  const missing = page.getByRole("region", { name: "Lo que falta" });
+  await missing.getByRole("link", { name: /Comprar pan y fruta/ }).click();
+  await expect(page).toHaveURL(/\/tareas\?tarea=/);
+  await expect(page.getByRole("dialog", { name: "Comprar pan y fruta" })).toBeVisible();
+  await page.getByRole("dialog").first().getByRole("button", { name: "Cerrar" }).click();
+
+  // Arrows: back one week, and «next» is disabled on the current week.
+  await page.goto("/resumen");
+  await expect(page.getByText("Esta semana", { exact: true })).toBeVisible();
+  await expect(page.locator('[aria-label="Semana siguiente"][aria-disabled="true"]')).toBeVisible();
+  await page.getByRole("link", { name: "Semana anterior" }).click();
+  await expect(page).toHaveURL(/\/resumen\?semana=\d{4}-\d{2}-\d{2}$/);
+  await expect(page.getByText("Semana pasada", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "LOGRADO ESA SEMANA" })).toBeVisible();
+  await page.getByRole("link", { name: "Semana siguiente" }).click();
+  await expect(page.getByText("Esta semana", { exact: true })).toBeVisible();
+});
+
+test("resumen: «Repartir tareas» lands on Tareas filtered by that person", async ({ page }) => {
+  // The e2e copy of Marcos (see e2e/global-setup.ts).
+  await page.goto("/tareas?persona=a0000000-0000-4000-9000-000000000002");
+  await expect(page.getByRole("button", { name: "Quitar filtro Marcos" })).toBeVisible();
+  await expect(taskLink(page, "Bajar la basura y el reciclaje")).toBeVisible();
+  await expect(taskLink(page, "Llamar al fontanero")).toHaveCount(0);
 });

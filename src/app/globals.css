@@ -32,6 +32,10 @@
   --color-danger: #b42318;
   --color-danger-bg: #fde7e5;
 
+  /* On the dark «Logrado esta semana» card (Resumen) */
+  --color-on-dark-positive: #86efac;
+  --color-on-dark-accent: #c4a6f7;
+
   /* Modal backdrop */
   --color-scrim: rgb(24 24 27 / 0.3);
 
