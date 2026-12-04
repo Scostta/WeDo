@@ -218,7 +218,7 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
                 data-autofocus
                 placeholder="¿Qué hay que hacer?"
                 enterKeyHint="done"
-                className="w-full resize-none bg-transparent py-1.5 text-base text-ink placeholder:text-ink-3 focus:outline-none"
+                className="w-full resize-none bg-transparent py-1.5 text-base text-ink placeholder:text-ink-2 focus:outline-none"
               />
             </label>
             {speech.supported ? (

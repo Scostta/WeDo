@@ -21,7 +21,14 @@ async function Timeline({ searchParams }: { searchParams: PageProps<"/timeline">
   const nowIso = now.toISOString();
 
   return (
-    <TimelineProvider key={active.id} data={data} monday={monday} groupId={active.id} nowIso={nowIso}>
+    <TimelineProvider
+      key={active.id}
+      data={data}
+      monday={monday}
+      groupId={active.id}
+      nowIso={nowIso}
+      initialView={params.vista === "semana" ? "week" : "day"}
+    >
       <Header title="Timeline">
         <TimelineControls />
       </Header>

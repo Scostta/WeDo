@@ -67,7 +67,7 @@ export const TaskCard = forwardRef<HTMLDivElement, Props>(function TaskCard(
         </span>
       </button>
       <Body href={href} title={task.title}>
-        <span className={`text-[15px] leading-[1.3] font-medium ${done ? "text-ink-3 line-through" : "text-ink"}`}>
+        <span className={`text-[15px] leading-[1.3] font-medium ${done ? "text-ink-2 line-through" : "text-ink"}`}>
           {task.title}
         </span>
         {when || category || task.stepsTotal > 0 ? (

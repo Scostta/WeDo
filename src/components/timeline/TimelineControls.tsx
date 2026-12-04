@@ -14,10 +14,11 @@ export function TimelineControls() {
   const { monday, selected, today, view, setView, days } = useTimeline();
   const label = view === "day" ? dayLabel(selected, today) : weekLabel(monday);
   const isCurrentWeek = days.includes(today);
+  const vista = view === "week" ? "&vista=semana" : "";
 
   return (
     <div className="flex w-full items-center gap-1">
-      <Link href={`/timeline?semana=${shiftDays(monday, -7)}`} scroll={false} aria-label="Semana anterior" className={arrow}>
+      <Link href={`/timeline?semana=${shiftDays(monday, -7)}${vista}`} scroll={false} aria-label="Semana anterior" className={arrow}>
         <ChevronLeft aria-hidden size={20} strokeWidth={2} />
       </Link>
       {isCurrentWeek ? (
@@ -26,7 +27,7 @@ export function TimelineControls() {
         </p>
       ) : (
         <Link
-          href="/timeline"
+          href={view === "week" ? "/timeline?vista=semana" : "/timeline"}
           scroll={false}
           aria-label={`${label}. Volver a hoy`}
           className={`min-w-0 flex-1 truncate rounded-lg py-3 text-center text-sm font-semibold text-ink-2 ${focusRing}`}
@@ -34,7 +35,7 @@ export function TimelineControls() {
           {label}
         </Link>
       )}
-      <Link href={`/timeline?semana=${shiftDays(monday, 7)}`} scroll={false} aria-label="Semana siguiente" className={arrow}>
+      <Link href={`/timeline?semana=${shiftDays(monday, 7)}${vista}`} scroll={false} aria-label="Semana siguiente" className={arrow}>
         <ChevronRight aria-hidden size={20} strokeWidth={2} />
       </Link>
       <div role="group" aria-label="Vista" className="ml-1 flex shrink-0 rounded-xl bg-segment p-1">

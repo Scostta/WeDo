@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useOptimistic, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { Toast, useFlash } from "@/components/Toast";
+import { useOptimistic, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { Check, ChevronRight, FolderInput, Plus, SendHorizontal, Trash2, X } from "lucide-react";
 import {
   addComment,
@@ -69,7 +70,7 @@ export function TaskDetailSheet({
   const [, startTransition] = useTransition();
   const [picker, setPicker] = useState<Picker>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFlash();
   const [task, apply] = useOptimistic(detail, (state: TaskDetail, patch: Partial<TaskDetail>) => ({ ...state, ...patch }));
   const now = new Date(nowIso);
 
@@ -78,11 +79,6 @@ export function TaskDetailSheet({
     { table: "task_comments", filter: `task_id=eq.${detail.id}` },
   ]);
 
-  useEffect(() => {
-    if (!error) return;
-    const timer = setTimeout(() => setError(null), 4000);
-    return () => clearTimeout(timer);
-  }, [error]);
 
   function close() {
     const params = new URLSearchParams(searchParams);
@@ -239,7 +235,7 @@ export function TaskDetailSheet({
                       {s.done ? <Check aria-hidden size={14} strokeWidth={3} /> : null}
                     </span>
                   </button>
-                  <span className={`flex-1 text-[15px] ${s.done ? "text-ink-3 line-through" : "text-ink"}`}>{s.text}</span>
+                  <span className={`flex-1 text-[15px] ${s.done ? "text-ink-2 line-through" : "text-ink"}`}>{s.text}</span>
                   <button
                     type="button"
                     aria-label={`Borrar paso ${s.text}`}
@@ -264,7 +260,7 @@ export function TaskDetailSheet({
                   maxLength={200}
                   placeholder="Añadir paso"
                   enterKeyHint="done"
-                  className="h-11 w-full bg-transparent text-base text-ink placeholder:text-ink-3 focus:outline-none"
+                  className="h-11 w-full bg-transparent text-base text-ink placeholder:text-ink-2 focus:outline-none"
                 />
               </label>
             </form>
@@ -362,15 +358,7 @@ export function TaskDetailSheet({
           </div>
         )}
       </div>
-
-      <p
-        role="status"
-        className={`fixed inset-x-0 bottom-6 mx-auto w-fit max-w-[calc(100%-40px)] rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-lg ${
-          error ? "" : "sr-only"
-        }`}
-      >
-        {error}
-      </p>
+      <Toast message={error} aboveNav={false} />
 
       {picker === "assignee" ? (
         <OptionsSheet

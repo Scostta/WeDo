@@ -20,9 +20,9 @@ const categoriesSchema = z
 export type CategoryInput = z.input<typeof categoriesSchema>[number];
 
 /**
- * Saves the whole list from the category editor: deletes the ones that are
- * gone (their tasks go to «Sin categoría»), updates the rest and creates the
- * new ones, keeping the list order. Not atomic; the screens reload from the DB.
+ * Saves the whole list from the category editor in one transaction
+ * (tareas.save_categories): categories that are gone are deleted (their tasks
+ * go to «Sin categoría»), the rest updated and the new ones created, in order.
  */
 export async function saveCategories(list: CategoryInput[]): Promise<ActionResult> {
   const input = categoriesSchema.safeParse(list);
@@ -30,26 +30,12 @@ export async function saveCategories(list: CategoryInput[]): Promise<ActionResul
 
   const { active } = await getActiveGroup();
   const supabase = await createClient();
-  const existing = await supabase.from("categories").select("id").eq("group_id", active.id);
-  if (existing.error) return { error: "No se han podido guardar las categorías." };
-
-  const keep = new Set(input.data.flatMap((c) => (c.id ? [c.id] : [])));
-  const gone = existing.data.map((c) => c.id).filter((id) => !keep.has(id));
-
-  const results = await Promise.all([
-    gone.length > 0 ? supabase.from("categories").delete().in("id", gone) : null,
-    ...input.data.map((c, position) =>
-      c.id
-        ? supabase
-            .from("categories")
-            .update({ name: c.name, color: c.color, position })
-            .eq("id", c.id)
-            .eq("group_id", active.id)
-        : supabase.from("categories").insert({ group_id: active.id, name: c.name, color: c.color, position }),
-    ),
-  ]);
+  const { error } = await supabase.rpc("save_categories", {
+    p_group_id: active.id,
+    p_categories: input.data,
+  });
+  if (error) return { error: "No se han podido guardar las categorías. No se ha cambiado nada." };
 
   refreshAllScreens();
-  if (results.some((r) => r?.error)) return { error: "Algunos cambios no se han guardado. Revisa la lista." };
   return {};
 }

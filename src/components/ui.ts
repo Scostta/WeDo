@@ -8,7 +8,7 @@ export const labelClass = "text-sm font-semibold text-ink";
 
 /** Text input without height, background or font size (keep ≥16px so iOS doesn't zoom in). */
 export const inputBase =
-  "w-full rounded-xl border border-border px-4 text-ink placeholder:text-ink-3 focus:border-primary focus:outline-2 focus:outline-primary-tint";
+  "w-full rounded-xl border border-border px-4 text-ink placeholder:text-ink-2 focus:border-primary focus:outline-2 focus:outline-primary-tint";
 export const inputClass = `${inputBase} h-12 bg-surface text-base`;
 
 /** Primary button without width/height/font size. */

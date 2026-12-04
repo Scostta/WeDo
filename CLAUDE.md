@@ -25,7 +25,7 @@ pnpm lint           # ESLint
 pnpm typecheck      # tsc --noEmit
 pnpm test           # Vitest
 pnpm test:db        # pgTAP (RLS) contra Supabase local
-pnpm e2e            # Playwright (build de producción en :3100; necesita Supabase local)
+pnpm e2e            # Playwright (build de producción en :3100; necesita Supabase local). Usa su propia copia del seed (usuarios @e2e.test, código TEST-E2E2) y la recrea en cada ejecución: no toca la «Casa» de @wedo.test
 pnpm supabase start      # Supabase local (CLI como devDependency; API en :55321, Mailpit en :55324)
 pnpm supabase db reset   # aplica migraciones + seed
 pnpm env:local      # crea .env.local desde Supabase local sin mostrar valores
@@ -79,7 +79,7 @@ docs/
 Reglas:
 - **RLS**: solo los miembros de un grupo leen y escriben sus datos. Solo los admins borran el grupo o cambian roles. Cada usuario ve solo sus notificaciones, suscripciones y preferencias.
 - Si se borra una categoría, sus tareas quedan con `category_id = NULL` ("Sin categoría").
-- Una tarea está **vencida** si `done_at IS NULL AND due_at < now()`.
+- Una tarea está **vencida** si `done_at IS NULL AND due_at < now()`; una de **todo el día** no vence hasta que acaba su día (Europe/Madrid). La regla vive en `tareas.is_overdue()` (SQL) y en `isOverdue` (`lib/dates`): úsalas, no la reescribas.
 - `repeat_rule`: solo `daily | weekly | monthly` (texto simple, sin RRULE). Al completar una tarea que se repite, se crea la siguiente.
 
 ## Reglas de UX (vienen del diseño aprobado)

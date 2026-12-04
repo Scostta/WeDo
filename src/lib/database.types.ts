@@ -232,11 +232,17 @@ isOneToOne: false
 "is_member":
 { Args: { "gid": string }; Returns: boolean
                            },
+"is_overdue":
+{ Args: { "p_all_day": boolean,"p_at"?: string,"p_done_at": string,"p_due_at": string }; Returns: boolean
+                           },
 "join_group":
 { Args: { "p_code": string,"p_display_name": string }; Returns: string
                            },
 "new_invite_code":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"save_categories":
+{ Args: { "p_categories": Json,"p_group_id": string }; Returns: undefined
                            },
 "set_member_role":
 { Args: { "p_group_id": string,"p_role": string,"p_user_id": string }; Returns: undefined

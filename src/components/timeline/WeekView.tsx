@@ -41,7 +41,7 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function Row({ task, href, d
         {task.allDay ? "Día" : formatInTimeZone(new Date(task.dueAt), TIME_ZONE, "HH:mm")}
       </span>
       <span aria-hidden className={`size-2 shrink-0 rounded-full ${late ? "bg-danger" : category ? CATEGORY_DOT[category.color] : "bg-ink-3"}`} />
-      <span className={`min-w-0 flex-1 truncate text-sm font-medium ${task.doneAt ? "text-ink-3 line-through" : "text-ink"}`}>
+      <span className={`min-w-0 flex-1 truncate text-sm font-medium ${task.doneAt ? "text-ink-2 line-through" : "text-ink"}`}>
         {task.title}
       </span>
       <Avatar name={memberName(task.assigneeId)} size={24} />

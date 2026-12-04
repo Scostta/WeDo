@@ -19,7 +19,7 @@
   /* Text */
   --color-ink: #1c1836;
   --color-ink-2: #5e5a70;
-  --color-ink-3: #8c879c;
+  --color-ink-3: #8c879c; /* 3.4:1 — only icons, borders and decoration, never text (AA) */
   --color-title: #172b80; /* brand navy: screen and section titles */
   --color-white: #ffffff;
 

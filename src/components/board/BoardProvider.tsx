@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { moveTask, setTaskDone, type ActionResult } from "@/app/actions/tasks";
+import { Toast, useFlash } from "@/components/Toast";
 import { DEFAULT_FILTERS, NO_CATEGORY, type BoardTask, type Filters } from "@/lib/board";
 import type { Member } from "@/lib/groups";
 import { useRealtimeRefresh } from "@/lib/realtime";
@@ -56,7 +57,7 @@ export function BoardProvider({
 }) {
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [now, setNow] = useState(() => new Date(nowIso));
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFlash();
   const [, startTransition] = useTransition();
   const [tasks, applyChange] = useOptimistic(data.tasks, (state: BoardTask[], change: Change) =>
     state.map((t) => (t.id === change.id ? { ...t, ...change.patch } : t)),
@@ -68,11 +69,6 @@ export function BoardProvider({
     return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    if (!error) return;
-    const timer = setTimeout(() => setError(null), 4000);
-    return () => clearTimeout(timer);
-  }, [error]);
 
   // Realtime: any change to the group's tasks or categories refetches the list.
   // Deletes can't be filtered by column (they only carry the id), so they're unfiltered.
@@ -123,19 +119,12 @@ export function BoardProvider({
         run({ id: task.id, patch: { categoryId } }, () => moveTask(task.id, categoryId));
       },
     };
-  }, [data, tasks, me, now, filters, applyChange]);
+  }, [data, tasks, me, now, filters, setError, applyChange]);
 
   return (
     <BoardContext value={board}>
       {children}
-      <p
-        role="status"
-        className={`fixed inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),12px)+84px)] z-30 mx-auto w-fit max-w-[calc(100%-40px)] rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-lg ${
-          error ? "" : "sr-only"
-        }`}
-      >
-        {error}
-      </p>
+      <Toast message={error} />
     </BoardContext>
   );
 }

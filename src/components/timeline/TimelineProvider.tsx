@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, use, useEffect, useMemo, useOptimistic, useState, useTransition, type ReactNode } from "react";
+import { createContext, use, useCallback, useEffect, useMemo, useOptimistic, useState, useTransition, type ReactNode } from "react";
+import { Toast, useFlash } from "@/components/Toast";
 import { rescheduleTask } from "@/app/actions/tasks";
 import { moveToDay } from "@/lib/dates";
 import { useRealtimeRefresh } from "@/lib/realtime";
@@ -42,18 +43,29 @@ export function TimelineProvider({
   monday,
   groupId,
   nowIso,
+  initialView,
   children,
 }: {
   data: TimelineData;
   monday: string;
   groupId: string;
   nowIso: string;
+  /** From `?vista=semana`, so a reload keeps the view. */
+  initialView: View;
   children: ReactNode;
 }) {
-  const [view, setView] = useState<View>("day");
+  const [view, setViewState] = useState<View>(initialView);
+  // Instant switch, but remembered in the URL (history API: no navigation, no server trip).
+  const setView = useCallback((next: View) => {
+    setViewState(next);
+    const url = new URL(window.location.href);
+    if (next === "week") url.searchParams.set("vista", "semana");
+    else url.searchParams.delete("vista");
+    window.history.replaceState(null, "", url);
+  }, []);
   const [chosen, setChosen] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date(nowIso));
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFlash();
   const [, startTransition] = useTransition();
   const [tasks, applyMove] = useOptimistic(data.tasks, (state: TimelineTask[], move: { id: string; dueAt: string }) =>
     state.map((t) => (t.id === move.id ? { ...t, dueAt: move.dueAt } : t)),
@@ -64,11 +76,6 @@ export function TimelineProvider({
     return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    if (!error) return;
-    const timer = setTimeout(() => setError(null), 4000);
-    return () => clearTimeout(timer);
-  }, [error]);
 
   const inGroup = `group_id=eq.${groupId}`;
   useRealtimeRefresh(`timeline:${groupId}`, [
@@ -109,19 +116,12 @@ export function TimelineProvider({
       },
       error,
     };
-  }, [data, tasks, monday, now, view, chosen, error, applyMove]);
+  }, [data, tasks, monday, now, view, setView, chosen, error, setError, applyMove]);
 
   return (
     <TimelineContext value={value}>
       {children}
-      <p
-        role="status"
-        className={`fixed inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),12px)+84px)] z-30 mx-auto w-fit max-w-[calc(100%-40px)] rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-lg ${
-          error ? "" : "sr-only"
-        }`}
-      >
-        {error}
-      </p>
+      <Toast message={error} />
     </TimelineContext>
   );
 }
