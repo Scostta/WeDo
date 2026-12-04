@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatWhen, isOverdue } from "@/lib/dates";
+import { formatWhen, fromLocalInputs, isOverdue, localDate, toLocalInputs } from "@/lib/dates";
 
 // Thursday 3 December 2026, 12:00 in Madrid (11:00 UTC).
 const now = new Date("2026-12-03T11:00:00Z");
@@ -63,5 +63,32 @@ describe("isOverdue", () => {
   it("keeps an all-day task on time during its whole day", () => {
     expect(isOverdue(task(madrid("2026-12-03T00:00").toISOString(), { allDay: true }), now)).toBe(false);
     expect(isOverdue(task(madrid("2026-12-02T00:00").toISOString(), { allDay: true }), now)).toBe(true);
+  });
+});
+
+describe("local date/time inputs", () => {
+  it("round-trips a winter time", () => {
+    const iso = "2026-12-03T17:30:00.000Z";
+    expect(toLocalInputs(iso)).toEqual({ date: "2026-12-03", time: "18:30" });
+    expect(fromLocalInputs("2026-12-03", "18:30")).toBe(iso);
+  });
+
+  it("round-trips a summer time", () => {
+    expect(fromLocalInputs("2027-07-01", "21:00")).toBe("2027-07-01T19:00:00.000Z");
+    expect(toLocalInputs("2027-07-01T19:00:00.000Z")).toEqual({ date: "2027-07-01", time: "21:00" });
+  });
+
+  it("all-day dates are midnight in Madrid", () => {
+    expect(fromLocalInputs("2026-12-05", null)).toBe("2026-12-04T23:00:00.000Z");
+  });
+
+  it("«today» and «tomorrow» follow Madrid, not UTC", () => {
+    const lateNight = new Date("2026-12-03T23:30:00Z"); // 00:30 on the 4th in Madrid
+    expect(localDate(lateNight)).toBe("2026-12-04");
+    expect(localDate(lateNight, 1)).toBe("2026-12-05");
+  });
+
+  it("formatWhen can separate day and time with « · »", () => {
+    expect(formatWhen("2026-12-03T17:30:00Z", false, now, { separator: " · " })).toBe("Hoy · 18:30");
   });
 });

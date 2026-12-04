@@ -46,6 +46,7 @@ function DraggableTask({ task, inOverdue }: { task: BoardTask; inOverdue: boolea
         late={isOverdue(task, now)}
         now={now}
         onToggle={() => toggleDone(task)}
+        href={`/tareas?tarea=${task.id}`}
         dragging={isDragging}
       />
     </li>

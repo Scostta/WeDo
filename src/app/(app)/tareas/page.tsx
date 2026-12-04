@@ -3,23 +3,40 @@ import { Suspense } from "react";
 import { BoardControls } from "@/components/board/BoardControls";
 import { BoardList } from "@/components/board/BoardList";
 import { BoardProvider } from "@/components/board/BoardProvider";
+import { TaskDetailSheet } from "@/components/detail/TaskDetailSheet";
 import { Header } from "@/components/Header";
 import { getUser } from "@/lib/auth";
 import { getActiveGroup } from "@/lib/groups";
-import { getBoardData } from "@/lib/tasks";
+import { getBoardData, getTaskDetail } from "@/lib/tasks";
 
 export const metadata: Metadata = { title: "Tareas" };
 
-async function Board() {
-  const [user, { active }] = await Promise.all([getUser(), getActiveGroup()]);
-  const data = await getBoardData(active.id);
+async function Board({ searchParams }: { searchParams: PageProps<"/tareas">["searchParams"] }) {
+  const [user, { active }, params] = await Promise.all([getUser(), getActiveGroup(), searchParams]);
+  const taskId = typeof params.tarea === "string" ? params.tarea : null;
+  const [data, detail] = await Promise.all([
+    getBoardData(active.id),
+    taskId ? getTaskDetail(taskId, active.id) : null,
+  ]);
+  const nowIso = new Date().toISOString();
+
   return (
     // Keyed by group: switching groups starts with fresh filters.
-    <BoardProvider key={active.id} data={data} me={user.id} groupId={active.id} nowIso={new Date().toISOString()}>
+    <BoardProvider key={active.id} data={data} me={user.id} groupId={active.id} nowIso={nowIso}>
       <Header title="Tareas">
         <BoardControls />
       </Header>
       <BoardList />
+      {detail ? (
+        <TaskDetailSheet
+          key={detail.id}
+          detail={detail}
+          categories={data.categories}
+          members={data.members}
+          me={user.id}
+          nowIso={nowIso}
+        />
+      ) : null}
     </BoardProvider>
   );
 }
@@ -39,10 +56,10 @@ function BoardSkeleton() {
   );
 }
 
-export default function TareasPage() {
+export default function TareasPage({ searchParams }: PageProps<"/tareas">) {
   return (
     <Suspense fallback={<BoardSkeleton />}>
-      <Board />
+      <Board searchParams={searchParams} />
     </Suspense>
   );
 }

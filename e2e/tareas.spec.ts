@@ -111,7 +111,8 @@ test("dragging a task to another category moves it", async ({ page }) => {
 
 test("changes made by someone else appear without reloading", async ({ page, browser }) => {
   test.slow(); // A second sign-in.
-  const title = "Bajar la basura y el reciclaje";
+  // Not a repeating task: completing one of those also creates the next one.
+  const title = "Llamar al fontanero";
   const casa = section(page, "Casa");
   await expect(casa.getByRole("button", doneButton(title))).toBeVisible();
 
@@ -128,4 +129,107 @@ test("changes made by someone else appear without reloading", async ({ page, bro
   await marcosCasa.getByRole("button", { name: "1 hecha" }).click();
   await marcosCasa.getByRole("button", pendingButton(title)).click();
   await expect(casa.getByRole("button", doneButton(title))).toBeVisible({ timeout: 10_000 });
+});
+
+// ---------------------------------------------------------------------------
+// Task detail (phase 3)
+// ---------------------------------------------------------------------------
+
+const openTask = (page: Page, title: string) => page.getByRole("link", { name: `Abrir «${title}»` }).click();
+const detail = (page: Page) => page.getByRole("dialog").first();
+
+async function pick(page: Page, row: RegExp, sheetTitle: string, option: string) {
+  await detail(page).getByRole("button", { name: row }).click();
+  const sheet = page.getByRole("dialog", { name: sheetTitle });
+  await sheet.getByRole("button", { name: option, exact: true }).click();
+  await expect(sheet).toBeHidden();
+}
+
+test("a task opens in a detail sheet and closes back to the list", async ({ page }) => {
+  await openTask(page, "Arreglar la persiana");
+  const sheet = page.getByRole("dialog", { name: "Arreglar la persiana" });
+  await expect(sheet).toBeVisible();
+  await expect(page).toHaveURL(/\/tareas\?tarea=/);
+  await expect(sheet).toContainText("Vencida · Ayer · 20:00");
+  await expect(sheet.getByRole("button", { name: /^Asignada a/ })).toContainText("Marcos");
+  await expect(sheet).toContainText("No hace falta, lo miro yo esta semana.");
+
+  await sheet.getByRole("button", { name: "Cerrar" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/\/tareas$/);
+});
+
+test("the detail edits title, person, category and steps", async ({ page }) => {
+  const title = "Llevar el coche al taller";
+  await openTask(page, title);
+  const sheet = detail(page);
+
+  // Title (saved on Enter) shows up in the list behind.
+  const titleField = sheet.getByLabel("Título de la tarea");
+  await titleField.fill(`${title} (ITV)`);
+  await titleField.press("Enter");
+  await expect(section(page, "Coche")).toContainText(`${title} (ITV)`);
+
+  await pick(page, /^Asignada a/, "Asignada a", "Lucía");
+  await expect(sheet.getByRole("button", { name: /^Asignada a/ })).toContainText("Lucía");
+
+  // «Mover a…» is the accessible alternative to dragging.
+  await sheet.getByRole("button", { name: "Mover a…" }).click();
+  await page.getByRole("dialog", { name: "Mover a…" }).getByRole("button", { name: "Planes", exact: true }).click();
+  await expect(sheet.getByRole("button", { name: /^Categoría/ })).toContainText("Planes");
+  await expect(section(page, "Planes")).toContainText(`${title} (ITV)`);
+
+  await sheet.getByPlaceholder("Añadir paso").fill("Revisar el aceite");
+  await sheet.getByPlaceholder("Añadir paso").press("Enter");
+  await expect(sheet.getByRole("checkbox", { name: "Revisar el aceite" })).toHaveAttribute("aria-checked", "false");
+  await expect(sheet).toContainText("0 de 1");
+  await sheet.getByRole("checkbox", { name: "Revisar el aceite" }).click();
+  await expect(sheet).toContainText("1 de 1");
+  await expect(section(page, "Planes")).toContainText("1/1 pasos");
+  await sheet.getByRole("button", { name: "Borrar paso Revisar el aceite" }).click();
+  await expect(sheet).toContainText("Sin pasos todavía");
+
+  // Put everything back.
+  await titleField.fill(title);
+  await titleField.press("Enter");
+  await pick(page, /^Asignada a/, "Asignada a", "Andrés");
+  await pick(page, /^Categoría/, "Mover a…", "Coche");
+  await sheet.getByRole("button", { name: "Cerrar" }).click();
+  await expect(section(page, "Coche")).toContainText(title);
+  await expect(section(page, "Coche")).not.toContainText("(ITV)");
+});
+
+test("completing a repeating task creates the next one", async ({ page }) => {
+  const title = "Pagar el IBI";
+  const papeleo = section(page, "Papeleo");
+  await openTask(page, title);
+  await pick(page, /^Repetir/, "Repetir", "Cada semana");
+  await detail(page).getByRole("button", { name: "Marcar como hecha" }).click();
+  await expect(detail(page).getByRole("button", { name: "Hecha" })).toBeVisible();
+  await detail(page).getByRole("button", { name: "Cerrar" }).click();
+
+  // The done one is folded; next week's is pending.
+  await expect(papeleo.getByRole("button", { name: "1 hecha" })).toBeVisible();
+  await expect(papeleo.getByRole("link", { name: `Abrir «${title}»` })).toHaveCount(1);
+
+  // Comment on the new one, then delete it.
+  await openTask(page, title);
+  const sheet = detail(page);
+  await expect(sheet.getByRole("button", { name: /^Repetir/ })).toContainText("Cada semana");
+  await sheet.getByPlaceholder("Escribe un comentario…").fill("Domiciliado desde ahora");
+  await sheet.getByRole("button", { name: "Enviar comentario" }).click();
+  await expect(sheet).toContainText("Domiciliado desde ahora");
+  await expect(sheet).toContainText("Patricia");
+  await sheet.getByRole("button", { name: "Borrar", exact: true }).click();
+  await sheet.getByRole("button", { name: "Sí, borrar" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(papeleo.getByRole("link", { name: `Abrir «${title}»` })).toHaveCount(0);
+
+  // Put the original back: pending, not repeating.
+  await papeleo.getByRole("button", { name: "1 hecha" }).click();
+  await papeleo.getByRole("button", { name: `Marcar «${title}» como pendiente` }).click();
+  await openTask(page, title);
+  await pick(page, /^Repetir/, "Repetir", "No se repite");
+  await detail(page).getByRole("button", { name: "Cerrar" }).click();
+  await expect(papeleo.getByRole("link", { name: `Abrir «${title}»` })).toHaveCount(1);
 });

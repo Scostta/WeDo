@@ -1,5 +1,5 @@
-import { differenceInCalendarDays, parseISO } from "date-fns";
-import { formatInTimeZone } from "date-fns-tz";
+import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 
 /** The app's time zone (CLAUDE.md). Dates are stored as timestamptz. */
 export const TIME_ZONE = "Europe/Madrid";
@@ -16,9 +16,14 @@ export function daysFromToday(date: Date, now: Date, tz = TIME_ZONE): number {
 /**
  * Short label for a due date, as in the design: «Ayer 20:00», «Hoy 18:30»,
  * «Mañana 09:00», «Sáb 10:00» (this coming week), «Lun 7», «7 ene 2027».
- * All-day tasks have no time.
+ * All-day tasks have no time. The detail sheet uses « · » between day and time.
  */
-export function formatWhen(dueAt: string | Date, allDay: boolean, now: Date, tz = TIME_ZONE): string {
+export function formatWhen(
+  dueAt: string | Date,
+  allDay: boolean,
+  now: Date,
+  { tz = TIME_ZONE, separator = " " }: { tz?: string; separator?: string } = {},
+): string {
   const due = typeof dueAt === "string" ? new Date(dueAt) : dueAt;
   const diff = daysFromToday(due, now, tz);
   const weekday = WEEKDAYS[Number(formatInTimeZone(due, tz, "i")) - 1];
@@ -36,7 +41,7 @@ export function formatWhen(dueAt: string | Date, allDay: boolean, now: Date, tz 
     day = `${dayOfMonth} ${month}${sameYear ? "" : ` ${formatInTimeZone(due, tz, "yyyy")}`}`;
   }
 
-  return allDay ? day : `${day} ${formatInTimeZone(due, tz, "HH:mm")}`;
+  return allDay ? day : `${day}${separator}${formatInTimeZone(due, tz, "HH:mm")}`;
 }
 
 /**
@@ -51,4 +56,21 @@ export function isOverdue(
   if (task.doneAt || !task.dueAt) return false;
   const due = new Date(task.dueAt);
   return task.allDay ? daysFromToday(due, now, tz) < 0 : due.getTime() < now.getTime();
+}
+
+/** A timestamptz as the values of <input type="date"> and <input type="time"> in the app's time zone. */
+export function toLocalInputs(iso: string, tz = TIME_ZONE): { date: string; time: string } {
+  const d = new Date(iso);
+  return { date: formatInTimeZone(d, tz, "yyyy-MM-dd"), time: formatInTimeZone(d, tz, "HH:mm") };
+}
+
+/** Back from the date/time inputs (wall clock in the app's time zone) to an ISO timestamp. All-day: 00:00. */
+export function fromLocalInputs(date: string, time: string | null, tz = TIME_ZONE): string {
+  return fromZonedTime(`${date}T${time ?? "00:00"}:00`, tz).toISOString();
+}
+
+/** "yyyy-MM-dd" for today + `days` in the app's time zone (for «Hoy» / «Mañana» shortcuts). */
+export function localDate(now: Date, days = 0, tz = TIME_ZONE): string {
+  const today = parseISO(formatInTimeZone(now, tz, "yyyy-MM-dd"));
+  return format(addDays(today, days), "yyyy-MM-dd");
 }

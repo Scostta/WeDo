@@ -1,7 +1,9 @@
 import { cache } from "react";
+import { z } from "zod";
 import type { BoardCategory, BoardTask } from "@/lib/board";
 import type { CategoryColor } from "@/lib/colors";
 import { getMembers, type Member } from "@/lib/groups";
+import type { RepeatRule } from "@/lib/recurrence";
 import { createClient } from "@/lib/supabase/server";
 
 export type BoardData = {
@@ -45,3 +47,49 @@ export const getBoardData = cache(async (groupId: string): Promise<BoardData> =>
     members,
   };
 });
+
+export type TaskDetail = {
+  id: string;
+  title: string;
+  assigneeId: string;
+  categoryId: string | null;
+  dueAt: string | null;
+  allDay: boolean;
+  repeatRule: RepeatRule | null;
+  remindMinutes: number | null;
+  doneAt: string | null;
+  steps: { id: string; text: string; done: boolean }[];
+  comments: { id: string; userId: string; body: string; createdAt: string }[];
+};
+
+/** One task of the group with its steps and comments, or null if it doesn't exist (or isn't mine to see). */
+export async function getTaskDetail(taskId: string, groupId: string): Promise<TaskDetail | null> {
+  if (!z.uuid().safeParse(taskId).success) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tasks")
+    .select(
+      "id, title, assignee_id, category_id, due_at, all_day, repeat_rule, remind_minutes, done_at, task_steps(id, text, done, position), task_comments(id, user_id, body, created_at)",
+    )
+    .eq("id", taskId)
+    .eq("group_id", groupId)
+    .order("position", { referencedTable: "task_steps" })
+    .order("created_at", { referencedTable: "task_comments" })
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+
+  return {
+    id: data.id,
+    title: data.title,
+    assigneeId: data.assignee_id,
+    categoryId: data.category_id,
+    dueAt: data.due_at,
+    allDay: data.all_day,
+    repeatRule: data.repeat_rule as RepeatRule | null,
+    remindMinutes: data.remind_minutes,
+    doneAt: data.done_at,
+    steps: data.task_steps.map((s) => ({ id: s.id, text: s.text, done: s.done })),
+    comments: data.task_comments.map((c) => ({ id: c.id, userId: c.user_id, body: c.body, createdAt: c.created_at })),
+  };
+}

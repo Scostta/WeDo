@@ -1,13 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import {
   createContext,
   use,
   useEffect,
   useMemo,
   useOptimistic,
-  useRef,
   useState,
   useTransition,
   type ReactNode,
@@ -15,7 +13,7 @@ import {
 import { moveTask, setTaskDone, type ActionResult } from "@/app/actions/tasks";
 import { DEFAULT_FILTERS, NO_CATEGORY, type BoardTask, type Filters } from "@/lib/board";
 import type { Member } from "@/lib/groups";
-import { createClient } from "@/lib/supabase/client";
+import { useRealtimeRefresh } from "@/lib/realtime";
 import type { BoardData } from "@/lib/tasks";
 
 type Board = BoardData & {
@@ -56,7 +54,6 @@ export function BoardProvider({
   nowIso: string;
   children: ReactNode;
 }) {
-  const router = useRouter();
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [now, setNow] = useState(() => new Date(nowIso));
   const [error, setError] = useState<string | null>(null);
@@ -77,44 +74,15 @@ export function BoardProvider({
     return () => clearTimeout(timer);
   }, [error]);
 
-  // Realtime: refetch when tasks or categories of the group change. When the
-  // tab comes back (kept alive by the router), refetch once as well.
-  const subscribedBefore = useRef(false);
-  useEffect(() => {
-    const supabase = createClient();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const refresh = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => router.refresh(), 300);
-    };
-    const inGroup = `group_id=eq.${groupId}`;
-    let channel: ReturnType<typeof supabase.channel> | undefined;
-    let cancelled = false;
-
-    // Join with the user's token, not the anon key: RLS decides which changes we get.
-    void (async () => {
-      const { data } = await supabase.auth.getSession();
-      if (cancelled || !data.session) return;
-      await supabase.realtime.setAuth(data.session.access_token);
-      if (cancelled) return;
-      channel = supabase
-        .channel(`board:${groupId}`)
-        .on("postgres_changes", { event: "*", schema: "tareas", table: "tasks", filter: inGroup }, refresh)
-        .on("postgres_changes", { event: "*", schema: "tareas", table: "categories", filter: inGroup }, refresh)
-        // Deletes can't be filtered by column; they only carry the id.
-        .on("postgres_changes", { event: "DELETE", schema: "tareas", table: "tasks" }, refresh)
-        .on("postgres_changes", { event: "DELETE", schema: "tareas", table: "categories" }, refresh)
-        .subscribe();
-    })();
-
-    if (subscribedBefore.current) refresh();
-    subscribedBefore.current = true;
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-      if (channel) void supabase.removeChannel(channel);
-    };
-  }, [groupId, router]);
+  // Realtime: any change to the group's tasks or categories refetches the list.
+  // Deletes can't be filtered by column (they only carry the id), so they're unfiltered.
+  const inGroup = `group_id=eq.${groupId}`;
+  useRealtimeRefresh(`board:${groupId}`, [
+    { table: "tasks", filter: inGroup },
+    { table: "categories", filter: inGroup },
+    { table: "tasks", event: "DELETE" },
+    { table: "categories", event: "DELETE" },
+  ]);
 
   const board = useMemo<Board>(() => {
     const names = new Map(data.members.map((m: Member) => [m.userId, m.displayName]));

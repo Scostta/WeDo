@@ -1,6 +1,7 @@
 "use client";
 
-import { forwardRef, type HTMLAttributes } from "react";
+import Link from "next/link";
+import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { Check, Clock, GripVertical } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { CategoryPill } from "@/components/CategoryPill";
@@ -16,13 +17,27 @@ type Props = {
   late: boolean;
   now: Date;
   onToggle?: () => void;
+  /** Where tapping the task opens its detail. */
+  href?: string;
   dragging?: boolean;
   overlay?: boolean;
 } & HTMLAttributes<HTMLDivElement>;
 
+const bodyClass = "flex min-w-0 flex-1 flex-col gap-[5px] self-stretch justify-center rounded-lg py-1.5";
+
+/** The text of the card: a link to the detail, or plain (drag overlay). */
+function Body({ href, title, children }: { href?: string; title: string; children: ReactNode }) {
+  if (!href) return <div className={bodyClass}>{children}</div>;
+  return (
+    <Link href={href} scroll={false} aria-label={`Abrir «${title}»`} className={`${bodyClass} ${focusRing}`}>
+      {children}
+    </Link>
+  );
+}
+
 /** One task in the list. Long press (touch) or drag (mouse) moves it. */
 export const TaskCard = forwardRef<HTMLDivElement, Props>(function TaskCard(
-  { task, assigneeName, category, late, now, onToggle, dragging, overlay, className, ...rest },
+  { task, assigneeName, category, late, now, onToggle, href, dragging, overlay, className, ...rest },
   ref,
 ) {
   const done = Boolean(task.doneAt);
@@ -51,8 +66,7 @@ export const TaskCard = forwardRef<HTMLDivElement, Props>(function TaskCard(
           {done ? <Check aria-hidden size={14} strokeWidth={3} /> : null}
         </span>
       </button>
-      {/* Opens the task detail in phase 3. */}
-      <div className="flex min-w-0 flex-1 flex-col gap-[5px] py-1.5">
+      <Body href={href} title={task.title}>
         <span className={`text-[15px] leading-[1.3] font-medium ${done ? "text-ink-3 line-through" : "text-ink"}`}>
           {task.title}
         </span>
@@ -72,7 +86,7 @@ export const TaskCard = forwardRef<HTMLDivElement, Props>(function TaskCard(
             ) : null}
           </span>
         ) : null}
-      </div>
+      </Body>
       <span role="img" aria-label={`Asignada a ${assigneeName}`}>
         <Avatar name={assigneeName} size={30} />
       </span>

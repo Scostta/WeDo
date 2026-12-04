@@ -130,7 +130,7 @@ export function CategorySheet({
             onChange={(e) => setNewName(e.target.value)}
             maxLength={40}
             placeholder="Ej. Mascotas"
-            autoFocus={focusNew}
+            data-autofocus={focusNew || undefined}
             className={`${inputBase} h-11 min-w-0 flex-1 bg-surface text-base`}
           />
           <button
