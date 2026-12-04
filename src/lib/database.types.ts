@@ -87,14 +87,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "created_at": string,"group_id": string | null,"id": string,"payload": NonNullable<Json>,"read_at": string | null,"task_id": string | null,"type": string,"user_id": string
+                    "created_at": string,"dedupe_key": string | null,"group_id": string | null,"id": string,"payload": NonNullable<Json>,"pushed_at": string | null,"read_at": string | null,"responded_at": string | null,"task_id": string | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"group_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"task_id"?: string | null,"type": string,"user_id": string
+                    "created_at"?: string,"dedupe_key"?: string | null,"group_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"pushed_at"?: string | null,"read_at"?: string | null,"responded_at"?: string | null,"task_id"?: string | null,"type": string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"group_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"task_id"?: string | null,"type"?: string,"user_id"?: string
+                    "created_at"?: string,"dedupe_key"?: string | null,"group_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"pushed_at"?: string | null,"read_at"?: string | null,"responded_at"?: string | null,"task_id"?: string | null,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -173,14 +173,14 @@ isOneToOne: false
                   ]
                 },"tasks": {
                   Row: {
-                    "all_day": boolean,"assignee_id": string,"category_id": string | null,"created_at": string,"created_by": string | null,"done_at": string | null,"due_at": string | null,"group_id": string,"id": string,"position": number,"remind_minutes": number | null,"repeat_rule": string | null,"title": string
+                    "all_day": boolean,"assignee_id": string,"category_id": string | null,"created_at": string,"created_by": string | null,"done_at": string | null,"due_at": string | null,"group_id": string,"id": string,"position": number,"remind_minutes": number | null,"repeat_of": string | null,"repeat_rule": string | null,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "all_day"?: boolean,"assignee_id": string,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"due_at"?: string | null,"group_id": string,"id"?: string,"position"?: number,"remind_minutes"?: number | null,"repeat_rule"?: string | null,"title": string
+                    "all_day"?: boolean,"assignee_id": string,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"due_at"?: string | null,"group_id": string,"id"?: string,"position"?: number,"remind_minutes"?: number | null,"repeat_of"?: string | null,"repeat_rule"?: string | null,"title": string
                   }
                   Update: {
-                    "all_day"?: boolean,"assignee_id"?: string,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"due_at"?: string | null,"group_id"?: string,"id"?: string,"position"?: number,"remind_minutes"?: number | null,"repeat_rule"?: string | null,"title"?: string
+                    "all_day"?: boolean,"assignee_id"?: string,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"due_at"?: string | null,"group_id"?: string,"id"?: string,"position"?: number,"remind_minutes"?: number | null,"repeat_of"?: string | null,"repeat_rule"?: string | null,"title"?: string
                   }
                   Relationships: [
                     {
@@ -207,6 +207,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "my_groups"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_repeat_of_fkey"
+      columns: ["repeat_of"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id"]
     }
                   ]
                 }
@@ -226,6 +232,9 @@ isOneToOne: false
             "create_group":
 { Args: { "p_display_name": string,"p_name": string }; Returns: string
                            },
+"cron_tick":
+{ Args: { "p_now"?: string }; Returns: Json
+                           },
 "is_admin":
 { Args: { "gid": string }; Returns: boolean
                            },
@@ -238,11 +247,20 @@ isOneToOne: false
 "join_group":
 { Args: { "p_code": string,"p_display_name": string }; Returns: string
                            },
+"member_name":
+{ Args: { "p_group": string,"p_user": string }; Returns: string
+                           },
 "new_invite_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"request_tick":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "save_categories":
 { Args: { "p_categories": Json,"p_group_id": string }; Returns: undefined
+                           },
+"save_push_subscription":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
                            },
 "set_member_role":
 { Args: { "p_group_id": string,"p_role": string,"p_user_id": string }; Returns: undefined

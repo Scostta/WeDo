@@ -6,6 +6,8 @@ import { signInWithCode } from "./helpers";
 test.describe.configure({ mode: "serial" });
 
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+/** A task in the list (by its link, so notification texts in the bell don't match). */
+const taskLink = (page: Page, title: string) => page.getByRole("link", { name: `Abrir «${title}»`, exact: true });
 const doneButton = (title: string) => ({ name: `Marcar «${title}» como hecha` });
 const pendingButton = (title: string) => ({ name: `Marcar «${title}» como pendiente` });
 
@@ -51,11 +53,11 @@ test("marking a task done folds it into «hechas» and it stays after reload", a
 
 test("Mías shows only my tasks", async ({ page }) => {
   await page.getByRole("button", { name: "Mías", exact: true }).click();
-  await expect(page.getByText("Llamar al fontanero")).toBeVisible();
-  await expect(page.getByText("Bajar la basura y el reciclaje")).toHaveCount(0);
+  await expect(taskLink(page, "Llamar al fontanero")).toBeVisible();
+  await expect(taskLink(page, "Bajar la basura y el reciclaje")).toHaveCount(0);
   await expect(section(page, "Vencidas")).toHaveCount(0);
   await page.getByRole("button", { name: "Todos", exact: true }).click();
-  await expect(page.getByText("Bajar la basura y el reciclaje")).toBeVisible();
+  await expect(taskLink(page, "Bajar la basura y el reciclaje")).toBeVisible();
 });
 
 test("filters show as chips that can be removed", async ({ page }) => {
@@ -69,13 +71,13 @@ test("filters show as chips that can be removed", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Filtros, 2 activos" })).toBeVisible();
   await expect(page.getByRole("region")).toHaveCount(2); // Vencidas + Casa
   await expect(section(page, "Casa")).toContainText("Bajar la basura y el reciclaje");
-  await expect(page.getByText("Llamar al fontanero")).toHaveCount(0);
+  await expect(taskLink(page, "Llamar al fontanero")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Quitar filtro Casa" }).click();
   await expect(page.getByRole("button", { name: "Filtros, 1 activo" })).toBeVisible();
   await page.getByRole("button", { name: "Limpiar", exact: true }).click();
   await expect(page.getByRole("button", { name: "Filtros", exact: true })).toBeVisible();
-  await expect(page.getByText("Llamar al fontanero")).toBeVisible();
+  await expect(taskLink(page, "Llamar al fontanero")).toBeVisible();
 });
 
 test("categories can be created and deleted from Grupo", async ({ page }) => {
@@ -444,4 +446,100 @@ test("timeline: arrows change the week and the date goes back to today", async (
   await page.getByRole("link", { name: /Volver a hoy$/ }).click();
   await expect(page).toHaveURL(/\/timeline$/);
   await expect(page.getByText(`${madridDayLabel(0)} · Hoy`)).toBeVisible();
+});
+
+// ---------------------------------------------------------------------------
+// Notifications (phase 6)
+// ---------------------------------------------------------------------------
+
+const bell = (page: Page) => page.getByRole("banner").getByRole("button", { name: /^Avisos/ });
+const inbox = (page: Page) => page.getByRole("dialog", { name: "Avisos" });
+
+async function clearInbox(page: Page) {
+  await bell(page).click();
+  const markAll = inbox(page).getByRole("button", { name: "Marcar leído" });
+  if (await markAll.isVisible()) await markAll.click();
+  await expect(bell(page)).toHaveAccessibleName("Avisos");
+  await inbox(page).getByRole("button", { name: "Cerrar avisos" }).click();
+}
+
+test("avisos: an assignment shows up in the bell and can be reassigned", async ({ page, browser }) => {
+  test.slow(); // A second sign-in.
+  const title = "Llevar el coche al taller";
+  await clearInbox(page);
+
+  // Marcos gives Andrés' task to Patricia.
+  const marcos = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+  await signInWithCode(marcos, "marcos@e2e.test");
+  await marcos.getByRole("link", { name: `Abrir «${title}»` }).click();
+  await marcos.getByRole("dialog").first().getByRole("button", { name: /^Asignada a/ }).click();
+  await marcos.getByRole("dialog", { name: "Asignada a" }).getByRole("button", { name: "Patricia", exact: true }).click();
+
+  // Patricia's bell updates by itself.
+  await expect(bell(page)).toHaveAccessibleName("Avisos, 1 sin leer", { timeout: 10_000 });
+  await bell(page).click();
+  const item = inbox(page).getByRole("listitem").filter({ hasText: `Marcos te ha asignado ${title}` });
+  await expect(item).toBeVisible();
+
+  // «Reasignar» gives it back to Andrés.
+  await item.getByRole("button", { name: "Reasignar" }).click();
+  await page.getByRole("dialog", { name: "Reasignar a…" }).getByRole("button", { name: "Andrés", exact: true }).click();
+  // Opening the picker (a modal) closed the panel; the bell is clear now.
+  await expect(bell(page)).toHaveAccessibleName("Avisos");
+  await bell(page).click();
+  await expect(item).toContainText("Respondido");
+  await inbox(page).getByRole("button", { name: "Cerrar avisos" }).click();
+  await expect(section(page, "Coche").getByRole("img", { name: "Asignada a Andrés" })).toBeVisible();
+});
+
+test("avisos: settings are saved and kept", async ({ page }) => {
+  await page.goto("/ajustes");
+  const comments = page.getByRole("switch", { name: /^Comentarios/ });
+  await expect(comments).toHaveAttribute("aria-checked", "true");
+  await comments.click();
+  await page.getByRole("button", { name: "1 h", exact: true }).click();
+  await page.getByRole("switch", { name: /^Horario silencioso/ }).click();
+  await expect(page.getByLabel("Desde")).toHaveValue("23:00");
+  await expect(page.getByLabel("Hasta")).toHaveValue("08:00");
+
+  await page.reload();
+  await expect(comments).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByRole("button", { name: "1 h", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Desde")).toHaveValue("23:00");
+
+  // Back to the defaults.
+  await comments.click();
+  await page.getByRole("button", { name: "30 min", exact: true }).click();
+  await page.getByRole("switch", { name: /^Horario silencioso/ }).click();
+  await expect(page.getByLabel("Desde")).toHaveCount(0);
+  await page.reload();
+  await expect(comments).toHaveAttribute("aria-checked", "true");
+});
+
+test("avisos: the cron endpoint needs its secret and creates due reminders", async ({ page, request }) => {
+  expect((await request.post("/api/cron/tick")).status()).toBe(401);
+  expect((await request.post("/api/cron/tick", { headers: { authorization: "Bearer wrong" } })).status()).toBe(401);
+
+  // A task of mine due in 10 minutes, with the default 30-minute reminder.
+  const at = new Date(Date.now() + 10 * 60_000);
+  const hhmm = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hour12: false }).format(at);
+  test.skip(hhmm < "00:15", "Too close to midnight for a «today» task");
+  const title = "Probar el cron";
+  await clearInbox(page);
+  await page.getByRole("button", { name: /^Añadir tarea/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Nueva tarea" });
+  await sheet.getByLabel("Qué hay que hacer").fill(`probar el cron a las ${hhmm}`);
+  await expect(sheet.getByRole("button", { name: "Aviso: 30 min antes. Cambiar" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Crear tarea" }).click();
+  await expect(sheet).toBeHidden();
+
+  const tick = await request.post("/api/cron/tick", { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } });
+  expect(tick.status()).toBe(200);
+  expect((await tick.json()).reminders).toBeGreaterThanOrEqual(1);
+
+  await expect(bell(page)).toHaveAccessibleName(/^Avisos, \d+ sin leer$/, { timeout: 10_000 });
+  await bell(page).click();
+  await expect(inbox(page)).toContainText(`Recordatorio: ${title} vence en 30 min`);
+  await inbox(page).getByRole("button", { name: "Cerrar avisos" }).click();
+  await deleteTask(page, title);
 });

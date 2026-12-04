@@ -15,6 +15,7 @@ export function Popover({
   triggerLabel,
   triggerClassName,
   trigger,
+  panel = false,
   children,
 }: {
   label: string;
@@ -24,6 +25,8 @@ export function Popover({
   triggerLabel: string;
   triggerClassName: string;
   trigger: ReactNode;
+  /** Wide, tall and without the arrow (the bell's «Avisos»). */
+  panel?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -43,13 +46,21 @@ export function Popover({
         onClick={(e) => {
           if ((e.target as Element).closest("a")) e.currentTarget.hidePopover();
         }}
-        style={{ top: `calc(env(safe-area-inset-top) + ${top}px)`, [side]: edge }}
-        className="fixed inset-auto m-0 w-[min(310px,calc(100vw-24px))] overflow-visible rounded-[20px] bg-surface p-2 text-ink shadow-[0_20px_50px_rgb(0_0_0/0.25)] backdrop:bg-scrim"
+        style={{
+          top: `calc(env(safe-area-inset-top) + ${top}px)`,
+          [side]: edge,
+          ...(panel ? { maxHeight: `calc(100dvh - env(safe-area-inset-top) - ${top + 24}px)` } : {}),
+        }}
+        className={`fixed inset-auto m-0 rounded-[20px] text-ink shadow-[0_20px_50px_rgb(0_0_0/0.25)] backdrop:bg-scrim ${
+          panel ? "w-[min(366px,calc(100vw-24px))] overflow-y-auto bg-bg p-4" : "w-[min(310px,calc(100vw-24px))] overflow-visible bg-surface p-2"
+        }`}
       >
-        <span
-          aria-hidden
-          className={`absolute -top-[7px] size-3.5 rotate-45 bg-surface ${side === "left" ? "left-6" : "right-6"}`}
-        />
+        {panel ? null : (
+          <span
+            aria-hidden
+            className={`absolute -top-[7px] size-3.5 rotate-45 bg-surface ${side === "left" ? "left-6" : "right-6"}`}
+          />
+        )}
         <div className="relative flex flex-col">{children}</div>
       </div>
     </>

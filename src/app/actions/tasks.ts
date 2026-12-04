@@ -27,22 +27,16 @@ async function createNextOccurrence(supabase: Supabase, taskId: string) {
     .single();
   if (!task?.repeat_rule) return;
 
-  const dueAt = nextDueAt(task.due_at, task.repeat_rule as RepeatRule, new Date());
-  let existing = supabase
-    .from("tasks")
-    .select("id")
-    .eq("group_id", task.group_id)
-    .eq("title", task.title)
-    .eq("assignee_id", task.assignee_id)
-    .eq("repeat_rule", task.repeat_rule)
-    .is("done_at", null)
-    .limit(1);
-  existing = dueAt ? existing.eq("due_at", dueAt) : existing.is("due_at", null);
-  if ((await existing).data?.length) return;
+  // Already created (done → undo → done again): nothing to do.
+  const existing = await supabase.from("tasks").select("id").eq("repeat_of", taskId).limit(1);
+  if (existing.data?.length) return;
 
+  const dueAt = nextDueAt(task.due_at, task.repeat_rule as RepeatRule, new Date());
   const { data: next, error } = await supabase
     .from("tasks")
     .insert({
+      // Marks it as a continuation: the assignee isn't notified of a «new» task.
+      repeat_of: taskId,
       group_id: task.group_id,
       title: task.title,
       assignee_id: task.assignee_id,

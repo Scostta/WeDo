@@ -38,8 +38,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except Next internals, the manifest and static brand/icon files.
+  // Everything except Next internals, the manifest, the service worker, the cron
+  // endpoint (it has its own secret) and static brand/icon files.
   matcher: [
-    "/((?!_next/static|_next/image|manifest.webmanifest|favicon|icon-|apple-touch-icon|brand/).*)",
+    "/((?!_next/static|_next/image|manifest.webmanifest|sw.js|api/cron|favicon|icon-|apple-touch-icon|brand/).*)",
   ],
 };

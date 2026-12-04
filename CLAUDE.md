@@ -28,7 +28,8 @@ pnpm test:db        # pgTAP (RLS) contra Supabase local
 pnpm e2e            # Playwright (build de producción en :3100; necesita Supabase local). Usa su propia copia del seed (usuarios @e2e.test, código TEST-E2E2) y la recrea en cada ejecución: no toca la «Casa» de @wedo.test
 pnpm supabase start      # Supabase local (CLI como devDependency; API en :55321, Mailpit en :55324)
 pnpm supabase db reset   # aplica migraciones + seed
-pnpm env:local      # crea .env.local desde Supabase local sin mostrar valores
+pnpm env:local      # añade a .env.local lo que falte (Supabase local, CRON_SECRET, VAPID) sin mostrar valores
+pnpm cron:local     # activa el reloj de avisos en local (pg_cron → localhost:3000 cada minuto); --off lo para
 pnpm gen:types      # supabase gen types → src/lib/database.types.ts
 ```
 
@@ -60,6 +61,7 @@ public/
   icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png, favicon.svg, favicon-32.png
 docs/
   PROMPT-claude-code.md  # plan por fases
+  deploy.md            # pasos para Vercel + Supabase (reloj de avisos, SMTP, VAPID)
   design/              # capturas de cada pantalla + fuente del diseño
   brand/               # guía de identidad (PDF), originales PNG y notas de uso de los archivos
 ```

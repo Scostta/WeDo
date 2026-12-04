@@ -2,8 +2,8 @@ import { Suspense, type ReactNode } from "react";
 import { Bell } from "lucide-react";
 import { getActiveGroup } from "@/lib/groups";
 import { GroupSwitcher } from "./GroupSwitcher";
+import { NotificationsBell } from "./notifications/NotificationsBell";
 import { ProfileMenu } from "./ProfileMenu";
-import { focusRing } from "./ui";
 
 async function GroupMenu() {
   const { active, groups } = await getActiveGroup();
@@ -26,14 +26,15 @@ export function Header({ title, children }: { title: string; children?: ReactNod
           <h1 className="text-[30px] leading-[1.1] font-bold tracking-[-0.5px] text-title">{title}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {/* Opens the notices popover in phase 6. */}
-          <button
-            type="button"
-            aria-label="Avisos"
-            className={`grid size-11 place-items-center rounded-full border border-border bg-surface text-ink ${focusRing}`}
+          <Suspense
+            fallback={
+              <span aria-hidden className="grid size-11 place-items-center rounded-full border border-border bg-surface text-ink">
+                <Bell size={20} strokeWidth={2} />
+              </span>
+            }
           >
-            <Bell aria-hidden size={20} strokeWidth={2} />
-          </button>
+            <NotificationsBell />
+          </Suspense>
           <Suspense fallback={<span className="size-11 rounded-full bg-segment" />}>
             <ProfileMenu />
           </Suspense>

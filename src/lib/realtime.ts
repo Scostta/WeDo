@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-type Table = "tasks" | "categories" | "task_steps" | "task_comments";
+type Table = "tasks" | "categories" | "task_steps" | "task_comments" | "notifications";
 export type Watch = { table: Table; event?: "*" | "INSERT" | "UPDATE" | "DELETE"; filter?: string };
 
 /**

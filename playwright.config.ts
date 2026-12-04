@@ -1,5 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// The cron test calls /api/cron/tick with CRON_SECRET (values are never printed).
+try {
+  process.loadEnvFile(".env.local");
+} catch {
+  // No .env.local: `pnpm env:local` creates it.
+}
+
 // Production build on its own port: what ships, no dev overlay, no clash with `pnpm dev`.
 // Requires local Supabase running (`pnpm supabase start`) and .env.local (`pnpm env:local`).
 const PORT = 3100;
