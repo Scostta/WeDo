@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getUser } from "@/lib/auth";
-import { ACTIVE_GROUP_COOKIE, getMyGroups } from "@/lib/groups";
+import { ACTIVE_GROUP_COOKIE, activeGroupCookie, getMyGroups } from "@/lib/groups";
 import { newInviteCode, normalizeInviteCode } from "@/lib/invite";
 import { pbId } from "@/lib/pb/ids";
 import { createServiceClient, isNotFound } from "@/lib/pb/server";
@@ -22,13 +22,7 @@ const inviteCode = z
   .refine((s) => s.length === 9, "El código tiene 8 letras o números, como CASA-4KQ7.");
 
 async function setActiveGroup(groupId: string) {
-  (await cookies()).set(ACTIVE_GROUP_COOKIE, groupId, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 365,
-  });
+  (await cookies()).set(activeGroupCookie(groupId));
 }
 
 function firstError(error: z.ZodError) {

@@ -25,6 +25,12 @@ export type AppNotification = {
   createdAt: string;
 };
 
+/** Where tapping a notification goes: `/ir` switches to its group first (app/ir/route.ts). */
+export function notificationHref(n: Pick<AppNotification, "groupId" | "taskId">): string {
+  if (n.groupId) return `/ir?grupo=${n.groupId}${n.taskId ? `&tarea=${n.taskId}` : ""}`;
+  return n.taskId ? `/tareas?tarea=${n.taskId}` : "/tareas";
+}
+
 export type Segment = { text: string; strong?: boolean };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -104,6 +110,8 @@ export function describeNotification(n: AppNotification, now: Date): { segments:
   }
 }
 
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
 export type PushMessage = { title: string; body: string; url: string; tag: string };
 
 /** What the phone shows for a notification. Tapping it opens the task. */
@@ -111,7 +119,7 @@ export function pushMessage(n: AppNotification, now: Date): PushMessage {
   const p = n.payload;
   const actor = p.actor_name ?? "Alguien";
   const title = p.title ?? "Una tarea";
-  const url = n.taskId ? `/tareas?tarea=${n.taskId}` : "/tareas";
+  const url = notificationHref(n);
   const base = { url, tag: n.id };
   switch (n.type) {
     case "assigned":
@@ -121,7 +129,14 @@ export function pushMessage(n: AppNotification, now: Date): PushMessage {
         body: p.due_at ? `${title} · ${formatWhen(p.due_at, Boolean(p.all_day), now)}` : title,
       };
     case "reminder":
-      return { ...base, title: `Recordatorio: ${title}`, body: `Vence ${dueIn(p.remind_minutes ?? 0)}` };
+      // The real date, not «in 30 min»: quiet hours may have held the push back.
+      return {
+        ...base,
+        title: `Recordatorio: ${title}`,
+        body: p.due_at
+          ? `${p.all_day ? "Es para" : "Vence"} ${lowerFirst(formatWhen(p.due_at, Boolean(p.all_day), now))}`
+          : `Vence ${dueIn(p.remind_minutes ?? 0)}`,
+      };
     case "done":
       return { ...base, title: `${actor} ha completado una tarea`, body: title };
     case "comment":

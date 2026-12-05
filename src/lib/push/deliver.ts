@@ -13,7 +13,13 @@ export type Prefs = {
 
 export type Subscription = { endpoint: string; p256dh: string; auth: string };
 
-export type Pending = AppNotification & { userId: string; prefs: Prefs | null; subscriptions: Subscription[] };
+/** `taskDone`: the task of a reminder was completed in the meantime (no point reminding). */
+export type Pending = AppNotification & {
+  userId: string;
+  prefs: Prefs | null;
+  subscriptions: Subscription[];
+  taskDone?: boolean;
+};
 
 export type DeliverDeps = {
   /** Notifications whose push hasn't been handled yet, with their recipient's prefs and devices. */
@@ -51,7 +57,8 @@ export async function deliverPushes(deps: DeliverDeps) {
     const prefs = n.prefs;
     const tooOld = deps.now.getTime() - new Date(n.createdAt).getTime() > MAX_AGE_MS;
     const off = prefs ? prefs[PREF[n.type]] === false : false;
-    if (tooOld || off || n.subscriptions.length === 0) {
+    const stale = n.type === "reminder" && n.taskDone === true;
+    if (tooOld || off || stale || n.subscriptions.length === 0) {
       handled.push(n.id);
       result.skipped++;
       continue;

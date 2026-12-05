@@ -98,7 +98,11 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       for (const w of windows) {
         if (w.url.startsWith(self.location.origin) && "focus" in w) {
-          return w.navigate(url).then((page) => (page ?? w).focus());
+          // navigate() fails on a window this worker doesn't control (and on some iOS versions).
+          return w
+            .navigate(url)
+            .then((page) => (page ?? w).focus())
+            .catch(() => self.clients.openWindow(url));
         }
       }
       return self.clients.openWindow(url);

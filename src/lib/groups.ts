@@ -11,6 +11,19 @@ import type { GroupRecord, MemberRecord, TaskRecord } from "@/lib/pb/types";
 
 export const ACTIVE_GROUP_COOKIE = "wedo_group";
 
+/** The group the tabs show (one year; any member of several groups switches it). */
+export function activeGroupCookie(groupId: string) {
+  return {
+    name: ACTIVE_GROUP_COOKIE,
+    value: groupId,
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+  };
+}
+
 export type Role = "admin" | "member";
 
 export type MyGroup = {

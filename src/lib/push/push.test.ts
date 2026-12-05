@@ -61,9 +61,20 @@ describe("notification texts (as in the design)", () => {
     expect(pushMessage(base, now)).toEqual({
       title: "Patricia te ha asignado una tarea",
       body: "Llevar el coche al taller · Mañana 09:00",
-      url: "/tareas?tarea=t1",
+      url: "/ir?grupo=g&tarea=t1",
       tag: "n1",
     });
+  });
+
+  it("a reminder says the real date (quiet hours may have delayed it)", () => {
+    const reminder: AppNotification = {
+      ...base,
+      type: "reminder",
+      payload: { title: "Pagar el IBI", due_at: "2026-12-04T23:00:00Z", all_day: true, remind_minutes: 1440 },
+    };
+    expect(pushMessage(reminder, now).body).toBe("Es para mañana");
+    const timed = { ...reminder, payload: { ...reminder.payload, due_at: "2026-12-04T18:00:00Z", all_day: false } };
+    expect(pushMessage(timed, now).body).toBe("Vence hoy 19:00");
   });
 });
 

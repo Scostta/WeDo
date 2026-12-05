@@ -1,5 +1,5 @@
 import { formatInTimeZone } from "date-fns-tz";
-import { isOverdue, TIME_ZONE } from "@/lib/dates";
+import { fromLocalInputs, isOverdue, TIME_ZONE, toLocalInputs } from "@/lib/dates";
 import type { AppNotification, NotificationType } from "@/lib/notifications";
 
 /**
@@ -32,13 +32,23 @@ export type PlannedNotification = {
 const HOUR = 60 * 60 * 1000;
 const DIGEST_FROM = "09:00";
 const DIGEST_TO = "12:00";
+/** All-day tasks have no time: their reminder counts back from 9:00 of that day. */
+const ALL_DAY_AT = "09:00";
 
-/** Reminders: due within its `remind_minutes`, not yet past by more than an hour. For assignee and creator. */
+/** The moment a reminder counts back from. */
+export function reminderBase(dueAt: string, allDay: boolean): number {
+  return new Date(allDay ? fromLocalInputs(toLocalInputs(dueAt).date, ALL_DAY_AT) : dueAt).getTime();
+}
+
+/**
+ * Reminders: due within its `remind_minutes`, not yet past by more than an hour
+ * (all-day tasks: counted from 9:00 of their day). For assignee and creator.
+ */
 export function plannedReminders(now: Date, tasks: TickTask[], isMember: (group: string, user: string) => boolean) {
   const out: PlannedNotification[] = [];
   for (const t of tasks) {
-    if (t.doneAt || t.allDay || t.remindMinutes === null || !t.dueAt) continue;
-    const due = new Date(t.dueAt).getTime();
+    if (t.doneAt || t.remindMinutes === null || !t.dueAt) continue;
+    const due = reminderBase(t.dueAt, t.allDay);
     if (due - t.remindMinutes * 60_000 > now.getTime() || due <= now.getTime() - HOUR) continue;
     for (const user of new Set([t.assignee, t.createdBy])) {
       if (!user || !isMember(t.group, user)) continue;
@@ -47,7 +57,7 @@ export function plannedReminders(now: Date, tasks: TickTask[], isMember: (group:
         group: t.group,
         type: "reminder",
         task: t.id,
-        payload: { title: t.title, due_at: t.dueAt, remind_minutes: t.remindMinutes },
+        payload: { title: t.title, due_at: t.dueAt, all_day: t.allDay, remind_minutes: t.remindMinutes },
         dedupeKey: `reminder:${t.id}:${user}:${Math.floor(due / 1000)}`,
       });
     }
@@ -65,8 +75,9 @@ export function plannedDigests(now: Date, tasks: TickTask[], digestOff: Set<stri
   for (const t of tasks) {
     if (t.doneAt || !t.dueAt) continue;
     const c = counts.get(t.assignee) ?? { today: 0, overdue: 0 };
-    if (formatInTimeZone(new Date(t.dueAt), TIME_ZONE, "yyyy-MM-dd") === today) c.today++;
+    // Each task counts once: one due earlier today is already overdue.
     if (isOverdue(t, now)) c.overdue++;
+    else if (formatInTimeZone(new Date(t.dueAt), TIME_ZONE, "yyyy-MM-dd") === today) c.today++;
     counts.set(t.assignee, c);
   }
 

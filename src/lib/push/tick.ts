@@ -104,16 +104,24 @@ export async function runTick(now = new Date()) {
       const users = [...new Set(items.map((n) => n.user))];
       if (users.length === 0) return [];
       const ofUsers = anyOf(db, users, "user");
-      const [prefs, subs] = await Promise.all([
+      const reminded = [...new Set(items.filter((n) => n.type === "reminder" && n.task).map((n) => n.task))];
+      const [prefs, subs, doneTasks] = await Promise.all([
         db.collection("notification_prefs").getFullList<PrefsRecord>({ filter: ofUsers }),
         db.collection("push_subscriptions").getFullList<PushSubscriptionRecord>({ filter: ofUsers }),
+        reminded.length
+          ? db
+              .collection("tasks")
+              .getFullList<Pick<TaskRecord, "id">>({ filter: `(${anyOf(db, reminded, "id")}) && done_at != ""`, fields: "id" })
+          : Promise.resolve([]),
       ]);
+      const done = new Set(doneTasks.map((t) => t.id));
 
       return items.map((n): Pending => {
         const p = prefs.find((x) => x.user === n.user);
         return {
           ...toAppNotification(n),
           userId: n.user,
+          taskDone: done.has(n.task),
           prefs: p
             ? ({
                 on_assign: p.on_assign,
@@ -149,6 +157,8 @@ export async function runTick(now = new Date()) {
     send: async (sub, payload) => {
       await sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, {
         TTL: 60 * 60,
+        // A push service that hangs must not hold up the whole run.
+        timeout: 10_000,
       });
     },
   });
