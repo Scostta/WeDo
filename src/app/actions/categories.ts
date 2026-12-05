@@ -38,6 +38,13 @@ export async function saveCategories(list: CategoryInput[]): Promise<ActionResul
       fields: "id",
     });
     const keep = new Set(input.data.map((c) => c.id).filter(Boolean));
+    // Ids from another group: the editor was opened in a group that isn't the
+    // active one any more (switched in another tab). Saving would delete this
+    // group's categories, so nothing is touched.
+    const mine = new Set(existing.map((c) => c.id));
+    if ([...keep].some((id) => !mine.has(id!))) {
+      return { error: "Has cambiado de grupo en otra pantalla. Recarga y vuelve a probar." };
+    }
     const batch = pb.createBatch();
     for (const c of existing) if (!keep.has(c.id)) batch.collection("categories").delete(c.id);
     input.data.forEach((c, position) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextDueAt } from "@/lib/recurrence";
+import { monthlyDay, nextDueAt } from "@/lib/recurrence";
 
 // Thursday 3 December 2026, 12:00 in Madrid.
 const now = new Date("2026-12-03T11:00:00Z");
@@ -23,6 +23,28 @@ describe("nextDueAt", () => {
     expect(feb).toBe("2027-02-28T09:00:00.000Z");
     // Completed in March after the February one was skipped: back to the 31st.
     expect(nextDueAt(jan31, "monthly", new Date("2027-03-01T00:00:00Z"))).toBe("2027-03-31T08:00:00.000Z");
+  });
+
+  it("monthly on the 31st keeps going back to the 31st (31 Jan → 28 Feb → 31 Mar → 30 Apr → 31 May)", () => {
+    const jan31 = "2027-01-31T09:00:00Z";
+    const feb = nextDueAt(jan31, "monthly", new Date("2027-01-31T12:00:00Z"))!;
+    expect(feb).toBe("2027-02-28T09:00:00.000Z");
+    const day = monthlyDay(feb, jan31);
+    expect(day).toBe(31);
+    const mar = nextDueAt(feb, "monthly", new Date("2027-02-28T12:00:00Z"), { dayOfMonth: day })!;
+    expect(mar).toBe("2027-03-31T08:00:00.000Z");
+    const apr = nextDueAt(mar, "monthly", new Date("2027-03-31T12:00:00Z"), { dayOfMonth: monthlyDay(mar, feb) })!;
+    expect(apr).toBe("2027-04-30T08:00:00.000Z");
+    expect(nextDueAt(apr, "monthly", new Date("2027-04-30T12:00:00Z"), { dayOfMonth: monthlyDay(apr, mar) })).toBe(
+      "2027-05-31T08:00:00.000Z",
+    );
+  });
+
+  it("monthlyDay leaves alone a day that wasn't clamped", () => {
+    expect(monthlyDay("2027-02-15T09:00:00Z", "2027-01-15T09:00:00Z")).toBeUndefined();
+    expect(monthlyDay("2027-02-28T09:00:00Z", null)).toBeUndefined();
+    // A real «every 28th»: Mar 28 after Feb 28 is not clamped.
+    expect(monthlyDay("2027-03-28T08:00:00Z", "2027-02-28T09:00:00Z")).toBeUndefined();
   });
 
   it("keeps the wall-clock time across the change to summer time (March)", () => {

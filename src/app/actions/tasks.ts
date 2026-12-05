@@ -10,7 +10,7 @@ import { fromPbDate, toPbDate, toPbMinutes } from "@/lib/pb/convert";
 import { pbId } from "@/lib/pb/ids";
 import { createClient } from "@/lib/pb/server";
 import type { StepRecord, TaskRecord } from "@/lib/pb/types";
-import { nextDueAt, REPEAT_RULES } from "@/lib/recurrence";
+import { monthlyDay, nextDueAt, REPEAT_RULES } from "@/lib/recurrence";
 import { refreshAllScreens } from "@/lib/revalidate";
 import { isDay } from "@/lib/timeline";
 
@@ -22,7 +22,8 @@ const id = pbId;
 /**
  * Creates the next occurrence of a repeating task that was just completed,
  * unless it already exists (completing, undoing and completing again must not
- * duplicate it). Steps are copied unchecked.
+ * duplicate it, and the unique index on repeat_of covers two people at once).
+ * Steps are copied unchecked.
  */
 async function createNextOccurrence(pb: PocketBase, task: TaskRecord, userId: string) {
   if (!task.repeat_rule) return;
@@ -33,19 +34,37 @@ async function createNextOccurrence(pb: PocketBase, task: TaskRecord, userId: st
     .getList(1, 1, { filter: pb.filter("repeat_of = {:id}", { id: task.id }), fields: "id" });
   if (existing.totalItems > 0) return;
 
-  const next = await pb.collection("tasks").create<TaskRecord>({
+  // Monthly on the 31st: 28 Feb goes back to the 31st (the one before says so).
+  const dueAt = fromPbDate(task.due_at);
+  let dayOfMonth: number | undefined;
+  if (dueAt && task.repeat_rule === "monthly" && task.repeat_of) {
+    const previous = await pb
+      .collection("tasks")
+      .getOne<TaskRecord>(task.repeat_of, { fields: "due_at" })
+      .catch(() => null);
+    dayOfMonth = monthlyDay(dueAt, fromPbDate(previous?.due_at));
+  }
+
+  let next: TaskRecord;
+  try {
+    next = await pb.collection("tasks").create<TaskRecord>({
     // Marks it as a continuation: the assignee isn't notified of a «new» task.
     repeat_of: task.id,
     group: task.group,
     title: task.title,
     assignee: task.assignee,
     category: task.category,
-    due_at: toPbDate(nextDueAt(fromPbDate(task.due_at), task.repeat_rule, new Date())),
+    due_at: toPbDate(nextDueAt(dueAt, task.repeat_rule, new Date(), { dayOfMonth })),
     all_day: task.all_day,
     repeat_rule: task.repeat_rule,
     remind_minutes: task.remind_minutes,
     created_by: userId,
-  });
+    });
+  } catch (error) {
+    // Someone else created it a moment ago (unique repeat_of).
+    if ((error as { status?: number }).status === 400) return;
+    throw error;
+  }
 
   const steps = await pb.collection("task_steps").getFullList<StepRecord>({
     filter: pb.filter("task = {:id}", { id: task.id }),
@@ -63,13 +82,23 @@ export async function setTaskDone(taskId: string, done: boolean): Promise<Action
   if (!input.success) return { error: SAVE_ERROR };
 
   const [user, pb] = await Promise.all([getUser(), createClient()]);
+  let before: TaskRecord;
+  let after: TaskRecord;
   try {
-    const before = await pb.collection("tasks").getOne<TaskRecord>(input.data.taskId);
-    const after = await pb
+    before = await pb.collection("tasks").getOne<TaskRecord>(input.data.taskId);
+    after = await pb
       .collection("tasks")
       .update<TaskRecord>(before.id, { done_at: input.data.done ? new Date().toISOString() : "" });
-    if (input.data.done && !before.done_at) {
-      await createNextOccurrence(pb, after, user.id);
+    // Always (it does nothing if it's there): a retry after a failure half-way
+    // must still create the next one.
+    if (input.data.done) await createNextOccurrence(pb, after, user.id);
+  } catch {
+    return { error: SAVE_ERROR };
+  }
+
+  if (input.data.done && !before.done_at) {
+    // The task is saved: a failed notice must not undo the tick on screen.
+    try {
       const [{ members, actorName }, people] = await Promise.all([
         groupContext(pb, after.group, user.id),
         commenters(pb, after.id),
@@ -83,9 +112,9 @@ export async function setTaskDone(taskId: string, done: boolean): Promise<Action
           commenters: people,
         }),
       );
+    } catch (error) {
+      console.error("done notification failed", error);
     }
-  } catch {
-    return { error: SAVE_ERROR };
   }
 
   refreshAllScreens();
@@ -126,13 +155,13 @@ export async function updateTask(taskId: string, patch: TaskPatch): Promise<Acti
   if (p.repeatRule !== undefined) body.repeat_rule = p.repeatRule ?? "";
   if (p.remindMinutes !== undefined) body.remind_minutes = toPbMinutes(p.remindMinutes);
 
-  const pb = await createClient();
+  // Outside the try: its redirect to /login must not become «no se ha podido guardar».
+  const [pb, user] = await Promise.all([createClient(), p.assigneeId !== undefined ? getUser() : null]);
   try {
     // Only a new assignee is notified, so the old state matters only then.
-    const before = p.assigneeId !== undefined ? await pb.collection("tasks").getOne<TaskRecord>(input.data.taskId) : null;
+    const before = user ? await pb.collection("tasks").getOne<TaskRecord>(input.data.taskId) : null;
     const after = await pb.collection("tasks").update<TaskRecord>(input.data.taskId, body);
-    if (before && before.assignee !== after.assignee) {
-      const user = await getUser();
+    if (user && before && before.assignee !== after.assignee) {
       const { members, actorName } = await groupContext(pb, after.group, user.id);
       await saveDrafts(
         taskChangeDrafts({
