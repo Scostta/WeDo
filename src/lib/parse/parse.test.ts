@@ -339,3 +339,19 @@ describe("parseQuickAdd — time zone edges", () => {
     expect(parse("")).toMatchObject({ title: "", assigneeId: P, dueAt: null, categoryId: null });
   });
 });
+
+describe("parseQuickAdd — fixes from the review", () => {
+  it("«el lunes 14»: the number is the day, not part of the title", () => {
+    expect(parse("Dentista el lunes 14")).toMatchObject({ title: "Dentista", dueAt: "2026-12-13T23:00:00.000Z", allDay: true });
+  });
+
+  it("«el lunes 14h» is still a time", () => {
+    expect(parse("Dentista el lunes 14h")).toMatchObject({ title: "Dentista", dueAt: "2026-12-07T13:00:00.000Z" });
+  });
+
+  it("a member name with regex characters doesn't break it", () => {
+    const members = [...ctx.members, { id: "pepe", name: "Pepe :)" }];
+    expect(() => parse("Bajar la basura mañana", { members })).not.toThrow();
+    expect(parse("Pepe :) bajar la basura", { members })).toMatchObject({ assigneeId: "pepe" });
+  });
+});

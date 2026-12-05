@@ -209,7 +209,27 @@ function parseDate(c: Cursor, today: string, todayIso: number): string | null {
   if (c.take(words(`${prefix}manana`), "when")) return plusDays(today, 1);
   if (c.take(words(`${prefix}hoy`), "when")) return today;
 
-  const weekday = c.take(words(`${datePrefix}(?:proximo\\s+)?(${WEEKDAY})(?:\\s+que\\s+viene)?`), "when");
+  const [year, month, day] = today.split("-").map(Number) as [number, number, number];
+  const build = (y: number, m: number, d: number) => {
+    const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const parsed = parseISO(iso);
+    return isValid(parsed) && format(parsed, "yyyy-MM-dd") === iso ? iso : null;
+  };
+  // «el 14»: this month if it hasn't passed yet, otherwise next month.
+  const upcomingDay = (d: number) => {
+    if (d >= day) return build(year, month, d);
+    const next = addMonths(parseISO(`${year}-${String(month).padStart(2, "0")}-01`), 1);
+    return build(next.getFullYear(), next.getMonth() + 1, d);
+  };
+
+  // «el lunes 14»: the number is the day of the month (not «lunes 14h», «lunes 14:30» or «lunes 14 de…»).
+  const weekday = c.take(
+    words(
+      `${datePrefix}(?:proximo\\s+)?(${WEEKDAY})(?:\\s+(?:dia\\s+)?(\\d{1,2})(?![0-9]|\\s*(?:h|:|de(?![a-z]))))?(?:\\s+que\\s+viene)?`,
+    ),
+    "when",
+  );
+  if (weekday?.[2]) return upcomingDay(Number(weekday[2]));
   if (weekday) return nextWeekday(today, todayIso, weekdayIndex(weekday[1]!), false);
   if (c.take(words(`${datePrefix}(?:finde|fin\\s+de\\s+semana)`), "when")) {
     return todayIso >= 6 ? today : nextWeekday(today, todayIso, 6, false);
@@ -219,13 +239,6 @@ function parseDate(c: Cursor, today: string, todayIso: number): string | null {
   if (c.take(words(`(?:dentro\\s+de|en)\\s+una\\s+semana|${datePrefix}semana\\s+que\\s+viene|${datePrefix}proxima\\s+semana`), "when")) {
     return plusDays(today, 7);
   }
-
-  const [year, month, day] = today.split("-").map(Number) as [number, number, number];
-  const build = (y: number, m: number, d: number) => {
-    const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-    const parsed = parseISO(iso);
-    return isValid(parsed) && format(parsed, "yyyy-MM-dd") === iso ? iso : null;
-  };
 
   const dayMonth = c.take(words(`${datePrefix}(?:dia\\s+)?(\\d{1,2})\\s+de\\s+(${MONTH})`), "when");
   if (dayMonth) {
@@ -240,20 +253,18 @@ function parseDate(c: Cursor, today: string, todayIso: number): string | null {
     return thisYear && thisYear >= today ? thisYear : build(year + 1, Number(slash[2]), Number(slash[1]));
   }
   const dayOnly = c.take(words(`(?:para\\s+el|antes\\s+del?|hasta\\s+el|el)\\s+(?:dia\\s+)?(\\d{1,2})`), "when");
-  if (dayOnly) {
-    const d = Number(dayOnly[1]);
-    if (d >= day) return build(year, month, d);
-    const next = addMonths(parseISO(`${year}-${String(month).padStart(2, "0")}-01`), 1);
-    return build(next.getFullYear(), next.getMonth() + 1, d);
-  }
+  if (dayOnly) return upcomingDay(Number(dayOnly[1]));
   return null;
 }
+
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function parsePerson(c: Cursor, members: ParseMember[], me: string): string | null {
   const candidates = members
     .flatMap((m) => {
-      const full = fold(m.name).trim().replace(/\s+/g, "\\s+");
-      const first = fold(m.name).trim().split(/\s+/)[0]!;
+      // Names go into a regex: «Pepe :)» must not break quick add for the whole group.
+      const full = escapeRegex(fold(m.name).trim()).replace(/\s+/g, "\\s+");
+      const first = escapeRegex(fold(m.name).trim().split(/\s+/)[0]!);
       return full === first ? [{ id: m.id, name: full }] : [{ id: m.id, name: full }, { id: m.id, name: first }];
     })
     .filter((x) => x.name.length > 0)
