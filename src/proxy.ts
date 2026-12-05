@@ -23,9 +23,10 @@ export async function proxy(request: NextRequest) {
       payload = tokenPayload(renewed);
       request.cookies.set(SESSION_COOKIE, renewed);
     } catch (error) {
-      // Rejected (account gone, token revoked): signed out. Network trouble: keep going.
+      // Rejected (account gone, token revoked): signed out. Network trouble or
+      // rate limiting (429): keep going with the current token.
       const status = (error as { status?: number }).status ?? 0;
-      if (status >= 400 && status < 500) payload = null;
+      if (status === 401 || status === 403 || status === 404) payload = null;
     }
   }
 

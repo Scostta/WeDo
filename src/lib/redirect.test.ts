@@ -10,6 +10,8 @@ describe("safeNextPath", () => {
     ["absolute URL", "https://evil.test"],
     ["protocol-relative URL", "//evil.test"],
     ["backslash trick", "/\\evil.test"],
+    ["tab trick", "/\t/evil.test"],
+    ["newline trick", "/\n/evil.test"],
     ["empty", ""],
     ["not a string", null],
   ])("falls back on %s", (_, value) => {

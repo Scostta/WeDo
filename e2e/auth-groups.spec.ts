@@ -15,7 +15,10 @@ test.describe("signed out", () => {
 
   test("the link in the email signs you in", async ({ page }) => {
     const { link } = await requestLogin(page, "andres@e2e.test");
+    // Opening the link alone doesn't use the code (mail scanners open links too).
     await page.goto(link);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Entra en WeDo");
+    await page.getByRole("button", { name: "Entrar" }).click();
     await expect(page).toHaveURL(/\/tareas$/);
     await expect(groupButton(page)).toHaveAccessibleName(/Casa$/);
   });
