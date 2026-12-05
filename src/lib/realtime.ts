@@ -9,10 +9,15 @@ type Collection = "tasks" | "categories" | "task_steps" | "task_comments" | "not
 /** A PocketBase collection and, optionally, a filter such as `group = "…"` (creates, updates and deletes). */
 export type Watch = { collection: Collection; filter?: string };
 
+// Several screens listen at once (board, bell): coming back refreshes only once.
+let lastResume = 0;
+
 /**
  * Refetches the server data (router.refresh) when watched records change.
  * Connects with the person's own token, so PocketBase's API rules decide what
- * we're told about. When the screen comes back (tabs are kept alive), refetches once as well.
+ * we're told about. When the screen comes back (tabs are kept alive), refetches once as well,
+ * and also when the app returns from the background: phones drop the realtime connection
+ * there, and what changed meanwhile is never replayed.
  */
 export function useRealtimeRefresh(channelName: string, watches: Watch[]) {
   const router = useRouter();
@@ -48,11 +53,19 @@ export function useRealtimeRefresh(channelName: string, watches: Watch[]) {
       }
     })();
 
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || Date.now() - lastResume < 2000) return;
+      lastResume = Date.now();
+      refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
     if (subscribedBefore.current) refresh();
     subscribedBefore.current = true;
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
       for (const off of unsubscribe) void off().catch(() => {});
     };
   }, [channelName, key, router]);

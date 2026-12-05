@@ -54,11 +54,14 @@ export function CategorySheet({
   function save() {
     setError(null);
     startSaving(async () => {
-      const result = await saveCategories(
-        draft
-          .filter((d) => d.name.trim())
-          .map((d) => ({ id: d.id, name: d.name, color: d.color })),
-      );
+      // A name typed in «Nueva categoría» counts even without «Añadir». An existing
+      // category left without a name is sent as is: the server asks for one
+      // instead of deleting it (only the trash button deletes).
+      const pending = newName.trim() ? [{ name: newName.trim(), color: newColor }] : [];
+      const result = await saveCategories([
+        ...draft.filter((d) => d.id || d.name.trim()).map((d) => ({ id: d.id, name: d.name, color: d.color })),
+        ...pending,
+      ]);
       if (result.error) setError(result.error);
       else onClose();
     });

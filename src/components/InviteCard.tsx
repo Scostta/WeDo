@@ -5,21 +5,30 @@ import { primaryButtonBase } from "./ui";
 
 /**
  * Shares the group's invite link (opens /empezar with the code filled in).
- * Returns "copied" when the share sheet isn't available and it was copied instead.
+ * Returns "copied" when the share sheet isn't available and it was copied instead;
+ * "cancelled" when the person closed the share sheet; "failed" when nothing worked.
  */
-export async function shareInvite(groupName: string, code: string): Promise<"shared" | "copied"> {
+export async function shareInvite(
+  groupName: string,
+  code: string,
+): Promise<"shared" | "copied" | "cancelled" | "failed"> {
   const url = `${window.location.origin}/empezar?modo=unirme&codigo=${encodeURIComponent(code)}`;
   const text = `Únete a «${groupName}» en WeDo con el código ${code}`;
   if (navigator.share) {
     try {
       await navigator.share({ title: `Únete a ${groupName}`, text, url });
       return "shared";
-    } catch {
-      // Cancelled or not allowed: fall back to copying.
+    } catch (error) {
+      // Closing the share sheet is not an error. Not allowed: fall back to copying.
+      if (error instanceof DOMException && error.name === "AbortError") return "cancelled";
     }
   }
-  await navigator.clipboard.writeText(`${text}: ${url}`);
-  return "copied";
+  try {
+    await navigator.clipboard.writeText(`${text}: ${url}`);
+    return "copied";
+  } catch {
+    return "failed";
+  }
 }
 
 /** Grupo › Miembros: the code and «Compartir». */

@@ -68,6 +68,7 @@ export function TaskDetailSheet({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
+  const [deleting, startDeleting] = useTransition();
   const [picker, setPicker] = useState<Picker>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useFlash();
@@ -87,13 +88,24 @@ export function TaskDetailSheet({
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }
 
-  function run(patch: Partial<TaskDetail>, action: () => Promise<ActionResult>) {
+  function run(patch: Partial<TaskDetail>, action: () => Promise<ActionResult>, onError?: () => void) {
     startTransition(async () => {
       apply(patch);
       const result = await action().catch(() => ({ error: "No se ha podido guardar. Vuelve a probar." }));
-      if (result.error) setError(result.error);
+      if (result.error) {
+        setError(result.error);
+        onError?.();
+      }
     });
   }
+
+  /** A step or comment that couldn't be saved goes back into its field, so it isn't lost. */
+  const restore = (form: HTMLFormElement, field: string, text: string) => () => {
+    const input = form.elements.namedItem(field);
+    if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
+      if (!input.value) input.value = text;
+    }
+  };
 
   const save = (patch: Partial<TaskDetail>, server: TaskPatch) => run(patch, () => updateTask(task.id, server));
 
@@ -110,7 +122,11 @@ export function TaskDetailSheet({
     const text = String(new FormData(form).get("step") ?? "").trim();
     if (!text) return;
     form.reset();
-    run({ steps: [...task.steps, { id: `new-${Date.now()}`, text, done: false }] }, () => addStep(task.id, text));
+    run(
+      { steps: [...task.steps, { id: `new-${Date.now()}`, text, done: false }] },
+      () => addStep(task.id, text),
+      restore(form, "step", text),
+    );
   }
 
   function submitComment(e: FormEvent<HTMLFormElement>) {
@@ -122,6 +138,7 @@ export function TaskDetailSheet({
     run(
       { comments: [...task.comments, { id: `new-${Date.now()}`, userId: me, body, createdAt: new Date().toISOString() }] },
       () => addComment(task.id, body),
+      restore(form, "comment", body),
     );
   }
 
@@ -324,16 +341,17 @@ export function TaskDetailSheet({
               </button>
               <button
                 type="button"
+                disabled={deleting}
                 onClick={() =>
-                  startTransition(async () => {
+                  startDeleting(async () => {
                     const result = await deleteTask(task.id);
                     if (result.error) setError(result.error);
                     else close();
                   })
                 }
-                className={`flex h-11 flex-1 items-center justify-center rounded-xl bg-danger text-sm font-semibold text-white ${focusRing}`}
+                className={`flex h-11 flex-1 items-center justify-center rounded-xl bg-danger text-sm font-semibold text-white disabled:opacity-60 ${focusRing}`}
               >
-                Sí, borrar
+                {deleting ? "Borrando…" : "Sí, borrar"}
               </button>
             </div>
           </div>

@@ -45,7 +45,10 @@ export function Sheet({
       tabIndex={-1}
       aria-labelledby={header ? undefined : titleId}
       aria-label={header ? title : undefined}
-      onClose={onClose}
+      onClose={(e) => {
+        // `close` bubbles in React: a picker closing over this sheet must not close it too.
+        if (e.target === e.currentTarget) onClose();
+      }}
       onClick={(e) => {
         // A click on the dialog box itself is a click on the backdrop.
         if (e.target === e.currentTarget) onClose();
@@ -64,7 +67,7 @@ export function Sheet({
             {action}
           </div>
         )}
-        <div className="flex-1 overflow-y-auto px-5 pb-4">{children}</div>
+        <div className="flex-1 overscroll-contain overflow-y-auto px-5 pb-4">{children}</div>
         {footer ? (
           <div className="flex gap-3 px-5 pt-2 pb-[max(env(safe-area-inset-bottom),20px)]">{footer}</div>
         ) : null}

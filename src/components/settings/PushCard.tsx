@@ -34,6 +34,27 @@ async function currentSubscription() {
   return (await registration?.pushManager.getSubscription()) ?? null;
 }
 
+/** The subscription as the server stores it. */
+function subscriptionInput(sub: PushSubscription) {
+  const json = sub.toJSON();
+  return { endpoint: sub.endpoint, p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "" };
+}
+
+/**
+ * Signing out: this device stops getting this person's pushes (the next person
+ * to sign in here must not see them). Best effort, never blocks for long.
+ */
+export async function forgetPushOnThisDevice() {
+  if (!("serviceWorker" in navigator)) return;
+  const forget = async () => {
+    const sub = await currentSubscription();
+    if (!sub) return;
+    await deletePushSubscription(sub.endpoint).catch(() => {});
+    await sub.unsubscribe().catch(() => {});
+  };
+  await Promise.race([forget().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 3000))]);
+}
+
 const card = "flex flex-col gap-3 rounded-card border border-border bg-surface p-4";
 
 /**
@@ -55,6 +76,9 @@ export function PushCard() {
       if (!alive) return;
       setPermission(Notification.permission);
       setSubscribed(Boolean(sub));
+      // Save it again: the server may have dropped it (expired endpoint) or it may
+      // belong to whoever was signed in here before. Saving is an upsert.
+      if (sub && Notification.permission === "granted") void savePushSubscription(subscriptionInput(sub)).catch(() => {});
     });
     return () => {
       alive = false;
@@ -77,12 +101,7 @@ export function PushCard() {
           userVisibleOnly: true,
           applicationServerKey: keyBytes(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""),
         }));
-      const json = sub.toJSON();
-      const saved = await savePushSubscription({
-        endpoint: sub.endpoint,
-        p256dh: json.keys?.p256dh ?? "",
-        auth: json.keys?.auth ?? "",
-      });
+      const saved = await savePushSubscription(subscriptionInput(sub));
       if (saved.error) throw new Error(saved.error);
       setSubscribed(true);
     } catch {

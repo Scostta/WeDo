@@ -55,6 +55,12 @@ export function TimelineProvider({
   children: ReactNode;
 }) {
   const [view, setViewState] = useState<View>(initialView);
+  // The tab stays mounted: a link to `?vista=semana` (an insight) must switch the view.
+  const [seenInitialView, setSeenInitialView] = useState(initialView);
+  if (initialView !== seenInitialView) {
+    setSeenInitialView(initialView);
+    setViewState(initialView);
+  }
   // Instant switch, but remembered in the URL (history API: no navigation, no server trip).
   const setView = useCallback((next: View) => {
     setViewState(next);

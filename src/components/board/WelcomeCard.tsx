@@ -51,6 +51,7 @@ export function WelcomeCard({
 }) {
   const [copied, setCopied] = useState(false);
   const [saving, startSaving] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   return (
     <section aria-labelledby="welcome-title" className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4">
@@ -77,7 +78,13 @@ export function WelcomeCard({
             <button
               type="button"
               disabled={saving}
-              onClick={() => startSaving(async () => void (await saveCategories(SUGGESTED)))}
+              onClick={() =>
+                startSaving(async () => {
+                  setError(null);
+                  const result = await saveCategories(SUGGESTED).catch(() => ({ error: "No se han podido crear. Vuelve a probar." }));
+                  if (result.error) setError(result.error);
+                })
+              }
               className={`inline-flex h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-ink disabled:opacity-60 ${focusRing}`}
             >
               {saving ? "Creando…" : "Usar las sugeridas"}
@@ -87,6 +94,11 @@ export function WelcomeCard({
             </Link>
           </div>
           <p className="text-xs text-ink-2">Sugeridas: {SUGGESTED.map((c) => c.name).join(", ")}.</p>
+          {error ? (
+            <p role="alert" className="text-sm font-medium text-danger">
+              {error}
+            </p>
+          ) : null}
         </Step>
         <Step n={3} done={false} title="Añade la primera tarea">
           <p className="text-sm leading-relaxed text-ink-2">

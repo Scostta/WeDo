@@ -63,6 +63,13 @@ export function BoardProvider({
   children: ReactNode;
 }) {
   const [filters, setFilters] = useState<Filters>(initialFilters);
+  // The tab stays mounted: a link with other `?persona=`/`?categoria=` (an insight) must apply them.
+  const urlFilters = `${initialFilters.person}|${initialFilters.category}`;
+  const [seenUrlFilters, setSeenUrlFilters] = useState(urlFilters);
+  if (urlFilters !== seenUrlFilters) {
+    setSeenUrlFilters(urlFilters);
+    setFilters(initialFilters);
+  }
   const [now, setNow] = useState(() => new Date(nowIso));
   const [error, setError] = useFlash();
   const [, startTransition] = useTransition();

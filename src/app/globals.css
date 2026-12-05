@@ -75,6 +75,11 @@ body {
   @apply bg-bg font-sans text-ink antialiased;
 }
 
+/* The page doesn't scroll behind an open sheet (iOS would otherwise move it). */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 /* Voice waveform (quick add). */
 @keyframes wave {
   0%,

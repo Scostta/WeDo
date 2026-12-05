@@ -10,7 +10,7 @@ import { Popover } from "@/components/Popover";
 import { Toast, useFlash } from "@/components/Toast";
 import { focusRing, primaryButtonBase, textButtonBase } from "@/components/ui";
 import type { Inbox } from "@/lib/inbox";
-import { dayHeading, describeNotification, type AppNotification } from "@/lib/notifications";
+import { dayHeading, describeNotification, notificationHref, type AppNotification } from "@/lib/notifications";
 import { useRealtimeRefresh } from "@/lib/realtime";
 
 function Leading({ n }: { n: AppNotification }) {
@@ -32,11 +32,12 @@ function Leading({ n }: { n: AppNotification }) {
 }
 
 /** The bell in the header and the «Avisos» panel it opens. */
-export function NotificationsPopover({ inbox, me }: { inbox: Inbox; me: string }) {
+export function NotificationsPopover({ inbox, me, nowIso }: { inbox: Inbox; me: string; nowIso: string }) {
   const [, startTransition] = useTransition();
   const [error, setError] = useFlash();
   const [reassigning, setReassigning] = useState<AppNotification | null>(null);
-  const now = new Date();
+  // Server time of the render: «hace 5 min» must be the same on server and client.
+  const now = new Date(nowIso);
 
   useRealtimeRefresh(`inbox:${me}`, [{ collection: "notifications", filter: `user = "${me}"` }]);
 
@@ -123,7 +124,9 @@ export function NotificationsPopover({ inbox, me }: { inbox: Inbox; me: string }
                   return (
                     <li key={n.id} className="flex flex-col gap-3 rounded-card border border-border bg-surface p-3.5">
                       <Link
-                        href={n.taskId ? `/tareas?tarea=${n.taskId}` : "/tareas"}
+                        // /ir switches to the notification's group first (a route handler: never prefetch it).
+                        href={notificationHref(n)}
+                        prefetch={false}
                         onClick={() => {
                           if (!n.readAt) run(() => markRead(n.id));
                         }}
