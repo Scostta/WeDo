@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { signInWithCode } from "./helpers";
 
 test("manifest and icons for installing the app", async ({ request }) => {

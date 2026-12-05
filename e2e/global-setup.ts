@@ -1,5 +1,6 @@
 import PocketBase from "pocketbase";
 import { E2E, seedContent, seedGroup } from "../pb/seed.mjs";
+import { e2eNow } from "./test";
 
 /**
  * The e2e tests have their own copy of the seed: same group, people and
@@ -21,5 +22,6 @@ export default async function globalSetup() {
   for (const u of users) await pb.collection("users").delete(u.id);
 
   await seedGroup(pb, E2E);
-  await seedContent(pb, E2E);
+  // Dated around the e2e clock's «now» (12:00 in Madrid today), like the app sees it.
+  await seedContent(pb, E2E, e2eNow());
 }

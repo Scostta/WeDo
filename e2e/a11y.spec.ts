@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 
 /** WCAG 2.1 A/AA with axe; fails listing each rule and where. */
 async function expectNoAxeViolations(page: Page, where: string) {

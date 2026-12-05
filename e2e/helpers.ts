@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "./test";
 
 // Local Mailpit (see docker-compose.yml).
 const MAILPIT = "http://127.0.0.1:8026";

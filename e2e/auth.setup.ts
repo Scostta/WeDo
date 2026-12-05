@@ -1,4 +1,4 @@
-import { test as setup, expect } from "@playwright/test";
+import { test as setup, expect } from "./test";
 import { groupButton, signInWithCode } from "./helpers";
 
 export const PATRICIA = "playwright/.auth/patricia.json";

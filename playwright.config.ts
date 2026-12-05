@@ -1,4 +1,6 @@
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 
 // The cron test calls /api/cron/tick with CRON_SECRET (values are never printed).
 try {
@@ -6,6 +8,15 @@ try {
 } catch {
   // No .env.local: `pnpm pb:setup` creates it.
 }
+
+// The e2e clock (e2e/clock.cjs): the run starts at 12:00 in Madrid today, whatever the real
+// time, so «today 18:30» in the seed is never overdue. Set once here; workers inherit it.
+if (!process.env.E2E_CLOCK_OFFSET_MS) {
+  const now = new Date();
+  const noon = fromZonedTime(`${formatInTimeZone(now, "Europe/Madrid", "yyyy-MM-dd")}T12:00:00`, "Europe/Madrid");
+  process.env.E2E_CLOCK_OFFSET_MS = String(noon.getTime() - now.getTime());
+}
+const CLOCK = path.resolve("e2e/clock.cjs").replaceAll("\\", "/");
 
 // Production build on its own port: what ships, no dev overlay, no clash with `pnpm dev`.
 // Requires the local PocketBase running (`pnpm pb:start`) and .env.local (`pnpm pb:setup`).
@@ -43,7 +54,9 @@ export default defineConfig({
   webServer: {
     command: `pnpm build && pnpm start --port ${PORT}`,
     url: `http://localhost:${PORT}/login`,
-    reuseExistingServer: !process.env.CI,
+    // Never reuse a server started by hand: it wouldn't have the e2e clock.
+    reuseExistingServer: false,
+    env: { E2E_CLOCK_PRELOAD: "1", NODE_OPTIONS: `--require ${CLOCK}` },
     timeout: 300_000,
   },
 });

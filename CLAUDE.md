@@ -26,7 +26,7 @@ pnpm lint           # ESLint
 pnpm typecheck      # tsc --noEmit
 pnpm test           # Vitest
 pnpm test:db        # reglas de API y hooks contra el PocketBase local (crea y borra sus propios datos)
-pnpm e2e            # Playwright (build de producción en :3100; necesita el PocketBase local). Usa su propia copia del seed (usuarios @e2e.test, código TEST-E2E2) y la recrea en cada ejecución: no toca la «Casa» de @wedo.test
+pnpm e2e            # Playwright (build de producción en :3100; necesita el PocketBase local). Usa su propia copia del seed (usuarios @e2e.test, código TEST-E2E2) y la recrea en cada ejecución: no toca la «Casa» de @wedo.test. Corre con un reloj virtual (hoy a las 12:00 en Madrid, `e2e/clock.cjs`): no depende de la hora real; los specs importan `test` de `e2e/test.ts`
 pnpm pb:start       # PocketBase local 0.40.6 (Docker; API en :8099, panel en :8099/_/) + Mailpit en :8026
 pnpm pb:setup       # cuenta de servicio, .env.local (sin mostrar valores), correo por Mailpit y «Casa» de ejemplo si no existe; --reset-casa repone sus tareas
 pnpm cron:local     # activa el reloj de avisos en local (hook de PocketBase → localhost:3000 cada minuto); --off lo para

@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { e2eNow, expect, newSignedOutPage, test, type Locator, type Page } from "./test";
 import { signInWithCode } from "./helpers";
 
 // These tests change the seed group "Casa" and put it back as it was, so they
@@ -123,7 +123,7 @@ test("changes made by someone else appear without reloading", async ({ page, bro
   const casa = section(page, "Casa");
   await expect(casa.getByRole("button", doneButton(title))).toBeVisible();
 
-  const marcos = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+  const marcos = await newSignedOutPage(browser);
   await signInWithCode(marcos, "marcos@e2e.test");
   const marcosCasa = section(marcos, "Casa");
   await marcosCasa.getByRole("button", doneButton(title)).click();
@@ -353,7 +353,7 @@ test("without speech recognition there is no mic, only text", async ({ page }) =
 
 /** «Viernes 4» for today + `offset` days, in Madrid (as the Timeline labels days). */
 function madridDayLabel(offset: number) {
-  const date = new Date(Date.now() + offset * 86_400_000);
+  const date = new Date(e2eNow().getTime() + offset * 86_400_000);
   const parts = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", weekday: "long", day: "numeric" }).formatToParts(date);
   const weekday = parts.find((p) => p.type === "weekday")!.value;
   const day = parts.find((p) => p.type === "day")!.value;
@@ -361,7 +361,7 @@ function madridDayLabel(offset: number) {
 }
 
 const isSundayInMadrid = () =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", weekday: "short" }).format(new Date()) === "Sun";
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", weekday: "short" }).format(e2eNow()) === "Sun";
 
 /** A seed task on a neighbouring day of the same week: tomorrow's, or yesterday's on Sundays. */
 const neighbour = () =>
@@ -475,7 +475,7 @@ test("avisos: an assignment shows up in the bell and can be reassigned", async (
   await clearInbox(page);
 
   // Marcos gives Andrés' task to Patricia.
-  const marcos = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+  const marcos = await newSignedOutPage(browser);
   await signInWithCode(marcos, "marcos@e2e.test");
   await marcos.getByRole("link", { name: `Abrir «${title}»` }).click();
   await marcos.getByRole("dialog").first().getByRole("button", { name: /^Asignada a/ }).click();
@@ -527,9 +527,8 @@ test("avisos: the cron endpoint needs its secret and creates due reminders", asy
   expect((await request.post("/api/cron/tick", { headers: { authorization: "Bearer wrong" } })).status()).toBe(401);
 
   // A task of mine due in 10 minutes, with the default 30-minute reminder.
-  const at = new Date(Date.now() + 10 * 60_000);
+  const at = new Date(e2eNow().getTime() + 10 * 60_000);
   const hhmm = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hour12: false }).format(at);
-  test.skip(hhmm < "00:15", "Too close to midnight for a «today» task");
   const title = "Probar el cron";
   await clearInbox(page);
   await page.getByRole("button", { name: /^Añadir tarea/ }).click();

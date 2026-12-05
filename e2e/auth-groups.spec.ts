@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, newSignedOutPage, test } from "./test";
 import { formError, goToTab, groupButton, header, requestLogin, signInWithCode } from "./helpers";
 
 // The e2e copy of the seed group (see e2e/global-setup.ts).
@@ -52,7 +52,7 @@ test.describe("signed out", () => {
     expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
 
     // Bruno: creates his own group, then joins Ana's with the code typed sloppily.
-    const bruno = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+    const bruno = await newSignedOutPage(browser);
     await signInWithCode(bruno, `bruno-${run}@e2e.test`);
     await bruno.getByLabel("Nombre del grupo").fill(flat);
     await bruno.getByLabel("Tu nombre en el grupo").fill("Bruno");
