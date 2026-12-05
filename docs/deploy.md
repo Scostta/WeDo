@@ -1,6 +1,6 @@
 # Despliegue (Vercel + PocketBase en el VPS)
 
-La app vive en **Vercel**. Datos, login y Realtime, en la instancia **`wedo`** de PocketBase del VPS (`https://wedo-app.duckdns.org:8443`; cómo se administra: `../backend-vps`). El reloj de los avisos (cada minuto) es un hook de PocketBase (`cronAdd`) que llama a `/api/cron/tick` en Vercel; Vercel Cron no da cada minuto en el plan gratuito.
+La app vive en **Vercel** (`https://we-do-one.vercel.app`, proyecto `we-do`, se despliega sola con cada push a `main`). Datos, login y Realtime, en la instancia **`wedo`** de PocketBase del VPS (`https://wedo-app.duckdns.org:8443`; cómo se administra: `../backend-vps`). El reloj de los avisos (cada minuto) es un hook de PocketBase (`cronAdd`) que llama a `/api/cron/tick` en Vercel; Vercel Cron no da cada minuto en el plan gratuito.
 
 Del VPS desde fuera solo se ve el 8443. El panel (`/_/`) y `/api/collections/_superusers/*` solo responden por el túnel SSH:
 
@@ -55,7 +55,7 @@ Variables de entorno (Production), las de `.env.example`:
 | `PB_SERVICE_TOKEN` | Paso 2 (solo servidor) |
 | `CRON_SECRET` | Cualquier valor largo y aleatorio (`openssl rand -hex 32`). El mismo que en el paso 5 |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | `npx web-push generate-vapid-keys` (una vez; si cambian, todos tienen que volver a activar los avisos) |
-| `VAPID_SUBJECT` | `mailto:` de contacto real |
+| `VAPID_SUBJECT` | `mailto:` de contacto o la URL de la app (`https://…`). En producción: `https://we-do-one.vercel.app` |
 
 Región de las funciones: **Frankfurt (`fra1`)**, al lado del VPS (cada pantalla hace varias peticiones a PocketBase).
 
