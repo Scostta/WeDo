@@ -73,7 +73,7 @@ docs/
 - `users` (colección de auth de PocketBase; solo email: se crean al pedir el primer código)
 - `groups` (name, invite_code único, created_by)
 - `group_members` (group, user, role: `admin` | `member`, display_name)
-- `categories` (group, name, color: `teal|amber|slate|pink|indigo|lime`, position)
+- `categories` (group, name, color: uno de los 12 de `CATEGORY_COLORS` en `lib/colors.ts`, position)
 - `tasks` (group, title, assignee, category vacía = sin categoría, due_at vacío, all_day, repeat_rule vacío, remind_minutes (-1 = sin aviso), done_at vacío, position, created_by, repeat_of, created)
 - `task_steps` (task, text, done, position)
 - `task_comments` (task, user, body, created)
@@ -115,9 +115,10 @@ Diseño de referencia: **`docs/design/`** (capturas de las 13 pantallas en `pant
 - **Primario `#7435DC`** (hover/pulsado `#5B21B6`, tinte `#EDE4FC`, tinte suave `#F5EFFE`) · acento cálido `#FFD27A` · peligro/vencida `#B42318` sobre `#FDE7E5`.
 - Avatar neutro de persona: fondo `#E9E4F5`, inicial en `#1C1836`.
 - Colores de categoría, en pastel (`bg / fg / punto`; el `fg` cumple AA sobre su `bg`):
-  menta `#DDF5EC/#0B5C4A/#5CC9A7` · mantequilla `#FFF1CC/#7A4A00/#F5C155` · gris `#E8EBF2/#3A4660/#9AA6BD` · rosa `#FDE2EC/#9B1C4E/#F28AB2` · azul cielo `#DCEEFD/#12507F/#6BB6F0` · lima `#EAF6D3/#3D5F0E/#A6D45C`
-  (en BD se guardan como `teal|amber|slate|pink|indigo|lime`).
-- Ningún color de categoría usa morado, para que no se confunda con el primario.
+  menta `#DDF5EC/#0B5C4A/#5CC9A7` · mantequilla `#FFF1CC/#7A4A00/#F5C155` · gris `#E8EBF2/#3A4660/#9AA6BD` · rosa `#FDE2EC/#9B1C4E/#F28AB2` · azul cielo `#DCEEFD/#12507F/#6BB6F0` · lima `#EAF6D3/#3D5F0E/#A6D45C` · melocotón `#FFE5D3/#8A3A0A/#F79A5B` · turquesa `#D3F2F5/#0A5560/#45C1CE` · verde `#DCF1DE/#1C5B2B/#5FB574` · arena `#F3EADC/#5E4524/#D3B381` · cacao `#EFE2DA/#5C3523/#A97A62` · oliva `#EDEED3/#4C4F0E/#B4B652`
+  (en BD se guardan como `teal|amber|slate|pink|indigo|lime|orange|cyan|green|sand|brown|olive`; la lista vive en `lib/colors.ts` y en la migración de `categories.color`: si cambia, las dos).
+- Una categoría nueva recibe un color al azar entre los menos usados del grupo (`pickCategoryColor`). Se puede crear desde el selector de categoría de la tarea (alta rápida y detalle) y su color se elige en Grupo › Categorías.
+- Ningún color de categoría usa morado (se confundiría con el primario) ni rojo (se confundiría con vencida).
 - Radios: tarjetas 14–16 px, hojas 28 px arriba, chips en forma de píldora.
 - Iconos: SVG de trazo (estilo Lucide, `lucide-react`). Sin emojis en la UI.
 

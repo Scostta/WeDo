@@ -101,6 +101,38 @@ test("categories can be created and deleted from Grupo", async ({ page }) => {
   await expect(list).not.toContainText("Mascotas e2e");
 });
 
+test("quick add creates a category on the spot; its color is changed in Grupo", async ({ page }) => {
+  const title = "Comprar pienso";
+  await page.getByRole("button", { name: /^Añadir tarea/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Nueva tarea" });
+  await sheet.getByLabel("Qué hay que hacer").fill(title);
+  await sheet.getByRole("button", { name: /^Categoría: / }).click();
+  const picker = page.getByRole("dialog", { name: "Categoría" });
+  await picker.getByLabel("Nueva categoría").fill("Gato e2e");
+  await picker.getByRole("button", { name: "Crear" }).click();
+  await expect(picker).toBeHidden();
+  await expect(sheet.getByRole("button", { name: "Categoría: Gato e2e. Cambiar" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Crear tarea" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(section(page, "Gato e2e")).toContainText(title);
+
+  // Pick another color from the editor's color sheet, then clean up.
+  await page.goto("/grupo?vista=categorias");
+  const list = page.getByRole("list", { name: "Categorías" });
+  await list.getByRole("button", { name: "Editar categoría Gato e2e" }).click();
+  const editor = page.getByRole("dialog", { name: "Categorías" });
+  await editor.getByRole("button", { name: /de Gato e2e, tocar para cambiar$/ }).click();
+  await page.getByRole("dialog", { name: "Color de Gato e2e" }).getByRole("radio", { name: "Color cacao" }).click();
+  await expect(editor.getByRole("button", { name: "Color cacao de Gato e2e, tocar para cambiar" })).toBeVisible();
+  await editor.getByRole("button", { name: "Borrar categoría Gato e2e" }).click();
+  await editor.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(editor).toBeHidden();
+  await expect(list).not.toContainText("Gato e2e");
+
+  await page.goto("/tareas");
+  await deleteTask(page, title);
+});
+
 test("dragging a task to another category moves it", async ({ page }) => {
   await drag(page, section(page, "Compra").getByText("Comprar pan y fruta"), "Casa");
   await expect(section(page, "Casa")).toContainText("Comprar pan y fruta");

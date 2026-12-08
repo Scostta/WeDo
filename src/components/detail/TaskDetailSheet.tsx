@@ -20,13 +20,12 @@ import { CategoryPill } from "@/components/CategoryPill";
 import { Sheet } from "@/components/Sheet";
 import { focusRing, inputBase, sheetLabelClass } from "@/components/ui";
 import type { BoardCategory } from "@/lib/board";
-import { CATEGORY_DOT } from "@/lib/colors";
 import { formatWhen, isOverdue } from "@/lib/dates";
 import type { Member } from "@/lib/groups";
 import { useRealtimeRefresh } from "@/lib/realtime";
 import type { RepeatRule } from "@/lib/recurrence";
 import type { TaskDetail } from "@/lib/tasks";
-import { OptionsSheet, REMIND_OPTIONS, remindLabel, REPEAT_LABEL, WhenSheet } from "./pickers";
+import { CategoryPickerSheet, OptionsSheet, REMIND_OPTIONS, remindLabel, REPEAT_LABEL, WhenSheet } from "./pickers";
 
 type Picker = "assignee" | "when" | "category" | "repeat" | "remind" | null;
 
@@ -71,6 +70,7 @@ export function TaskDetailSheet({
   const [deleting, startDeleting] = useTransition();
   const [picker, setPicker] = useState<Picker>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [created, setCreated] = useState<BoardCategory[]>([]);
   const [error, setError] = useFlash();
   const [task, apply] = useOptimistic(detail, (state: TaskDetail, patch: Partial<TaskDetail>) => ({ ...state, ...patch }));
   const now = new Date(nowIso);
@@ -110,7 +110,9 @@ export function TaskDetailSheet({
   const save = (patch: Partial<TaskDetail>, server: TaskPatch) => run(patch, () => updateTask(task.id, server));
 
   const assignee = members.find((m) => m.userId === task.assigneeId);
-  const category = categories.find((c) => c.id === task.categoryId) ?? null;
+  // Categories created from «Mover a…» show up before the screen refreshes.
+  const allCategories = [...categories, ...created.filter((c) => !categories.some((x) => x.id === c.id))];
+  const category = allCategories.find((c) => c.id === task.categoryId) ?? null;
   const done = Boolean(task.doneAt);
   const late = isOverdue(task, now);
   const when = task.dueAt ? formatWhen(task.dueAt, task.allDay, now, { separator: " · " }) : null;
@@ -388,18 +390,12 @@ export function TaskDetailSheet({
         />
       ) : null}
       {picker === "category" ? (
-        <OptionsSheet<string | null>
+        <CategoryPickerSheet
           title="Mover a…"
+          categories={allCategories}
           value={task.categoryId}
-          options={[
-            ...categories.map((c) => ({
-              value: c.id as string | null,
-              label: c.name,
-              leading: <span aria-hidden className={`size-2.5 rounded-full ${CATEGORY_DOT[c.color]}`} />,
-            })),
-            { value: null, label: "Sin categoría", leading: <span aria-hidden className="size-2.5 rounded-full bg-ink-3" /> },
-          ]}
           onPick={(categoryId) => save({ categoryId }, { categoryId })}
+          onCreated={(c) => setCreated((prev) => [...prev, c])}
           onClose={() => setPicker(null)}
         />
       ) : null}

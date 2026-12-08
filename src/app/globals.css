@@ -61,6 +61,24 @@
   --color-cat-lime-bg: #eaf6d3;
   --color-cat-lime-fg: #3d5f0e;
   --color-cat-lime-dot: #a6d45c;
+  --color-cat-orange-bg: #ffe5d3;
+  --color-cat-orange-fg: #8a3a0a;
+  --color-cat-orange-dot: #f79a5b;
+  --color-cat-cyan-bg: #d3f2f5;
+  --color-cat-cyan-fg: #0a5560;
+  --color-cat-cyan-dot: #45c1ce;
+  --color-cat-green-bg: #dcf1de;
+  --color-cat-green-fg: #1c5b2b;
+  --color-cat-green-dot: #5fb574;
+  --color-cat-sand-bg: #f3eadc;
+  --color-cat-sand-fg: #5e4524;
+  --color-cat-sand-dot: #d3b381;
+  --color-cat-brown-bg: #efe2da;
+  --color-cat-brown-fg: #5c3523;
+  --color-cat-brown-dot: #a97a62;
+  --color-cat-olive-bg: #edeed3;
+  --color-cat-olive-fg: #4c4f0e;
+  --color-cat-olive-dot: #b4b652;
 
   /* Radii (chips use rounded-full) */
   --radius-card: 16px;

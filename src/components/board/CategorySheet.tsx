@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { saveCategories } from "@/app/actions/categories";
+import { CategoryPill } from "@/components/CategoryPill";
 import { Sheet } from "@/components/Sheet";
 import {
   focusRing,
@@ -12,11 +13,42 @@ import {
   sheetLabelClass,
 } from "@/components/ui";
 import type { BoardCategory } from "@/lib/board";
-import { CATEGORY_CHIP, CATEGORY_COLOR_NAME, CATEGORY_COLORS, CATEGORY_DOT, type CategoryColor } from "@/lib/colors";
+import {
+  CATEGORY_CHIP,
+  CATEGORY_COLOR_NAME,
+  CATEGORY_COLORS,
+  CATEGORY_DOT,
+  pickCategoryColor,
+  type CategoryColor,
+} from "@/lib/colors";
 
 type Draft = { key: string; id?: string; name: string; color: CategoryColor };
 
-const nextColor = (c: CategoryColor) => CATEGORY_COLORS[(CATEGORY_COLORS.indexOf(c) + 1) % CATEGORY_COLORS.length]!;
+/** The 12 colors as a radio group, 6 per row. */
+function ColorGrid({ label, value, onPick }: { label: string; value: CategoryColor; onPick: (c: CategoryColor) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-6 justify-items-center">
+      {CATEGORY_COLORS.map((c) => (
+        <button
+          key={c}
+          type="button"
+          role="radio"
+          aria-checked={value === c}
+          aria-label={`Color ${CATEGORY_COLOR_NAME[c]}`}
+          onClick={() => onPick(c)}
+          className={`grid size-11 place-items-center rounded-full ${focusRing}`}
+        >
+          <span
+            className={`size-8 rounded-full ${CATEGORY_DOT[c]} ${
+              value === c ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-border ring-offset-2"
+            }`}
+          />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const plural = (n: number) => (n === 1 ? "1 tarea" : `${n} tareas`);
 
 /**
@@ -37,7 +69,8 @@ export function CategorySheet({
 }) {
   const [draft, setDraft] = useState<Draft[]>(() => categories.map((c) => ({ key: c.id, ...c })));
   const [newName, setNewName] = useState("");
-  const [newColor, setNewColor] = useState<CategoryColor>("lime");
+  const [newColor, setNewColor] = useState<CategoryColor>(() => pickCategoryColor(categories.map((c) => c.color)));
+  const [coloring, setColoring] = useState<string | null>(null); // key of the category whose color is being picked
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
 
@@ -47,8 +80,10 @@ export function CategorySheet({
   function add() {
     const name = newName.trim();
     if (!name) return;
-    setDraft([...draft, { key: `new-${Date.now()}`, name, color: newColor }]);
+    const next = [...draft, { key: `new-${Date.now()}`, name, color: newColor }];
+    setDraft(next);
     setNewName("");
+    setNewColor(pickCategoryColor(next.map((d) => d.color)));
   }
 
   function save() {
@@ -88,7 +123,7 @@ export function CategorySheet({
           <li key={d.key} className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => update(d.key, { color: nextColor(d.color) })}
+              onClick={() => setColoring(d.key)}
               aria-label={`Color ${CATEGORY_COLOR_NAME[d.color]} de ${d.name || "la categoría"}, tocar para cambiar`}
               className={`grid size-11 shrink-0 place-items-center rounded-xl ${CATEGORY_CHIP[d.color]} ${focusRing}`}
             >
@@ -143,27 +178,11 @@ export function CategorySheet({
             Añadir
           </button>
         </div>
-        <div role="radiogroup" aria-label="Color de la nueva categoría" className="flex flex-wrap items-center">
-          <span aria-hidden className="mr-1 text-[13px] text-ink-2">
+        <div className="flex flex-col gap-1">
+          <span aria-hidden className="text-[13px] text-ink-2">
             Color
           </span>
-          {CATEGORY_COLORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={newColor === c}
-              aria-label={`Color ${CATEGORY_COLOR_NAME[c]}`}
-              onClick={() => setNewColor(c)}
-              className={`grid size-11 place-items-center rounded-full ${focusRing}`}
-            >
-              <span
-                className={`size-8 rounded-full ${CATEGORY_DOT[c]} ${
-                  newColor === c ? "ring-2 ring-ink ring-offset-2" : "ring-1 ring-border ring-offset-2"
-                }`}
-              />
-            </button>
-          ))}
+          <ColorGrid label="Color de la nueva categoría" value={newColor} onPick={setNewColor} />
         </div>
       </form>
 
@@ -175,6 +194,40 @@ export function CategorySheet({
           {error}
         </p>
       ) : null}
+
+      {coloring ? (
+        <ColorSheet
+          draft={draft.find((d) => d.key === coloring)}
+          onPick={(color) => {
+            update(coloring, { color });
+            setColoring(null);
+          }}
+          onClose={() => setColoring(null)}
+        />
+      ) : null}
+    </Sheet>
+  );
+}
+
+/** Color picker for an existing category, over the editor. */
+function ColorSheet({
+  draft,
+  onPick,
+  onClose,
+}: {
+  draft: Draft | undefined;
+  onPick: (color: CategoryColor) => void;
+  onClose: () => void;
+}) {
+  if (!draft) return null;
+  return (
+    <Sheet title={`Color de ${draft.name.trim() || "la categoría"}`} onClose={onClose}>
+      <div className="flex flex-col gap-4 pt-1 pb-2">
+        <div className="flex justify-center">
+          <CategoryPill name={draft.name.trim() || "Categoría"} color={draft.color} />
+        </div>
+        <ColorGrid label="Color" value={draft.color} onPick={onPick} />
+      </div>
     </Sheet>
   );
 }

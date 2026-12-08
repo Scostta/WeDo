@@ -7,6 +7,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import PocketBase, { type RecordModel } from "pocketbase";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CATEGORY_COLORS } from "../../src/lib/colors";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const URL = process.env.NEXT_PUBLIC_PB_URL!;
@@ -183,6 +184,14 @@ describe("categories", () => {
     await rejects(dani.collection("categories").create({ group: ids.g, name: "Intrusa", color: "lime" }));
     await rejects(dani.collection("categories").update(ids.catG, { name: "X" }));
     await rejects(bea.collection("categories").update(ids.catG, { group: ids.h }));
+  });
+
+  it("accepts the 12 colors of the app and nothing else", async () => {
+    for (const color of CATEGORY_COLORS) {
+      const cat = await bea.collection("categories").create({ group: ids.g, name: `Color ${color}`, color });
+      await bea.collection("categories").delete(cat.id);
+    }
+    await rejects(bea.collection("categories").create({ group: ids.g, name: "Morada", color: "purple" }));
   });
 
   it("a deleted category leaves its tasks «Sin categoría»", async () => {

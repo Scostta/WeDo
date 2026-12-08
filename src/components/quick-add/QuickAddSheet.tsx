@@ -5,7 +5,14 @@ import { Bell, CalendarDays, Info, Mic, Repeat, SquareCheckBig, X } from "lucide
 import { createTask, loadQuickAdd, type QuickAddContext } from "@/app/actions/quick-add";
 import { Avatar } from "@/components/Avatar";
 import { CategoryPill } from "@/components/CategoryPill";
-import { OptionsSheet, REMIND_OPTIONS, remindLabel, REPEAT_LABEL, WhenSheet } from "@/components/detail/pickers";
+import {
+  CategoryPickerSheet,
+  OptionsSheet,
+  REMIND_OPTIONS,
+  remindLabel,
+  REPEAT_LABEL,
+  WhenSheet,
+} from "@/components/detail/pickers";
 import { Sheet } from "@/components/Sheet";
 import { focusRing, primaryButtonBase, secondaryButtonClass, sheetLabelClass } from "@/components/ui";
 import { CATEGORY_DOT } from "@/lib/colors";
@@ -360,18 +367,16 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
         />
       ) : null}
       {picker === "category" && ctx && fields ? (
-        <OptionsSheet<string | null>
+        <CategoryPickerSheet
           title="Categoría"
+          categories={ctx.categories}
           value={fields.categoryId}
-          options={[
-            ...ctx.categories.map((c) => ({
-              value: c.id as string | null,
-              label: c.name,
-              leading: <span aria-hidden className={`size-2.5 rounded-full ${CATEGORY_DOT[c.color]}`} />,
-            })),
-            { value: null, label: "Sin categoría", leading: <span aria-hidden className="size-2.5 rounded-full bg-ink-3" /> },
-          ]}
           onPick={(categoryId) => set({ categoryId })}
+          onCreated={(c) =>
+            setCtx((prev) =>
+              prev && !prev.categories.some((x) => x.id === c.id) ? { ...prev, categories: [...prev.categories, c] } : prev,
+            )
+          }
           onClose={() => setPicker(null)}
         />
       ) : null}
