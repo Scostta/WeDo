@@ -278,6 +278,12 @@ describe("notifications, devices and preferences", () => {
 });
 
 describe("deleting a group", () => {
+  it("nobody deletes a group through the API, not even its admin (the app does it, admins only)", async () => {
+    await rejects(ana.collection("groups").delete(ids.g));
+    await rejects(bea.collection("groups").delete(ids.g));
+    expect((await service.collection("groups").getOne(ids.g)).id).toBe(ids.g);
+  });
+
   it("takes its members, categories, tasks and notifications with it", async () => {
     const g = await service.collection("groups").create({ name: "Efímero", invite_code: code(), created_by: ids.ana });
     await service.collection("group_members").create({ group: g.id, user: ids.ana, role: "admin", display_name: "Ana" });

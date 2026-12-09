@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getShareInfo } from "@/app/actions/groups";
 import { CategoriesPanel } from "@/components/CategoriesPanel";
-import { GroupEditor } from "@/components/GroupEditor";
+import { GroupSettingsButton } from "@/components/GroupSettings";
 import { Header } from "@/components/Header";
 import { MembersPanel } from "@/components/MembersPanel";
 import { SegmentedLinks } from "@/components/segmented";
@@ -37,6 +37,11 @@ async function Tabs({ params, searchParams }: Props) {
   );
 }
 
+async function Settings({ params }: Pick<Props, "params">) {
+  const { active } = await getActiveGroup((await params).grupo);
+  return <GroupSettingsButton group={{ id: active.id, name: active.name, icon: active.icon, role: active.role }} />;
+}
+
 async function Content({ params, searchParams }: Props) {
   const [{ grupo }, search] = await Promise.all([params, searchParams]);
   return viewFrom(search.vista) === "categorias" ? <Categories groupId={grupo} /> : <Members groupId={grupo} />;
@@ -55,7 +60,6 @@ async function Members({ groupId }: { groupId: string }) {
 
   return (
     <>
-      <GroupEditor groupId={active.id} name={active.name} icon={active.icon} />
       <MembersPanel members={members} myId={user.id} />
       <ShareGroup share={share} />
     </>
@@ -68,6 +72,9 @@ export default function GrupoPage({ params, searchParams }: Props) {
       <Header params={params} title="Grupo">
         <Suspense fallback={<div className="h-[52px] flex-1 rounded-xl bg-segment" />}>
           <Tabs params={params} searchParams={searchParams} />
+        </Suspense>
+        <Suspense fallback={<div className="size-[52px] shrink-0 rounded-xl bg-segment" />}>
+          <Settings params={params} />
         </Suspense>
       </Header>
       <main className="flex flex-col gap-3 px-5 pt-1">

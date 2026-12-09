@@ -1,18 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronRight, Plus, Settings } from "lucide-react";
+import { Plus, Settings } from "lucide-react";
 import { focusRing, primaryButtonClass } from "@/components/ui";
-import { GroupBadge } from "@/components/GroupBadge";
-import { getMyGroups, type MyGroup } from "@/lib/groups";
+import { getMyGroups } from "@/lib/groups";
+import { GroupCard } from "./GroupCard";
 
 export const metadata: Metadata = { title: "Tus grupos" };
-
-function meta(g: MyGroup) {
-  const members = `${g.memberCount} ${g.memberCount === 1 ? "persona" : "personas"}`;
-  const pending = `${g.pendingCount} ${g.pendingCount === 1 ? "pendiente" : "pendientes"}`;
-  return `${members} · ${pending}`;
-}
 
 async function Groups() {
   const groups = await getMyGroups();
@@ -33,21 +27,13 @@ async function Groups() {
       <ul aria-label="Tus grupos" className="flex flex-col gap-3">
         {groups.map((g) => (
           <li key={g.id}>
-            <Link
-              href={`/${g.id}/tareas`}
-              className={`flex min-h-20 items-center gap-3.5 rounded-card border border-border bg-surface p-3.5 hover:bg-primary-tint-soft ${focusRing}`}
-            >
-              <GroupBadge id={g.id} name={g.name} icon={g.icon} size={48} />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-[17px] font-semibold text-ink">{g.name}</span>
-                <span className="text-[13px] text-ink-2">{meta(g)}</span>
-                <span className="truncate text-xs text-ink-2">Tú: {g.displayName}</span>
-              </span>
-              <ChevronRight aria-hidden size={20} className="text-ink-2" />
-            </Link>
+            <GroupCard group={g} />
           </li>
         ))}
       </ul>
+      <p id="group-card-hint" className="text-center text-xs text-ink-2">
+        Mantén pulsado un grupo para cambiar su nombre, su icono o borrarlo.
+      </p>
     </>
   );
 }

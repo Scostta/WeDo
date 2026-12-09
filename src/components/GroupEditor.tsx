@@ -6,7 +6,7 @@ import { GroupIconPicker } from "./GroupIconPicker";
 import { inputBase } from "./ui";
 
 /**
- * Grupo › Miembros, at the top: the group's icon and name, edited in place.
+ * The group's icon and name, edited in place (in the group's settings).
  * The name is saved when leaving the field (or Enter); the icon, when picked.
  */
 export function GroupEditor({ groupId, name, icon }: { groupId: string; name: string; icon: string }) {
@@ -27,7 +27,7 @@ export function GroupEditor({ groupId, name, icon }: { groupId: string; name: st
   }
 
   return (
-    <section aria-label="Nombre e icono del grupo" className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3.5">
+    <section aria-label="Nombre e icono del grupo" className="flex flex-col gap-2">
       <div className="flex items-center gap-3">
         <GroupIconPicker
           id={groupId}

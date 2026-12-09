@@ -17,7 +17,7 @@ import { isGroupIcon } from "@/lib/group-icons";
 import { ACTIVE_GROUP_COOKIE, activeGroupCookie, getActiveGroup, getMembers } from "@/lib/groups";
 import { DEVICE_CODE_MINUTES, hashAccessCode, newInviteCode, normalizeInviteCode } from "@/lib/invite";
 import { deviceUrl, inviteUrl } from "@/lib/links";
-import { checkParticipants, cleanName, MAX_PARTICIPANTS, nameError } from "@/lib/participants";
+import { checkParticipants, cleanName, MAX_PARTICIPANTS, nameError, sameName } from "@/lib/participants";
 import { pbId } from "@/lib/pb/ids";
 import { createClient, createServiceClient, isNotFound } from "@/lib/pb/server";
 import { SESSION_COOKIE } from "@/lib/pb/session";
@@ -72,6 +72,34 @@ export async function updateGroup(groupId: string, patch: { name?: string; icon?
 // ---------------------------------------------------------------------------
 // Create a group (no account needed: the first time, this device gets one)
 // ---------------------------------------------------------------------------
+
+/**
+ * Deletes the group for everyone: its tasks, categories, members and
+ * notifications go with it. Only its admin, typing its name to confirm.
+ * Participants who never joined only existed for this group: they go too.
+ */
+export async function deleteGroup(groupId: string, confirmName: string): Promise<FormState> {
+  const { active } = await getActiveGroup(pbId.parse(groupId));
+  if (active.role !== "admin") return { error: "Solo quien administra el grupo puede borrarlo." };
+  if (!sameName(String(confirmName ?? ""), active.name)) return { error: `Escribe «${active.name}» para confirmar.` };
+
+  const service = createServiceClient();
+  try {
+    const free = await service.collection("group_members").getFullList<Pick<MemberRecord, "user">>({
+      filter: service.filter("group = {:group} && joined_at = ''", { group: active.id }),
+      fields: "user",
+    });
+    await service.collection("groups").delete(active.id);
+    await deleteGuests(service, free.map((m) => m.user));
+  } catch {
+    return { error: "No se ha podido borrar el grupo. Vuelve a probar." };
+  }
+
+  const store = await cookies();
+  if (store.get(ACTIVE_GROUP_COOKIE)?.value === active.id) store.delete(ACTIVE_GROUP_COOKIE);
+  refreshAllScreens();
+  redirect("/grupos");
+}
 
 const newGroup = z.object({
   name: groupName,
