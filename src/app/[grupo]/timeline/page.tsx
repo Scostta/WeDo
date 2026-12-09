@@ -48,6 +48,7 @@ async function Timeline({ params: route, searchParams }: Props) {
         categories={data.categories}
         members={data.members}
         nowIso={nowIso}
+        confirmPoints={active.confirmPoints}
       />
     </TimelineProvider>
   );

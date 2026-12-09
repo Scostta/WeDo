@@ -31,7 +31,7 @@ async function Board({ params: route, searchParams }: Props) {
       me={user.id}
       groupId={active.id}
       nowIso={nowIso}
-      group={{ name: active.name, inviteCode: active.inviteCode }}
+      group={{ name: active.name, inviteCode: active.inviteCode, confirmPoints: active.confirmPoints }}
       initialFilters={{
         ...DEFAULT_FILTERS,
         person: typeof params.persona === "string" ? (params.persona === user.id ? "me" : params.persona) : "all",
@@ -51,6 +51,7 @@ async function Board({ params: route, searchParams }: Props) {
         categories={data.categories}
         members={data.members}
         nowIso={nowIso}
+        confirmPoints={active.confirmPoints}
       />
     </BoardProvider>
   );

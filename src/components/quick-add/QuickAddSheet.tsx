@@ -21,9 +21,11 @@ import { parseQuickAdd, type ParsedTask, type Span } from "@/lib/parse";
 import type { RepeatRule } from "@/lib/recurrence";
 import { useSpeech } from "@/lib/speech";
 import { useGroupId } from "@/lib/use-group";
+import { PointsStar } from "@/components/Points";
+import { POINTS, POINTS_NAME, pointsLabel, type Points } from "@/lib/points";
 
 type Fields = Omit<ParsedTask, "title" | "spans">;
-type Picker = "person" | "when" | "category" | "remind" | "repeat" | null;
+type Picker = "person" | "when" | "category" | "remind" | "repeat" | "points" | null;
 
 /** A tappable «understood» chip. Empty ones have a dashed border. */
 function Chip({ label, empty, onClick, children }: { label: string; empty?: boolean; onClick: () => void; children: ReactNode }) {
@@ -126,6 +128,7 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
         allDay: fields.allDay,
         repeatRule: fields.repeatRule,
         remindMinutes: fields.remindMinutes,
+        points: fields.points,
       });
       if (result.error) setError(result.error);
       else onClose();
@@ -275,6 +278,7 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
                   ],
                   [<Bell key="i" aria-hidden size={18} />, fields.remindMinutes === null ? "Sin aviso" : `Aviso ${remindLabel(fields.remindMinutes)}`, "remind"],
                   [<Repeat key="i" aria-hidden size={18} />, REPEAT_LABEL[fields.repeatRule ?? "none"], "repeat"],
+                  [<PointsStar key="i" size={18} />, pointsLabel(fields.points), "points"],
                 ] as [ReactNode, ReactNode, Picker][]
               ).map(([icon, value, target], i) => (
                 <li key={i} className="border-divider not-first:border-t">
@@ -338,6 +342,17 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
                   <Repeat aria-hidden size={16} />
                   {fields.repeatRule ? REPEAT_LABEL[fields.repeatRule] : "Repetir"}
                 </Chip>
+                <button
+                  type="button"
+                  onClick={() => setPicker("points")}
+                  aria-label={`Puntos: ${pointsLabel(fields.points)}. Cambiar`}
+                  className={`flex h-11 items-center rounded-full ${focusRing}`}
+                >
+                  <span className="flex h-9 items-center gap-1.5 rounded-full bg-cat-amber-bg px-3 text-sm font-semibold text-cat-amber-fg">
+                    <PointsStar size={15} />
+                    {pointsLabel(fields.points)}
+                  </span>
+                </button>
               </div>
               <p className="text-[13px] text-ink-2">
                 Título: <strong className="font-semibold text-ink">{parsed?.title || "—"}</strong>
@@ -397,6 +412,15 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
           value={fields.repeatRule}
           options={([null, "daily", "weekly", "monthly"] as const).map((r) => ({ value: r, label: REPEAT_LABEL[r ?? "none"] }))}
           onPick={(repeatRule) => set({ repeatRule })}
+          onClose={() => setPicker(null)}
+        />
+      ) : null}
+      {picker === "points" && fields ? (
+        <OptionsSheet<Points>
+          title="Puntos"
+          value={fields.points}
+          options={POINTS.map((p) => ({ value: p, label: `${POINTS_NAME[p]} · ${pointsLabel(p)}`, leading: <PointsStar size={18} /> }))}
+          onPick={(points) => set({ points })}
           onClose={() => setPicker(null)}
         />
       ) : null}

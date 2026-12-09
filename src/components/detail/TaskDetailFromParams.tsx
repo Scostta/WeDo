@@ -11,6 +11,7 @@ export async function TaskDetailFromParams({
   categories,
   members,
   nowIso,
+  confirmPoints,
 }: {
   taskId: string | undefined | string[];
   groupId: string;
@@ -18,6 +19,7 @@ export async function TaskDetailFromParams({
   categories: BoardCategory[];
   members: Member[];
   nowIso: string;
+  confirmPoints: boolean;
 }) {
   if (typeof taskId !== "string") return null;
   const detail = await getTaskDetail(taskId, groupId);
@@ -30,6 +32,7 @@ export async function TaskDetailFromParams({
       members={members}
       me={me}
       nowIso={nowIso}
+      confirmPoints={confirmPoints}
     />
   );
 }

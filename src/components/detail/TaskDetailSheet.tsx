@@ -26,22 +26,70 @@ import { useRealtimeRefresh } from "@/lib/realtime";
 import type { RepeatRule } from "@/lib/recurrence";
 import type { TaskDetail } from "@/lib/tasks";
 import { CategoryPickerSheet, OptionsSheet, REMIND_OPTIONS, remindLabel, REPEAT_LABEL, WhenSheet } from "./pickers";
+import { PointsStar } from "@/components/Points";
+import { completedToast, POINTS, POINTS_NAME, pointsLabel, type Points } from "@/lib/points";
 
 type Picker = "assignee" | "when" | "category" | "repeat" | "remind" | null;
 
 const card = "rounded-card border border-border bg-surface";
 
-function Row({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+function Row({
+  label,
+  onClick,
+  disabled = false,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  /** A done task keeps its assignee: the row shows it but can't be changed. */
+  disabled?: boolean;
+  children: ReactNode;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-[52px] w-full items-center gap-3 border-divider px-3.5 text-left not-first:border-t ${focusRing}`}
+      disabled={disabled}
+      aria-describedby={disabled ? "done-locked" : undefined}
+      className={`flex min-h-[52px] w-full items-center gap-3 border-divider px-3.5 text-left not-first:border-t disabled:cursor-not-allowed ${focusRing}`}
     >
       <span className="w-24 shrink-0 text-[13px] text-ink-2">{label}</span>
-      <span className="flex min-w-0 flex-1 items-center gap-2 text-[15px] text-ink">{children}</span>
-      <ChevronRight aria-hidden size={18} className="shrink-0 text-ink-3" />
+      <span className={`flex min-w-0 flex-1 items-center gap-2 text-[15px] text-ink ${disabled ? "opacity-60" : ""}`}>{children}</span>
+      {disabled ? null : <ChevronRight aria-hidden size={18} className="shrink-0 text-ink-3" />}
     </button>
+  );
+}
+
+/** «Puntos»: 1 / 3 / 5 (not while the task is done: its points are already given). */
+function PointsRow({ value, disabled, onPick }: { value: number; disabled: boolean; onPick: (p: Points) => void }) {
+  return (
+    <div role="group" aria-labelledby="points-label" className="flex min-h-[52px] items-center gap-3 border-t border-divider px-3.5 py-1.5">
+      <span id="points-label" className="w-24 shrink-0 text-[13px] text-ink-2">
+        Puntos
+      </span>
+      <div className="grid flex-1 grid-cols-3 gap-2">
+        {POINTS.map((p) => {
+          const on = p === value;
+          return (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={on}
+              aria-label={`${POINTS_NAME[p]}: ${pointsLabel(p)}`}
+              aria-describedby={disabled ? "done-locked" : undefined}
+              disabled={disabled}
+              onClick={() => onPick(p)}
+              className={`flex h-11 items-center justify-center gap-1 rounded-xl border text-[15px] font-bold disabled:cursor-not-allowed disabled:opacity-60 ${
+                on ? "border-cat-amber-fg bg-cat-amber-bg text-cat-amber-fg" : "border-border bg-surface text-ink"
+              } ${focusRing}`}
+            >
+              <PointsStar size={14} />
+              {p}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -56,12 +104,15 @@ export function TaskDetailSheet({
   members,
   me,
   nowIso,
+  confirmPoints = false,
 }: {
   detail: TaskDetail;
   categories: BoardCategory[];
   members: Member[];
   me: string;
   nowIso: string;
+  /** The group confirms tasks before giving points: no «+N» when completing. */
+  confirmPoints?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -72,6 +123,7 @@ export function TaskDetailSheet({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [created, setCreated] = useState<BoardCategory[]>([]);
   const [error, setError] = useFlash();
+  const [earned, setEarned] = useFlash(2500);
   const [task, apply] = useOptimistic(detail, (state: TaskDetail, patch: Partial<TaskDetail>) => ({ ...state, ...patch }));
   const now = new Date(nowIso);
 
@@ -159,7 +211,10 @@ export function TaskDetailSheet({
       <button
         type="button"
         aria-pressed={done}
-        onClick={() => run({ doneAt: done ? null : new Date().toISOString() }, () => setTaskDone(task.id, !done))}
+        onClick={() => {
+          if (!done && !confirmPoints) setEarned(completedToast(task.points, task.assigneeId, me, name(task.assigneeId)));
+          run({ doneAt: done ? null : new Date().toISOString() }, () => setTaskDone(task.id, !done));
+        }}
         className={`flex h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold ${
           done ? "border-primary bg-primary text-white" : "border-border bg-surface text-ink"
         } ${focusRing}`}
@@ -199,7 +254,7 @@ export function TaskDetailSheet({
         </div>
 
         <div className={card}>
-          <Row label="Asignada a" onClick={() => setPicker("assignee")}>
+          <Row label="Asignada a" disabled={done} onClick={() => setPicker("assignee")}>
             <Avatar name={assignee?.displayName ?? "?"} size={30} />
             <span className="truncate">{assignee?.displayName ?? "Alguien"}</span>
           </Row>
@@ -209,6 +264,7 @@ export function TaskDetailSheet({
           <Row label="Categoría" onClick={() => setPicker("category")}>
             <CategoryPill name={category?.name ?? "Sin categoría"} color={category?.color ?? null} size="sm" />
           </Row>
+          <PointsRow value={task.points} disabled={done} onPick={(points) => save({ points }, { points })} />
           <Row label="Repetir" onClick={() => setPicker("repeat")}>
             {REPEAT_LABEL[task.repeatRule ?? "none"]}
           </Row>
@@ -216,6 +272,11 @@ export function TaskDetailSheet({
             {remindLabel(task.remindMinutes)}
           </Row>
         </div>
+        {done ? (
+          <p id="done-locked" className="-mt-3 px-1 text-xs text-ink-2">
+            Está hecha: para cambiar a quién está asignada o sus puntos, desmárcala.
+          </p>
+        ) : null}
 
         <section aria-labelledby="steps-title" className="flex flex-col gap-2">
           <div className="flex items-center justify-between px-1">
@@ -379,6 +440,7 @@ export function TaskDetailSheet({
         )}
       </div>
       <Toast message={error} aboveNav={false} />
+      <Toast message={earned} icon={<PointsStar size={16} />} aboveNav={false} />
 
       {picker === "assignee" ? (
         <OptionsSheet

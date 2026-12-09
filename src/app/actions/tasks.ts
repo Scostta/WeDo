@@ -137,6 +137,7 @@ const patchSchema = z
     allDay: z.boolean(),
     repeatRule: z.enum(REPEAT_RULES).nullable(),
     remindMinutes: z.number().int().min(0).max(60 * 24 * 7).nullable(),
+    points: z.union([z.literal(1), z.literal(3), z.literal(5)]),
   })
   .partial();
 
@@ -156,6 +157,7 @@ export async function updateTask(taskId: string, patch: TaskPatch): Promise<Acti
   if (p.allDay !== undefined) body.all_day = p.allDay;
   if (p.repeatRule !== undefined) body.repeat_rule = p.repeatRule ?? "";
   if (p.remindMinutes !== undefined) body.remind_minutes = toPbMinutes(p.remindMinutes);
+  if (p.points !== undefined) body.points = p.points;
 
   // Outside the try: its redirect to /bienvenida must not become «no se ha podido guardar».
   const [pb, user] = await Promise.all([createClient(), p.assigneeId !== undefined ? getUser() : null]);

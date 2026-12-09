@@ -60,6 +60,7 @@ const taskSchema = z.object({
   allDay: z.boolean(),
   repeatRule: z.enum(REPEAT_RULES).nullable(),
   remindMinutes: z.number().int().min(0).max(60 * 24 * 7).nullable(),
+  points: z.union([z.literal(1), z.literal(3), z.literal(5)]).default(1),
 });
 
 export type NewTask = z.input<typeof taskSchema>;
@@ -81,6 +82,7 @@ export async function createTask(groupId: string, task: NewTask): Promise<{ erro
       all_day: t.allDay,
       repeat_rule: t.repeatRule ?? "",
       remind_minutes: toPbMinutes(t.remindMinutes),
+      points: t.points,
       created_by: user.id,
     });
     if (created.assignee !== user.id) {

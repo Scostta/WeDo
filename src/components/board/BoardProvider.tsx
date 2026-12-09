@@ -16,10 +16,12 @@ import { DEFAULT_FILTERS, NO_CATEGORY, type BoardTask, type Filters } from "@/li
 import type { Member } from "@/lib/groups";
 import { useRealtimeRefresh } from "@/lib/realtime";
 import type { BoardData } from "@/lib/tasks";
+import { PointsStar } from "@/components/Points";
+import { completedToast } from "@/lib/points";
 
 type Board = BoardData & {
   me: string;
-  group: { name: string; inviteCode: string };
+  group: { name: string; inviteCode: string; confirmPoints: boolean };
   now: Date;
   filters: Filters;
   setFilters: (filters: Filters) => void;
@@ -54,7 +56,7 @@ export function BoardProvider({
   data: BoardData;
   me: string;
   /** For the welcome card of a new group. */
-  group: { name: string; inviteCode: string };
+  group: { name: string; inviteCode: string; confirmPoints: boolean };
   groupId: string;
   /** From the URL (`?persona=`, `?categoria=`), e.g. the «Repartir tareas» insight. */
   initialFilters?: Filters;
@@ -72,6 +74,7 @@ export function BoardProvider({
   }
   const [now, setNow] = useState(() => new Date(nowIso));
   const [error, setError] = useFlash();
+  const [earned, setEarned] = useFlash(2500);
   const [, startTransition] = useTransition();
   const [tasks, applyChange] = useOptimistic(data.tasks, (state: BoardTask[], change: Change) =>
     state.map((t) => (t.id === change.id ? { ...t, ...change.patch } : t)),
@@ -121,6 +124,9 @@ export function BoardProvider({
       memberName: (userId) => names.get(userId) ?? "Alguien",
       toggleDone: (task) => {
         const done = !task.doneAt;
+        if (done && !group.confirmPoints) {
+          setEarned(completedToast(task.points, task.assigneeId, me, names.get(task.assigneeId) ?? "Alguien"));
+        }
         run({ id: task.id, patch: { doneAt: done ? new Date().toISOString() : null } }, () =>
           setTaskDone(task.id, done),
         );
@@ -131,12 +137,13 @@ export function BoardProvider({
         run({ id: task.id, patch: { categoryId } }, () => moveTask(task.id, categoryId));
       },
     };
-  }, [data, tasks, me, group, now, filters, setError, applyChange]);
+  }, [data, tasks, me, group, now, filters, setError, setEarned, applyChange]);
 
   return (
     <BoardContext value={board}>
       {children}
       <Toast message={error} />
+      <Toast message={earned} icon={<PointsStar size={16} />} />
     </BoardContext>
   );
 }

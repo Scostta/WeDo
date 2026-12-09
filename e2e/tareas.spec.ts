@@ -341,6 +341,74 @@ test("quick add: a typed phrase becomes editable chips and a task", async ({ pag
   await deleteTask(page, title);
 });
 
+/** My points in «Casa», as the header pill says them. */
+const balancePill = (page: Page) => page.getByRole("banner").getByRole("link", { name: /^Tus puntos en Casa: -?\d+$/ });
+async function myPoints(page: Page) {
+  const text = (await balancePill(page).textContent()) ?? "";
+  return Number(text.match(/: (-?\d+)$/)![1]);
+}
+const pointsToast = (page: Page, text: string) => page.getByRole("status").filter({ hasText: text });
+
+test("points: completing gives them (mine or someone else's), undoing takes them back", async ({ page }) => {
+  const start = await myPoints(page);
+
+  // My task, 1 point.
+  await section(page, "Casa").getByRole("button", doneButton("Llamar al fontanero")).click();
+  await expect(pointsToast(page, "+1 para ti")).toBeVisible();
+  await expect(balancePill(page)).toHaveAccessibleName(`Tus puntos en Casa: ${start + 1}`);
+  await section(page, "Casa").getByRole("button", { name: "1 hecha" }).click();
+  await section(page, "Casa").getByRole("button", pendingButton("Llamar al fontanero")).click();
+  await expect(balancePill(page)).toHaveAccessibleName(`Tus puntos en Casa: ${start}`);
+
+  // Marcos' task, 3 points: they're his, my balance doesn't move.
+  const overdue = page.getByRole("region", { name: /^Vencidas/ });
+  await overdue.getByRole("button", doneButton("Arreglar la persiana")).click();
+  await expect(pointsToast(page, "+3 para Marcos")).toBeVisible();
+  await page.reload();
+  await expect(balancePill(page)).toHaveAccessibleName(`Tus puntos en Casa: ${start}`);
+  await section(page, "Casa").getByRole("button", { name: "1 hecha" }).click();
+  await section(page, "Casa").getByRole("button", pendingButton("Arreglar la persiana")).click();
+  await expect(overdue.getByRole("button", doneButton("Arreglar la persiana"))).toBeVisible();
+});
+
+test("points in the detail: 1 / 3 / 5, locked while the task is done", async ({ page }) => {
+  const title = "Pagar el IBI";
+  await taskLink(page, title).click();
+  const sheet = page.getByRole("dialog", { name: title });
+  const points = sheet.getByRole("group", { name: "Puntos" });
+  await expect(points.getByRole("button", { name: "Grande: 3 puntos" })).toHaveAttribute("aria-pressed", "true");
+  await points.getByRole("button", { name: "Muy grande: 5 puntos" }).click();
+  await expect(points.getByRole("button", { name: "Muy grande: 5 puntos" })).toHaveAttribute("aria-pressed", "true");
+
+  await sheet.getByRole("button", { name: "Marcar como hecha" }).click();
+  await expect(pointsToast(page, "+5 para ti")).toBeVisible();
+  await expect(points.getByRole("button", { name: "Grande: 3 puntos" })).toBeDisabled();
+  await expect(sheet.getByRole("button", { name: /^Asignada a/ })).toBeDisabled();
+  await expect(sheet).toContainText("Está hecha: para cambiar a quién está asignada o sus puntos, desmárcala.");
+
+  // Back as it was.
+  await sheet.getByRole("button", { name: "Hecha" }).click();
+  await points.getByRole("button", { name: "Grande: 3 puntos" }).click();
+  await expect(points.getByRole("button", { name: "Grande: 3 puntos" })).toHaveAttribute("aria-pressed", "true");
+  await sheet.getByRole("button", { name: "Cerrar" }).click();
+  await expect(page.getByRole("listitem").filter({ has: taskLink(page, title) })).toContainText("3 puntos");
+});
+
+test("quick add: «vale 5» sets the points chip, which can be changed", async ({ page }) => {
+  const title = "Limpiar el horno";
+  await page.getByRole("button", { name: /^Añadir tarea/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Nueva tarea" });
+  await sheet.getByLabel("Qué hay que hacer").fill(`${title} vale 5`);
+  await expect(sheet.getByRole("button", { name: "Puntos: 5 puntos. Cambiar" })).toBeVisible();
+  await expect(sheet).toContainText(`Título: ${title}`);
+  await sheet.getByRole("button", { name: "Puntos: 5 puntos. Cambiar" }).click();
+  await page.getByRole("dialog", { name: "Puntos" }).getByRole("button", { name: "Grande · 3 puntos" }).click();
+  await sheet.getByRole("button", { name: "Crear tarea" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("listitem").filter({ has: taskLink(page, title) })).toContainText("3 puntos");
+  await deleteTask(page, title);
+});
+
 test("quick add by voice: hold + and talk", async ({ page }) => {
   const title = "Sacar la basura del garaje";
   await fakeSpeech(page, "Que Marcos saque la basura del garaje mañana a las nueve");
