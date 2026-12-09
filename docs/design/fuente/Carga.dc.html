@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pantalla de carga</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.wd-head{transform-box:fill-box;transform-origin:center;animation:wd-pop 2.8s cubic-bezier(.34,1.56,.64,1) infinite both}
+.wd-h2{animation-delay:.12s}
+.wd-body{stroke-dasharray:1;animation:wd-draw 2.8s cubic-bezier(.65,0,.35,1) infinite both}
+.wd-b2{animation-name:wd-draw2}
+.wd-over{animation:wd-over 2.8s ease infinite both}
+.wd-spark{transform-box:fill-box;transform-origin:0% 100%;animation:wd-spark 2.8s ease-out infinite both}
+.wd-word{animation:wd-word 2.8s ease-out infinite both}
+@keyframes wd-pop{0%{transform:scale(0);opacity:0}9%{transform:scale(1);opacity:1}88%{transform:scale(1);opacity:1}97%,100%{transform:scale(.9);opacity:0}}
+@keyframes wd-draw{0%,6%{stroke-dashoffset:1;opacity:0}7%{opacity:1}28%{stroke-dashoffset:0}88%{stroke-dashoffset:0;opacity:1}97%,100%{stroke-dashoffset:0;opacity:0}}
+@keyframes wd-draw2{0%,16%{stroke-dashoffset:1;opacity:0}17%{opacity:1}38%{stroke-dashoffset:0}88%{stroke-dashoffset:0;opacity:1}97%,100%{stroke-dashoffset:0;opacity:0}}
+@keyframes wd-over{0%,32%{opacity:0}42%,88%{opacity:1}97%,100%{opacity:0}}
+@keyframes wd-spark{0%,40%{transform:scale(0);opacity:0}47%{transform:scale(1.2);opacity:1}52%{transform:scale(1)}62%{transform:scale(1.15)}68%,88%{transform:scale(1);opacity:1}97%,100%{opacity:0}}
+@keyframes wd-word{0%,42%{opacity:0;transform:translateY(10px)}54%,88%{opacity:1;transform:translateY(0)}97%,100%{opacity:0;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.wd-head,.wd-body,.wd-over,.wd-spark,.wd-word{animation:none;stroke-dashoffset:0;opacity:1;transform:none}}
+</style>
+</helmet>
+<div role="status" aria-label="Cargando WeDo" style="width: 390px; height: 844px; box-sizing: border-box; background: #F7F5FB; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; font-family: Montserrat, system-ui, sans-serif">
+  <svg width="168" height="139" viewBox="-6 4 116 96" fill="none" aria-hidden="true">
+    <defs>
+      <mask id="wd-left" maskUnits="userSpaceOnUse" x="-20" y="-20" width="160" height="160">
+        <rect x="-20" y="-20" width="160" height="160" fill="black"></rect>
+        <path d="M10 80 C 10 66, 20 58, 30 58 C 36 58, 40 61, 44 65 L 52 73" stroke="white" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+      </mask>
+    </defs>
+    <path class="wd-body" pathLength="1" d="M10 80 C 10 66, 20 58, 30 58 C 36 58, 40 61, 44 65 L 52 73" stroke="#2475F5" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"></path>
+    <path class="wd-body wd-b2" pathLength="1" d="M52 73 L 60 65 C 64 61, 68 58, 74 58 C 84 58, 92 64, 92 74" stroke="#9452EE" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"></path>
+    <path class="wd-over" d="M52 73 L 60 65 C 64 61, 68 58, 74 58 C 84 58, 92 64, 92 74" stroke="#1E35A0" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" mask="url(#wd-left)"></path>
+    <circle class="wd-head" cx="29" cy="31" r="12.5" fill="#2475F5"></circle>
+    <circle class="wd-head wd-h2" cx="70" cy="30" r="12.5" fill="#9452EE"></circle>
+    <path class="wd-spark" d="M86 22 L92 10" stroke="#9452EE" stroke-width="5.5" stroke-linecap="round"></path>
+    <path class="wd-spark" d="M93 31 L104 25" stroke="#9452EE" stroke-width="5.5" stroke-linecap="round" style="animation-delay: .06s"></path>
+  </svg>
+  <span class="wd-word" style="font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1"><span style="color: #172B80">We</span><span style="color: #7435DC">Do</span></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

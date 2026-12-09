@@ -21,7 +21,9 @@ Diseño aprobado de las pantallas móviles (390×844). Es la referencia visual p
   | 13-cambiar-grupo-modal | Popover de «Casa ▾» | 1 |
   | 14-premio-editor-modal | Proponer / editar premio | P3 |
   | 15-canjear-modal | Confirmar el canje de un premio | P3 |
+  | 16-carga | Pantalla de carga (último fotograma; la animación está en `carga/`) | — |
   Los modales (05, 06, 07, 12, 13, 14, 15) se ven sobre un fondo oscurecido; en la app van encima de la pantalla desde la que se abren.
+- `carga/` — la animación de la pantalla de carga lista para copiar (`wedo-carga.html`) y cómo montarla (`README.md`).
 - `fuente/` — el código fuente del diseño (`*.dc.html`, formato del editor de diseño de Claude) y `canvas.json`. No es código de producción: úsalo para leer medidas, colores, textos y estados exactos cuando la captura no baste. La lógica de cada pantalla (datos de ejemplo, estados) está en el `<script>` final de cada archivo.
 
 Premios y puntos: ver `docs/premios.md` (las fases P1–P4). La píldora ⭐ de la cabecera y de las tareas sale en 01, 02, 04 y 09.
