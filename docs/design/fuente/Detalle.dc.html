@@ -57,6 +57,14 @@ body{margin:0}
           <span style="flex: 1; display: flex"><span style="{{catStyle}}"><span style="{{catDot}}"></span>{{catName}}</span></span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8C879C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
         </button>
+        <div role="group" aria-label="Puntos de la tarea" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-top: 1px solid #F0EDF6">
+          <span style="width: 92px; font-size: 13px; color: #5E5A70">Puntos</span>
+          <div style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+            <sc-for list="{{ptsOpts}}" as="o" hint-placeholder-count="3">
+              <button onClick="{{o.pick}}" aria-pressed="{{o.on}}" aria-label="{{o.label}}" style="{{o.style}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="#F5C155" stroke="#C98A12" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.2 1.2-6.4-4.7-4.4 6.4-.8z"></path></svg>{{o.value}}</button>
+            </sc-for>
+          </div>
+        </div>
         <button style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border: none; border-top: 1px solid #F0EDF6; background: transparent; text-align: left; cursor: pointer">
           <span style="width: 92px; font-size: 13px; color: #5E5A70">Repetir</span>
           <span style="flex: 1; font-size: 15px; font-weight: 500; color: #1C1836">No se repite</span>
@@ -134,7 +142,7 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
-      done: null,
+      done: null, pts: (props.task && props.task.pts) || 3,
       steps: (props.task && !/pan/i.test(props.task.title)) ? [] : [
         { text: 'Pan integral', on: true },
         { text: 'Plátanos', on: true },
@@ -166,6 +174,7 @@ class Component extends DCLogic {
       doneBtnStyle: 'height: 44px; padding: 0 16px; border-radius: 22px; display: flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; ' + (done ? 'background: #7435DC; color: #FFFFFF; border: 1px solid #7435DC' : 'background: #FFFFFF; color: #1C1836; border: 1px solid #D8D3E4'),
       toggle: () => { this.setState({ done: !done }); if (this.props.onToggle) this.props.onToggle(); },
       close: () => { if (this.props.onClose) this.props.onClose(); },
+      ptsOpts: [[1, 'Normal'], [3, 'Grande'], [5, 'Muy grande']].map((o) => { const on = this.state.pts === o[0]; return { value: o[0], label: o[0] + ' puntos, ' + o[1].toLowerCase(), on: on ? 'true' : 'false', pick: () => this.setState({ pts: o[0] }), style: 'height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 3px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; ' + (on ? 'background: #FFF1CC; color: #7A4A00; border: 2px solid #C98A12' : 'background: #FFFFFF; color: #4A4560; border: 1px solid #E6E2EF') }; }),
       stepsDone: steps.length ? steps.filter((s) => s.on).length + ' de ' + steps.length : 'Sin pasos todavía',
       steps: steps.map((s, i) => ({
         text: s.text, isOn: s.on, on: s.on ? 'true' : 'false',

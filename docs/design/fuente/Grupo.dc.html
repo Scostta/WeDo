@@ -27,6 +27,10 @@ button{font-family:inherit}
       <h1 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.1; color: #172B80">Grupo</h1>
     </div>
     <div style="display: flex; gap: 8px; align-items: center">
+      <a href="Grupo.dc.html" aria-label="Tienes 12 puntos. Ver premios" style="height: 36px; padding: 0 12px 0 9px; border-radius: 18px; background: #FFF1CC; color: #7A4A00; display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; text-decoration: none">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#F5C155" stroke="#C98A12" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.2 1.2-6.4-4.7-4.4 6.4-.8z"></path></svg>
+        12
+      </a>
       <button onClick="{{openAvisos}}" aria-label="Avisos, 3 sin leer" style="width: 44px; height: 44px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E6E2EF; display: flex; align-items: center; justify-content: center; position: relative; color: #1C1836; cursor: pointer">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
         <span style="position: absolute; top: 6px; right: 6px; min-width: 16px; height: 16px; border-radius: 8px; background: #B42318; color: #FFFFFF; font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center">3</span>
@@ -36,9 +40,10 @@ button{font-family:inherit}
   </header>
 
   <div style="padding: 4px 20px 12px">
-    <div role="tablist" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #ECE8F4; border-radius: 12px; padding: 4px">
+    <div role="tablist" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #ECE8F4; border-radius: 12px; padding: 4px">
       <button role="tab" aria-selected="{{isMembersAttr}}" onClick="{{showMembers}}" style="{{tabMembersStyle}}">Miembros</button>
       <button role="tab" aria-selected="{{isCatsAttr}}" onClick="{{showCats}}" style="{{tabCatsStyle}}">Categorías</button>
+      <button role="tab" aria-selected="{{isPrizesAttr}}" onClick="{{showPrizes}}" style="{{tabPrizesStyle}}">Premios</button>
     </div>
   </div>
 
@@ -92,6 +97,74 @@ button{font-family:inherit}
         Nueva categoría
       </button>
     </sc-if>
+    <sc-if value="{{isPrizes}}" hint-placeholder-val="{{false}}">
+      <div style="background: #FFF1CC; border-radius: 18px; padding: 14px 16px; display: flex; align-items: center; gap: 14px">
+        <span style="width: 48px; height: 48px; flex: none; border-radius: 24px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="#F5C155" stroke="#C98A12" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.2 1.2-6.4-4.7-4.4 6.4-.8z"></path></svg></span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 22px; font-weight: 800; color: #7A4A00; line-height: 1.1">{{balance}} puntos</span>
+          <span style="font-size: 12px; color: #7A4A00">Los ganas al completar tus tareas · +9 esta semana</span>
+        </div>
+      </div>
+
+      <sc-if value="{{hasPending}}" hint-placeholder-val="{{true}}">
+        <section style="display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; padding: 0 4px; font-size: 12px; font-weight: 600; color: #5E5A70; letter-spacing: 0.4px">POR ENTREGAR</h2>
+          <sc-for list="{{pending}}" as="r" hint-placeholder-count="1">
+            <div style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 16px; padding: 10px 10px 10px 14px; display: flex; align-items: center; gap: 12px">
+              <span style="width: 32px; height: 32px; flex: none; border-radius: 16px; background: #E9E4F5; color: #1C1836; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{r.initial}}</span>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 14px; line-height: 1.35"><strong>{{r.who}}</strong> canjeó <strong>{{r.title}}</strong></span>
+                <span style="font-size: 12px; color: #5E5A70">{{r.when}}</span>
+              </div>
+              <button onClick="{{r.deliver}}" style="height: 40px; padding: 0 12px; border-radius: 12px; border: none; background: #7435DC; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer">Entregado</button>
+            </div>
+          </sc-for>
+        </section>
+      </sc-if>
+
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; padding: 0 4px; font-size: 12px; font-weight: 600; color: #5E5A70; letter-spacing: 0.4px">PREMIOS DEL GRUPO</h2>
+        <sc-for list="{{prizes}}" as="p" hint-placeholder-count="5">
+          <div style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 16px; padding: 12px 12px 12px 14px; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span style="{{p.iconStyle}}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"></rect><path d="M12 8v13"></path><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"></path></svg>
+              </span>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                <span style="font-size: 15px; font-weight: 600; color: #1C1836">{{p.title}}</span>
+                <span style="font-size: 12px; color: #5E5A70">{{p.meta}}</span>
+              </div>
+              <span style="display: flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: #FFF1CC; color: #7A4A00; font-size: 14px; font-weight: 700"><svg width="14" height="14" viewBox="0 0 24 24" fill="#F5C155" stroke="#C98A12" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.2 1.2-6.4-4.7-4.4 6.4-.8z"></path></svg>{{p.cost}}</span>
+              <button onClick="{{p.edit}}" aria-label="{{p.editLabel}}" style="width: 36px; height: 44px; flex: none; border: none; background: transparent; color: #4A4560; display: flex; align-items: center; justify-content: center; cursor: pointer">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+              </button>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px">
+              <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+                <div style="height: 6px; border-radius: 3px; background: #F0EDF6; overflow: hidden"><div style="{{p.barStyle}}"></div></div>
+                <span style="{{p.hintStyle}}">{{p.hint}}</span>
+              </div>
+              <button onClick="{{p.redeem}}" aria-disabled="{{p.lockedAttr}}" style="{{p.btnStyle}}">Canjear</button>
+            </div>
+          </div>
+        </sc-for>
+      </section>
+      <button onClick="{{newPrize}}" style="height: 52px; border: 1.5px dashed #BFB8D0; border-radius: 16px; background: transparent; font-size: 15px; font-weight: 600; color: #1C1836; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+        Proponer premio
+      </button>
+
+      <section style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 16px; display: flex; flex-direction: column">
+        <h2 style="margin: 0; padding: 14px 14px 4px; font-size: 12px; font-weight: 600; color: #5E5A70; letter-spacing: 0.4px">REGLAS DEL GRUPO</h2>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 8px 14px 14px">
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+            <span id="lbl-confirm" style="font-size: 15px; font-weight: 500">Confirmar tareas antes de dar puntos</span>
+            <span style="font-size: 12px; color: #5E5A70; line-height: 1.35">Otra persona del grupo da el visto bueno a cada tarea hecha</span>
+          </div>
+          <button role="switch" aria-checked="{{confirmAttr}}" aria-labelledby="lbl-confirm" onClick="{{flipConfirm}}" style="{{confirmTrack}}"><span style="{{confirmKnob}}"></span></button>
+        </div>
+      </section>
+    </sc-if>
   </div>
 
   <nav aria-label="Principal" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 1px solid #E6E2EF; padding: 8px 12px 20px; display: flex; justify-content: space-around; align-items: flex-end; z-index: 5">
@@ -121,6 +194,16 @@ button{font-family:inherit}
       <dc-import name="Categorias" categories="{{categories}}" on-save="{{saveCats}}" on-close="{{closeEditor}}" hint-size="390px,844px"></dc-import>
     </div>
   </sc-if>
+  <sc-if value="{{prizeOpen}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="PremioEditor" prize="{{editing}}" on-save="{{savePrize}}" on-delete="{{deletePrize}}" on-close="{{closePrize}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
+  <sc-if value="{{redeeming}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <dc-import name="Canjear" prize="{{redeeming}}" balance="{{balance}}" on-confirm="{{confirmRedeem}}" on-close="{{closeRedeem}}" hint-size="390px,844px"></dc-import>
+    </div>
+  </sc-if>
   <sc-if value="{{showAvisos}}" hint-placeholder-val="{{false}}">
     <div style="position: absolute; inset: 0; z-index: 20">
       <dc-import name="Avisos" on-close="{{closeAvisos}}" hint-size="390px,844px"></dc-import>
@@ -138,12 +221,20 @@ button{font-family:inherit}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["categorias","miembros"],"default":"categorias"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["premios","categorias","miembros"],"default":"premios"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
-      tab: null, editorOpen: false,
+      tab: null, editorOpen: false, prizeId: undefined, redeemId: null, balance: 12, confirm: false,
+      prizes: [
+        { id: 'peli', title: 'Elijo la peli del viernes', cost: 5, onlyFor: null, repeatable: true, color: 'pink' },
+        { id: 'fregar', title: 'Me libro de fregar un día', cost: 10, onlyFor: null, repeatable: true, color: 'teal', mine: true },
+        { id: 'desayuno', title: 'Desayuno en la cama', cost: 15, onlyFor: null, repeatable: true, color: 'amber' },
+        { id: 'cena', title: 'Cena fuera, elijo yo el sitio', cost: 30, onlyFor: null, repeatable: true, color: 'indigo', mine: true },
+        { id: 'acuarelas', title: 'Kit de acuarelas', cost: 25, onlyFor: 'Lucía', repeatable: false, color: 'lime' }
+      ],
+      pending: [{ id: 'r1', who: 'Patricia', title: 'Elijo la peli del viernes', when: 'Ayer, 21:40' }],
       categories: [
         { id: 'casa', name: 'Casa', color: 'teal', done: 5, total: 8 },
         { id: 'compra', name: 'Compra', color: 'amber', done: 3, total: 3 },
@@ -170,8 +261,11 @@ class Component extends DCLogic {
       indigo: { bg: '#DCEEFD', fg: '#12507F', dot: '#6BB6F0' },
       lime: { bg: '#EAF6D3', fg: '#3D5F0E', dot: '#A6D45C' }
     };
-    const tab = this.state.tab || this.props.tab || 'categorias';
+    const tab = this.state.tab || this.props.tab || 'premios';
     const isCats = tab === 'categorias';
+    const isPrizes = tab === 'premios';
+    const st = this.state;
+    const me = 'Sergio';
     const seg = (on) => 'height: 40px; border: none; border-radius: 9px; font-size: 14px; cursor: pointer; ' + (on ? 'background: #FFFFFF; font-weight: 600; color: #1C1836' : 'background: transparent; font-weight: 500; color: #4A4560');
     const members = [
       { name: 'Sergio (tú)', initial: 'S', color: '#7435DC', role: 'Administrador', pending: 2 },
@@ -180,10 +274,49 @@ class Component extends DCLogic {
       { name: 'Marcos', initial: 'M', color: '#7C3AED', role: 'Miembro', pending: 4 }
     ];
     return Object.assign(this.chrome(), {
-      isCats: isCats, isMembers: !isCats,
-      isCatsAttr: isCats ? 'true' : 'false', isMembersAttr: isCats ? 'false' : 'true',
-      tabCatsStyle: seg(isCats), tabMembersStyle: seg(!isCats),
+      isCats: isCats, isMembers: !isCats && !isPrizes, isPrizes: isPrizes,
+      isCatsAttr: isCats ? 'true' : 'false', isMembersAttr: (!isCats && !isPrizes) ? 'true' : 'false', isPrizesAttr: isPrizes ? 'true' : 'false',
+      tabCatsStyle: seg(isCats), tabMembersStyle: seg(!isCats && !isPrizes), tabPrizesStyle: seg(isPrizes),
       showCats: () => this.setState({ tab: 'categorias' }),
+      showPrizes: () => this.setState({ tab: 'premios' }),
+      balance: st.balance,
+      hasPending: st.pending.length > 0,
+      pending: st.pending.map((r) => ({ who: r.who, initial: r.who[0], title: r.title, when: r.when, deliver: () => this.setState({ pending: st.pending.filter((x) => x.id !== r.id) }) })),
+      prizes: st.prizes.map((p) => {
+        const pal = PAL[p.color] || PAL.slate;
+        const forOther = p.onlyFor && p.onlyFor !== me;
+        const ok = !forOther && st.balance >= p.cost;
+        const pct = Math.min(100, Math.round(st.balance / p.cost * 100));
+        return {
+          title: p.title, cost: p.cost,
+          meta: (p.onlyFor ? 'Solo para ' + p.onlyFor : 'Para todos') + ' · ' + (p.repeatable ? 'se puede repetir' : 'una sola vez'),
+          editLabel: 'Editar ' + p.title,
+          lockedAttr: ok ? 'false' : 'true',
+          hint: forOther ? 'Reservado para ' + p.onlyFor : ok ? 'Ya lo puedes canjear' : 'Te faltan ' + (p.cost - st.balance) + ' puntos',
+          hintStyle: 'font-size: 12px; font-weight: ' + (ok ? '600; color: #0B5C4A' : '500; color: #5E5A70'),
+          barStyle: 'height: 6px; border-radius: 3px; width: ' + (forOther ? 0 : pct) + '%; background: ' + (ok ? '#5CC9A7' : '#F5C155'),
+          iconStyle: 'width: 40px; height: 40px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: ' + pal.bg + '; color: ' + pal.fg,
+          btnStyle: 'height: 40px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: ' + (ok ? 'pointer' : 'not-allowed') + '; ' + (ok ? 'border: none; background: #7435DC; color: #FFFFFF' : 'border: 1px solid #E6E2EF; background: #F7F5FB; color: #8C879C'),
+          redeem: () => { if (ok) this.setState({ redeemId: p.id }); },
+          edit: () => this.setState({ prizeId: p.id })
+        };
+      }),
+      newPrize: () => this.setState({ prizeId: null }),
+      prizeOpen: st.prizeId !== undefined,
+      editing: st.prizeId ? st.prizes.find((p) => p.id === st.prizeId) : { isNew: true },
+      closePrize: () => this.setState({ prizeId: undefined }),
+      savePrize: (p) => this.setState({ prizeId: undefined, prizes: st.prizeId ? st.prizes.map((x) => x.id === st.prizeId ? Object.assign({}, x, p) : x) : st.prizes.concat([Object.assign({ id: 'p' + Date.now(), mine: true }, p)]) }),
+      deletePrize: () => this.setState({ prizeId: undefined, prizes: st.prizes.filter((x) => x.id !== st.prizeId) }),
+      redeeming: st.redeemId ? st.prizes.find((p) => p.id === st.redeemId) : null,
+      closeRedeem: () => this.setState({ redeemId: null }),
+      confirmRedeem: () => {
+        const p = st.prizes.find((x) => x.id === st.redeemId);
+        this.setState({ redeemId: null, balance: st.balance - p.cost, pending: [{ id: 'r' + Date.now(), who: 'Tú', title: p.title, when: 'Ahora' }].concat(st.pending), prizes: p.repeatable ? st.prizes : st.prizes.filter((x) => x.id !== p.id) });
+      },
+      confirmAttr: st.confirm ? 'true' : 'false',
+      flipConfirm: () => this.setState({ confirm: !st.confirm }),
+      confirmTrack: 'width: 52px; height: 32px; flex: none; border-radius: 16px; border: none; padding: 0; position: relative; cursor: pointer; background: ' + (st.confirm ? '#7435DC' : '#D8D3E4'),
+      confirmKnob: 'position: absolute; top: 3px; left: ' + (st.confirm ? '23px' : '3px') + '; width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.25)',
       showMembers: () => this.setState({ tab: 'miembros' }),
       members: members.map((m, i) => Object.assign({}, m, {
         rowStyle: 'display: flex; align-items: center; gap: 12px; padding: 12px 14px; ' + (i ? 'border-top: 1px solid #F0EDF6' : ''),

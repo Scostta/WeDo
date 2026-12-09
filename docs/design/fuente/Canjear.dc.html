@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Canjear premio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; font-family: Montserrat, system-ui, sans-serif; color: #1C1836; background: rgba(28,24,54,0.45); display: flex; align-items: center; justify-content: center; padding: 24px">
+  <button onClick="{{close}}" aria-label="Cancelar" style="position: absolute; inset: 0; border: none; background: transparent; cursor: pointer"></button>
+
+  <section role="dialog" aria-label="Canjear premio" style="position: relative; width: 100%; background: #FFFFFF; border-radius: 28px; padding: 28px 22px 22px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.25)">
+    <span style="{{iconStyle}}">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"></rect><path d="M12 8v13"></path><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"></path></svg>
+    </span>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; font-weight: 600; color: #5E5A70">¿Canjear este premio?</span>
+      <h2 style="margin: 0; font-size: 22px; font-weight: 700; color: #172B80; line-height: 1.25">{{title}}</h2>
+    </div>
+    <div style="width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #F7F5FB; border-radius: 16px; padding: 12px 0">
+      <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #5E5A70">Tienes</span><span style="font-size: 18px; font-weight: 700">{{balance}}</span></div>
+      <div style="display: flex; flex-direction: column; gap: 2px; border-left: 1px solid #E6E2EF; border-right: 1px solid #E6E2EF"><span style="font-size: 11px; color: #5E5A70">Cuesta</span><span style="font-size: 18px; font-weight: 700; color: #7A4A00; display: flex; align-items: center; justify-content: center; gap: 3px"><svg width="16" height="16" viewBox="0 0 24 24" fill="#F5C155" stroke="#C98A12" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.2 1.2-6.4-4.7-4.4 6.4-.8z"></path></svg>{{cost}}</span></div>
+      <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #5E5A70">Te quedan</span><span style="font-size: 18px; font-weight: 700">{{left}}</span></div>
+    </div>
+    <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #4A4560">Avisaremos al grupo para que alguien te lo dé. Cuando lo tengas, se marca como entregado.</p>
+    <div style="width: 100%; display: flex; gap: 10px">
+      <button onClick="{{close}}" style="flex: 1; height: 52px; border-radius: 14px; border: 1px solid #D8D3E4; background: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600; color: #1C1836; cursor: pointer">Ahora no</button>
+      <button onClick="{{confirm}}" style="flex: 1.4; height: 52px; border-radius: 14px; border: none; background: #7435DC; font: inherit; font-size: 15px; font-weight: 600; color: #FFFFFF; cursor: pointer">Canjear</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"prize":{"editor":null},"balance":{"editor":null},"onConfirm":{"editor":null},"onClose":{"editor":null},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const PAL = {
+      teal: { bg: '#DDF5EC', fg: '#0B5C4A', dot: '#5CC9A7' },
+      amber: { bg: '#FFF1CC', fg: '#7A4A00', dot: '#F5C155' },
+      slate: { bg: '#E8EBF2', fg: '#3A4660', dot: '#9AA6BD' },
+      pink: { bg: '#FDE2EC', fg: '#9B1C4E', dot: '#F28AB2' },
+      indigo: { bg: '#DCEEFD', fg: '#12507F', dot: '#6BB6F0' },
+      lime: { bg: '#EAF6D3', fg: '#3D5F0E', dot: '#A6D45C' }
+    };
+    const p = this.props.prize || { title: 'Elijo la peli del viernes', cost: 5, color: 'pink' };
+    const bal = this.props.balance == null ? 12 : this.props.balance;
+    const pal = PAL[p.color] || PAL.slate;
+    return {
+      title: p.title, cost: p.cost, balance: bal, left: bal - p.cost,
+      iconStyle: 'width: 72px; height: 72px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: ' + pal.bg + '; color: ' + pal.fg,
+      close: () => { if (this.props.onClose) this.props.onClose(); },
+      confirm: () => { if (this.props.onConfirm) this.props.onConfirm(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

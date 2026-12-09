@@ -94,18 +94,19 @@ Reglas:
 - Si se borra una categoría, sus tareas quedan con `category` vacía ("Sin categoría").
 - Una tarea está **vencida** si no está hecha y `due_at` ya pasó; una de **todo el día** no vence hasta que acaba su día (Europe/Madrid). La regla vive en `isOverdue` (`lib/dates`): úsala, no la reescribas.
 - `repeat_rule`: solo `daily | weekly | monthly` (texto simple, sin RRULE). Al completar una tarea que se repite, se crea la siguiente.
+- **Premios y puntos**: especificación completa en `docs/premios.md` (colecciones `rewards`, `point_events`, `reward_redemptions`; `tasks.points`, `groups.confirm_points`). El saldo es la suma de `point_events` y solo lo escriben hooks y rutas.
 
 ## Reglas de UX (vienen del diseño aprobado)
 
-Diseño de referencia: **`docs/design/`** (capturas de las 13 pantallas en `pantallas/`, fuente del diseño en `fuente/`; ver su README). Antes de maquetar una pantalla, abre su captura. Resumen de lo que no se negocia:
+Diseño de referencia: **`docs/design/`** (capturas de las 15 pantallas en `pantallas/`, fuente del diseño en `fuente/`; ver su README). Antes de maquetar una pantalla, abre su captura. Resumen de lo que no se negocia:
 
 - **Barra inferior de 5 huecos**: Tareas · Timeline · **+** (centro) · Resumen · Grupo. No se añaden más pestañas.
 - **Grupos como en Tricount**: `/grupos` es la lista; dentro de un grupo todo cuelga de `/<id del grupo>/…` (nada de «grupo activo» en cookie: la cookie `wedo_group` solo recuerda el último abierto, y `/` —el icono de la app— lleva ahí). **Atrás siempre vuelve a la lista**: la flecha de la cabecera, las pestañas navegan con `replace` y, si se aterriza directo en un grupo, `lib/history.ts` mete `/grupos` debajo. Las Server Actions de un grupo reciben su `groupId` y comprueban que soy miembro (`getActiveGroup(groupId)`); en el cliente, `useGroupId()`/`useGroupHref()` (`lib/use-group.ts`).
 - **Ajustes del grupo** (hoja): con el ⚙ junto a Miembros/Categorías en Grupo, o manteniendo pulsado (clic derecho en ordenador) un grupo en `/grupos`. Nombre e icono (cualquier miembro) y **Borrar el grupo** (solo un admin, escribiendo su nombre; se borra para todos). No hay «salir del grupo».
 - **Admins**: quien crea el grupo es admin. En Grupo › Miembros, un admin puede **hacer admin** (o quitárselo) a otro miembro que ya ha entrado; nadie se lo quita a sí mismo, así que siempre queda al menos uno.
 - **Icono del grupo**: un **emoji** elegido con el teclado del móvil, como en WhatsApp: el cuadrado pequeño junto al nombre (en los ajustes del grupo y al crearlo) es un campo que solo acepta un emoji; vacío = la inicial. El color de fondo sale del id del grupo (`groupColor`).
-- **Cabecera común** en las 4 pestañas: a la izquierda «‹ [icono] Nombre del grupo» (vuelve a `/grupos`) y el título; a la derecha la campana (abre los avisos en un popover) y el avatar (abre perfil → Ajustes).
-- **Segunda fila** con los controles propios de cada pantalla: Mías/Todos + filtros (Tareas), Día/Semana (Timeline), semana anterior/siguiente (Resumen), Miembros/Categorías (Grupo).
+- **Cabecera común** en las 4 pestañas: a la izquierda «‹ [icono] Nombre del grupo» (vuelve a `/grupos`) y el título; a la derecha la píldora ⭐ con tu saldo de puntos (lleva a Grupo › Premios), la campana (abre los avisos en un popover) y el avatar (abre perfil → Ajustes).
+- **Segunda fila** con los controles propios de cada pantalla: Mías/Todos + filtros (Tareas), Día/Semana (Timeline), semana anterior/siguiente (Resumen), Miembros/Categorías/Premios (Grupo, se abre en Premios).
 - **Regla de color**: el color siempre es la **categoría**. Las personas son siempre **avatares neutros** (inicial sobre `#E9E4F5`). Nunca se mezclan.
 - **Tareas**: agrupadas por categoría. Las vencidas van en un bloque rojo arriba del todo. Las hechas, plegadas al final de cada grupo. Se arrastran entre categorías.
 - **Timeline**: vista Día (tira de 7 días + línea "ahora") y vista Semana (arrastrar una tarea a otro día cambia la fecha).
