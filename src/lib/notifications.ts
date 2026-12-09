@@ -10,6 +10,7 @@ export const NOTIFICATION_TYPES = [
   "reward_redeemed",
   "reward_delivered",
   "reward_price_changed",
+  "points_to_confirm",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -35,9 +36,13 @@ export type AppNotification = {
     newCost?: number;
     rewardId?: string;
     redemptionId?: string;
+    points?: number;
+    assignee?: string;
   };
   /** A redemption that's no longer pending: no «Ya se lo he dado». */
   settled?: "delivered" | "cancelled";
+  /** A «Confirmar» whose task was marked pending again: nothing to confirm. */
+  undone?: boolean;
   readAt: string | null;
   respondedAt: string | null;
   createdAt: string;
@@ -137,6 +142,15 @@ export function describeNotification(n: AppNotification, now: Date): { segments:
         ],
         meta: ago,
       };
+    case "points_to_confirm":
+      return {
+        segments: [
+          { text: p.assignee ?? "Alguien", strong: true },
+          { text: " ha completado " },
+          { text: title, strong: true },
+        ],
+        meta: `${plural(p.points ?? 1, "punto", "puntos")} por confirmar · ${ago}`,
+      };
     case "daily_digest":
       return {
         segments: [
@@ -193,6 +207,12 @@ export function pushMessage(n: AppNotification, now: Date): PushMessage {
         ...base,
         title: `Nuevo precio: ${p.title ?? "un premio"}`,
         body: `${p.by || "Alguien"} lo ha cambiado de ${p.oldCost} a ${p.newCost} puntos.`,
+      };
+    case "points_to_confirm":
+      return {
+        ...base,
+        title: "¿Confirmas una tarea?",
+        body: `${p.assignee ?? "Alguien"} ha completado «${title}»: ${plural(p.points ?? 1, "punto", "puntos")}.`,
       };
     case "daily_digest":
       return {

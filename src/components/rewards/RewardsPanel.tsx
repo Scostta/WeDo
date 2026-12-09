@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Gift, Pencil, Plus } from "lucide-react";
-import { cancelRedemption, deliverRedemption } from "@/app/actions/rewards";
+import { cancelRedemption, deliverRedemption, setConfirmPoints } from "@/app/actions/rewards";
 import { Avatar } from "@/components/Avatar";
 import { PointsPill, PointsStar } from "@/components/Points";
 import { Toast, useFlash } from "@/components/Toast";
@@ -171,6 +171,34 @@ export function RewardsPanel({ data, members, groupId }: { data: RewardsData; me
         <button type="button" onClick={() => setEditing("new")} className={`${secondaryButtonClass} gap-2`}>
           <Plus aria-hidden size={18} />
           Proponer premio
+        </button>
+      </section>
+
+      <section aria-label="Confirmación de tareas" className={`${card} px-3.5 py-1`}>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={data.confirmPoints}
+          aria-describedby="confirm-points-desc"
+          disabled={!data.isAdmin || pending}
+          onClick={() => act(() => setConfirmPoints(groupId, !data.confirmPoints))}
+          className={`flex min-h-16 w-full items-center gap-3 rounded-xl py-2 text-left disabled:cursor-not-allowed ${focusRing}`}
+        >
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-[15px] leading-snug font-medium text-ink">Confirmar tareas antes de dar puntos</span>
+            <span id="confirm-points-desc" className="text-xs text-ink-2">
+              Los puntos de una tarea se suman cuando otra persona confirma que está hecha.
+              {data.isAdmin ? "" : " Solo un admin puede cambiarlo."}
+            </span>
+          </span>
+          <span
+            aria-hidden
+            className={`relative h-[30px] w-[52px] shrink-0 rounded-full transition-colors ${data.confirmPoints ? "bg-primary" : "bg-border"} ${data.isAdmin ? "" : "opacity-60"}`}
+          >
+            <span
+              className={`absolute top-[3px] size-6 rounded-full bg-surface shadow transition-[left] ${data.confirmPoints ? "left-[25px]" : "left-[3px]"}`}
+            />
+          </span>
         </button>
       </section>
 

@@ -52,7 +52,7 @@ export type CommentRecord = Base & { task: string; user: string; body: string; c
 export type NotificationRecord = Base & {
   user: string;
   group: string;
-  type: "assigned" | "reminder" | "done" | "comment" | "daily_digest" | "reward_redeemed" | "reward_delivered" | "reward_price_changed";
+  type: "assigned" | "reminder" | "done" | "comment" | "daily_digest" | "reward_redeemed" | "reward_delivered" | "reward_price_changed" | "points_to_confirm";
   task: string;
   payload: Record<string, unknown> | null;
   read_at: string;

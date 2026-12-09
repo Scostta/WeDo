@@ -42,6 +42,7 @@ const PREF: Record<NotificationType, keyof Prefs> = {
   reward_redeemed: "on_rewards",
   reward_delivered: "on_rewards",
   reward_price_changed: "on_rewards",
+  points_to_confirm: "on_rewards",
 };
 
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;

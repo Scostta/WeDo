@@ -14,6 +14,8 @@ export type PendingRedemption = { id: string; title: string; cost: number; userI
 export type RewardsData = {
   me: string;
   isAdmin: boolean;
+  /** Points only after someone else confirms the task. */
+  confirmPoints: boolean;
   balance: number;
   /** Earned from tasks this week (Monday to Sunday, Madrid). */
   weekPoints: number;
@@ -106,6 +108,7 @@ export const getRewardsData = cache(async (groupId: string): Promise<RewardsData
   return {
     me: user.id,
     isAdmin: active.role === "admin",
+    confirmPoints: active.confirmPoints,
     balance: balanceOf(mine),
     weekPoints: weekPoints(mine, weekStart(localDate(new Date()))),
     groupWeekly: await groupPace(active.id, members.filter((m) => m.joined).length),

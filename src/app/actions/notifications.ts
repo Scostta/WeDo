@@ -84,6 +84,28 @@ export async function deliverFromNotification(notificationId: string): Promise<A
   return {};
 }
 
+/** «Confirmar» on a done task: its points go to its assignee (once), and this notice is answered. */
+export async function confirmFromNotification(notificationId: string): Promise<ActionResult> {
+  if (!id.safeParse(notificationId).success) return { error: ERROR };
+  const pb = await createClient();
+  try {
+    const n = await pb.collection("notifications").getOne<NotificationRecord>(notificationId);
+    if (n.type !== "points_to_confirm" || !n.task) return { error: ERROR };
+    try {
+      await pb.send(`/api/wedo/tasks/${n.task}/confirm`, { method: "POST" });
+    } catch (error) {
+      // 409: someone else confirmed it a moment ago, or it's pending again. Nothing left to do.
+      if ((error as { status?: number }).status !== 409) throw error;
+    }
+    const now = new Date().toISOString();
+    await pb.collection("notifications").update(n.id, { responded_at: now, read_at: now });
+  } catch {
+    return { error: "No se ha podido confirmar. Vuelve a probar." };
+  }
+  refreshAllScreens();
+  return {};
+}
+
 /** «Reasignar» on an assignment: the task goes to someone else (who gets their own notification). */
 export async function reassignFromNotification(notificationId: string, assigneeId: string): Promise<ActionResult> {
   const input = z.object({ notificationId: id, assigneeId: id }).safeParse({ notificationId, assigneeId });

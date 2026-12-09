@@ -48,6 +48,19 @@ export async function saveReward(groupId: string, input: RewardInput): Promise<R
   return {};
 }
 
+/** «Confirmar tareas antes de dar puntos»: only admins (pb_hooks). */
+export async function setConfirmPoints(groupId: string, on: boolean): Promise<RewardResult> {
+  const { active } = await getActiveGroup(pbId.parse(groupId));
+  if (active.role !== "admin") return { error: "Solo un admin puede cambiarlo." };
+  try {
+    await (await createClient()).collection("groups").update(active.id, { confirm_points: Boolean(on) });
+  } catch {
+    return { error: "No se ha podido cambiar. Vuelve a probar." };
+  }
+  refreshAllScreens();
+  return {};
+}
+
 /** Only its author or an admin (pb_hooks). */
 export async function deleteReward(rewardId: string): Promise<RewardResult> {
   const id = pbId.safeParse(rewardId);

@@ -22,3 +22,10 @@ describe("points", () => {
     expect(completedToast(1, "p", "me", "Patricia")).toBe("+1 para Patricia");
   });
 });
+
+describe("points to confirm", () => {
+  it("the toast says they wait for someone", () => {
+    expect(completedToast(3, "p", "me", "Patricia", true)).toBe("+3 para Patricia cuando alguien lo confirme");
+    expect(completedToast(1, "me", "me", "Patricia", true)).toBe("+1 para ti cuando alguien lo confirme");
+  });
+});

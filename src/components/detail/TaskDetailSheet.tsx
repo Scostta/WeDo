@@ -111,7 +111,7 @@ export function TaskDetailSheet({
   members: Member[];
   me: string;
   nowIso: string;
-  /** The group confirms tasks before giving points: no «+N» when completing. */
+  /** The group confirms tasks before giving points: «+N … cuando alguien lo confirme». */
   confirmPoints?: boolean;
 }) {
   const router = useRouter();
@@ -212,7 +212,7 @@ export function TaskDetailSheet({
         type="button"
         aria-pressed={done}
         onClick={() => {
-          if (!done && !confirmPoints) setEarned(completedToast(task.points, task.assigneeId, me, name(task.assigneeId)));
+          if (!done) setEarned(completedToast(task.points, task.assigneeId, me, name(task.assigneeId), confirmPoints));
           run({ doneAt: done ? null : new Date().toISOString() }, () => setTaskDone(task.id, !done));
         }}
         className={`flex h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold ${

@@ -212,6 +212,17 @@ describe("reward notifications", () => {
     );
   });
 
+  it("a task to confirm: in the bell and in push (it opens the task)", () => {
+    const n: AppNotification = { ...base, type: "points_to_confirm", payload: { title: "Bajar la basura", points: 3, assignee: "Marcos" } };
+    expect(text(n)).toBe("Marcos ha completado Bajar la basura");
+    expect(describeNotification(n, now).meta).toBe("3 puntos por confirmar · hace 5 min");
+    expect(pushMessage(n, now)).toMatchObject({
+      title: "¿Confirmas una tarea?",
+      body: "Marcos ha completado «Bajar la basura»: 3 puntos.",
+      url: "/g/tareas?tarea=t1",
+    });
+  });
+
   it("push texts, opening Grupo › Premios", () => {
     expect(pushMessage(reward("reward_redeemed", { by: "Lucía", title: "Cine", cost: 10 }), now)).toMatchObject({
       title: "Lucía ha canjeado un premio",

@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { AlarmClock, Bell, ChevronRight, Settings, Sun, X } from "lucide-react";
 import {
   acceptAssignment,
+  confirmFromNotification,
   deliverFromNotification,
   markAllRead,
   markRead,
@@ -28,7 +29,7 @@ function Leading({ n }: { n: AppNotification }) {
       </span>
     );
   }
-  if (n.type.startsWith("reward_")) {
+  if (n.type.startsWith("reward_") || n.type === "points_to_confirm") {
     return (
       <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-cat-amber-bg">
         <PointsStar size={18} />
@@ -193,6 +194,20 @@ export function NotificationsPopover({ inbox, me, nowIso }: { inbox: Inbox; me: 
                             Ya se lo he dado
                           </button>
                         </div>
+                      ) : n.type === "points_to_confirm" && !n.respondedAt && !n.undone ? (
+                        <div className="flex gap-2 pl-[52px]">
+                          <button
+                            type="button"
+                            onClick={() => run(() => confirmFromNotification(n.id))}
+                            className={`${primaryButtonBase} h-11 text-sm`}
+                          >
+                            Confirmar
+                          </button>
+                        </div>
+                      ) : n.type === "points_to_confirm" ? (
+                        <span className="pl-[52px] text-xs font-medium text-ink-2">
+                          {n.respondedAt ? "Confirmado" : "Ya no está hecha"}
+                        </span>
                       ) : n.type === "reward_redeemed" ? (
                         <span className="pl-[52px] text-xs font-medium text-ink-2">
                           {n.settled === "cancelled" ? "Canje cancelado" : "Entregado"}

@@ -126,3 +126,66 @@ test("cancelling a redemption gives the points back", async ({ page }) => {
   await expect(balanceCard(page)).toContainText("5 puntos");
   await expect(rewardCard(page, "Helado")).toContainText("Ya lo puedes canjear");
 });
+
+test("confirming tasks first: only admins switch it; someone else confirms from the bell", async ({ page, browser }) => {
+  test.slow();
+  const name = `Confirmar ${Date.now()}`;
+  const title = "Limpiar los cristales";
+
+  // Irene (admin) and Jon.
+  await page.goto("/grupos/nuevo");
+  await page.getByLabel("Nombre del grupo").fill(name);
+  await page.getByLabel("Tu nombre", { exact: true }).fill("Irene");
+  await page.getByLabel("Participante 1", { exact: true }).fill("Jon");
+  await page.getByRole("button", { name: "Crear grupo de 2" }).click();
+  const share = page.getByRole("region", { name: "Invita a los demás" });
+  const text = (await share.locator("p", { hasText: "/unirse/" }).textContent())!;
+  const jon = await newSignedOutPage(browser);
+  await jon.goto(text.slice(text.indexOf("/unirse/")));
+  await jon.getByRole("button", { name: "Soy Jon" }).click();
+  await expect(jon).toHaveURL(/\/tareas$/);
+
+  const pb = serviceClient();
+  const group = await pb.collection("groups").getFirstListItem(pb.filter("name = {:name}", { name }));
+  const irene = await pb
+    .collection("group_members")
+    .getFirstListItem(pb.filter("group = {:g} && display_name = 'Irene'", { g: group.id }));
+  await pb.collection("tasks").create({
+    group: group.id,
+    title,
+    assignee: irene.user,
+    created_by: irene.user,
+    points: 3,
+    remind_minutes: -1,
+  });
+
+  // Jon isn't an admin: he can't switch it.
+  await jon.goto(`/${group.id}/grupo`);
+  const his = jon.getByRole("switch", { name: "Confirmar tareas antes de dar puntos" });
+  await expect(his).toBeDisabled();
+  await expect(jon.getByRole("region", { name: "Confirmación de tareas" })).toContainText("Solo un admin puede cambiarlo.");
+
+  await page.goto(`/${group.id}/grupo`);
+  const mine = page.getByRole("switch", { name: "Confirmar tareas antes de dar puntos" });
+  await mine.click();
+  await expect(mine).toHaveAttribute("aria-checked", "true");
+
+  // Irene completes her task: the points wait for someone else.
+  await page.goto(`/${group.id}/tareas`);
+  await page.getByRole("button", { name: `Marcar «${title}» como hecha` }).click();
+  await expect(page.getByRole("status").filter({ hasText: "+3 para ti cuando alguien lo confirme" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("banner").getByRole("link", { name: `Tus puntos en ${name}: 0` })).toBeVisible();
+
+  // Jon confirms from the bell.
+  await jon.goto(`/${group.id}/tareas`);
+  await expect(bell(jon)).toHaveAccessibleName(/^Avisos, \d+ sin leer$/, { timeout: 10_000 });
+  await bell(jon).click();
+  const item = inbox(jon).getByRole("listitem").filter({ hasText: `Irene ha completado ${title}` });
+  await expect(item).toContainText("3 puntos por confirmar");
+  await item.getByRole("button", { name: "Confirmar" }).click();
+  await expect(item).toContainText("Confirmado");
+
+  await page.reload();
+  await expect(page.getByRole("banner").getByRole("link", { name: `Tus puntos en ${name}: 3` })).toBeVisible();
+});

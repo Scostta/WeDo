@@ -4,7 +4,7 @@ import { anyOf } from "@/lib/pb/filter";
 import type { AppNotification } from "@/lib/notifications";
 import { fromPbDate, fromPbMinutes } from "@/lib/pb/convert";
 import { createClient } from "@/lib/pb/server";
-import type { MemberRecord, NotificationRecord, PrefsRecord, RedemptionRecord } from "@/lib/pb/types";
+import type { MemberRecord, NotificationRecord, PrefsRecord, RedemptionRecord, TaskRecord } from "@/lib/pb/types";
 import type { Prefs } from "@/lib/push/deliver";
 
 export type Inbox = {
@@ -52,6 +52,18 @@ export const getInbox = cache(async (): Promise<Inbox> => {
       const s = status.get(n.payload.redemptionId ?? "");
       if (n.type === "reward_redeemed" && s && s !== "pending") n.settled = s;
     }
+  }
+
+  // «Confirmar» on a task that's pending again: nothing to confirm.
+  const toConfirm = [
+    ...new Set(items.filter((n) => n.type === "points_to_confirm" && !n.respondedAt && n.taskId).map((n) => n.taskId!)),
+  ];
+  if (toConfirm.length) {
+    const tasks = await pb
+      .collection("tasks")
+      .getFullList<Pick<TaskRecord, "id" | "done_at">>({ filter: anyOf(pb, toConfirm, "id"), fields: "id,done_at" });
+    const done = new Set(tasks.filter((t) => t.done_at).map((t) => t.id));
+    for (const n of items) if (n.type === "points_to_confirm" && n.taskId && !done.has(n.taskId)) n.undone = true;
   }
 
   const groups = [

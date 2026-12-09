@@ -18,7 +18,16 @@ export function balanceOf(events: { delta: number }[]): number {
   return events.reduce((sum, e) => sum + e.delta, 0);
 }
 
-/** What the toast says when a task is completed: «+3 para ti», «+1 para Patricia». */
-export function completedToast(points: number, assigneeId: string, me: string, assigneeName: string): string {
-  return `+${points} para ${assigneeId === me ? "ti" : assigneeName}`;
+/**
+ * What the toast says when a task is completed: «+3 para ti», «+1 para
+ * Patricia», and «… cuando alguien lo confirme» in groups that confirm first.
+ */
+export function completedToast(
+  points: number,
+  assigneeId: string,
+  me: string,
+  assigneeName: string,
+  toConfirm = false,
+): string {
+  return `+${points} para ${assigneeId === me ? "ti" : assigneeName}${toConfirm ? " cuando alguien lo confirme" : ""}`;
 }

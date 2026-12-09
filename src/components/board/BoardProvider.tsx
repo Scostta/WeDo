@@ -124,8 +124,10 @@ export function BoardProvider({
       memberName: (userId) => names.get(userId) ?? "Alguien",
       toggleDone: (task) => {
         const done = !task.doneAt;
-        if (done && !group.confirmPoints) {
-          setEarned(completedToast(task.points, task.assigneeId, me, names.get(task.assigneeId) ?? "Alguien"));
+        if (done) {
+          setEarned(
+            completedToast(task.points, task.assigneeId, me, names.get(task.assigneeId) ?? "Alguien", group.confirmPoints),
+          );
         }
         run({ id: task.id, patch: { doneAt: done ? new Date().toISOString() : null } }, () =>
           setTaskDone(task.id, done),
