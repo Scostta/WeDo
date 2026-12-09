@@ -113,7 +113,7 @@ Diseño de referencia: **`docs/design/`** (capturas de las 15 pantallas en `pant
 - **Filtros**: en un modal (persona, categoría, estado). Los activos se muestran como chips que se quitan con una X.
 - **Detalle de tarea**: hoja con título editable, persona, cuándo, categoría, repetir, aviso, pasos, comentarios, «Mover a…» (alternativa accesible al arrastre) y Borrar.
 - **Avisos**: popover desde la campana. Las preferencias de avisos viven en Ajustes, con interruptores (`role="switch"`), nunca checkboxes nativos.
-- **Pantalla de carga** (`docs/design/carga`): `WedoLoader` en el layout raíz, en el HTML inicial; un script en línea la funde cuando la primera pantalla tiene sus datos (mínimo 600 ms) añadiendo una regla CSS al `<head>` (no toca nodos de React). Solo al abrir la app instalada (modo standalone), en la primera pantalla de la sesión (`sessionStorage`), como Netflix: no al recargar, ni en una pestaña del navegador, ni al navegar entre pestañas; un script antes del loader lo oculta antes de pintarse cuando no toca. Sus animaciones se llaman `wdl-*`.
+- **Pantalla de carga**: diseñada en `docs/design/carga`, pero **quitada de momento** (2026-12-09): en la web instalada Android ya enseña su propio arranque (icono sobre el color de fondo del manifest) y luego se veía la animación, con salto. Queda para cuando haya app nativa, donde el arranque se controla y la animación puede empezar desde él.
 - **Sin conexión**: el service worker manda las pantallas que no puede abrir a `public/offline.html` (HTML suelto, sin el JS de la app) con `?desde=`, y al volver la red regresa sola.
 - **Accesibilidad**: zonas táctiles ≥ 44 px; `<button>` y `<a>` reales; `aria-label` en los botones que solo tienen icono; contraste AA.
 

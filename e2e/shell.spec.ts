@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "./test";
+import { expect, test } from "./test";
 import { CASA } from "./helpers";
 
 const TABS = [
@@ -92,38 +92,3 @@ for (const tab of TABS) {
     }
   });
 }
-
-test.describe("the loading screen", () => {
-  const loader = (page: Page) => page.locator("#wd-loader");
-
-  test("not in a browser tab", async ({ page, request }) => {
-    // It's in the first HTML, but a browser tab never shows it.
-    const html = await (await request.get(`${CASA}/tareas`)).text();
-    expect(html).toContain('aria-label="Cargando WeDo"');
-    await page.goto(`${CASA}/tareas`, { waitUntil: "domcontentloaded" });
-    await expect(loader(page)).toBeHidden();
-  });
-
-  test("when opening the installed app: once, not on reload nor between tabs", async ({ page }) => {
-    // As if opened from the home screen icon (display-mode: standalone).
-    await page.context().addInitScript(() => {
-      const real = window.matchMedia.bind(window);
-      window.matchMedia = (query: string) =>
-        query.includes("display-mode: standalone")
-          ? ({ matches: true, media: query, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false } as MediaQueryList)
-          : real(query);
-    });
-
-    await page.goto(`${CASA}/tareas`, { waitUntil: "commit" });
-    await expect(page.getByRole("status", { name: "Cargando WeDo" })).toBeVisible();
-    await expect(loader(page)).toBeHidden({ timeout: 5000 });
-    await expect(page.getByRole("heading", { level: 1, name: "Tareas" })).toBeVisible();
-
-    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Timeline" }).click();
-    await expect(page).toHaveURL(/\/timeline$/);
-    await expect(loader(page)).toBeHidden();
-
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(loader(page)).toBeHidden();
-  });
-});

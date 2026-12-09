@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
-import { WedoLoader } from "@/components/WedoLoader";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -30,11 +29,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className={montserrat.variable}>
-      <body>
-        {/* First in the HTML: seen before any JS, hidden once the first screen is ready. */}
-        <WedoLoader />
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
