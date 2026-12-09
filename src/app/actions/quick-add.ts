@@ -5,9 +5,8 @@ import type { BoardCategory } from "@/lib/board";
 import type { CategoryColor } from "@/lib/colors";
 import { getUser } from "@/lib/auth";
 import { getActiveGroup, getMembers, type Member } from "@/lib/groups";
-import { taskChangeDrafts } from "@/lib/notify";
-import { groupContext, saveDrafts, snapshot } from "@/lib/notify-server";
-import { fromPbMinutes, toPbDate, toPbMinutes } from "@/lib/pb/convert";
+import { createTaskAs } from "@/lib/core/tasks";
+import { fromPbMinutes } from "@/lib/pb/convert";
 import { pbId } from "@/lib/pb/ids";
 import { createClient } from "@/lib/pb/server";
 import type { CategoryRecord, PrefsRecord, TaskRecord } from "@/lib/pb/types";
@@ -73,24 +72,7 @@ export async function createTask(groupId: string, task: NewTask): Promise<{ erro
 
   const [user, { active }, pb] = await Promise.all([getUser(), getActiveGroup(pbId.parse(groupId)), createClient()]);
   try {
-    const created = await pb.collection("tasks").create<TaskRecord>({
-      group: active.id,
-      title: t.title,
-      assignee: t.assigneeId,
-      category: t.categoryId ?? "",
-      due_at: toPbDate(t.dueAt),
-      all_day: t.allDay,
-      repeat_rule: t.repeatRule ?? "",
-      remind_minutes: toPbMinutes(t.remindMinutes),
-      points: t.points,
-      created_by: user.id,
-    });
-    if (created.assignee !== user.id) {
-      const { members, actorName } = await groupContext(pb, active.id, user.id);
-      await saveDrafts(
-        taskChangeDrafts({ before: null, after: snapshot(created), actor: { id: user.id, name: actorName }, members }),
-      );
-    }
+    await createTaskAs({ pb, userId: user.id }, active.id, { ...t, categoryId: t.categoryId ?? null });
   } catch {
     return { error: "No se ha podido crear la tarea. Vuelve a probar." };
   }
