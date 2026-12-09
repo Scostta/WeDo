@@ -14,6 +14,18 @@ test("/ redirects to /tareas", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tareas");
 });
 
+test("old addresses (an app installed before groups had URLs) open the same tab of the last group", async ({ page }) => {
+  await page.goto(`${CASA}/tareas`);
+  for (const tab of TABS) {
+    await page.goto(tab.path);
+    await expect(page).toHaveURL(new RegExp(`${CASA}${tab.path}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(tab.label);
+  }
+  await page.goto("/tareas?tarea=e2ext0000000004");
+  await expect(page).toHaveURL(new RegExp(`${CASA}/tareas\\?tarea=e2ext0000000004$`));
+  await expect(page.getByRole("dialog", { name: "Comprar pan y fruta" })).toBeVisible();
+});
+
 test("back from a group always goes to the list of groups", async ({ page }) => {
   // Opened straight into a group (as from the app icon or a notification).
   await page.goto(`${CASA}/timeline`);

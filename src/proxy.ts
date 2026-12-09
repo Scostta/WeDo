@@ -3,6 +3,9 @@ import { ACTIVE_GROUP_COOKIE, activeGroupCookie, groupInPath } from "@/lib/group
 import { pocketbase } from "@/lib/pb/server";
 import { isLive, RENEW_BEFORE_SECONDS, SESSION_COOKIE, sessionCookie, tokenPayload } from "@/lib/pb/session";
 
+// The tabs' addresses before they hung from a group (/<group>/tareas…).
+const OLD_TABS = new Set(["/tareas", "/timeline", "/resumen", "/grupo"]);
+
 // Open without an account: the welcome page, creating a group, the join link and device codes.
 const PUBLIC_PATHS = ["/bienvenida", "/grupos/nuevo", "/unirse/", "/dispositivo/", "/auth/"];
 
@@ -41,6 +44,13 @@ export async function proxy(request: NextRequest) {
     // Old addresses: the email login and the code form are gone.
     const code = request.nextUrl.searchParams.get("codigo");
     const to = code ? `/unirse/${encodeURIComponent(code)}` : signedIn ? "/grupos" : "/bienvenida";
+    response = NextResponse.redirect(new URL(to, request.url));
+  } else if (signedIn && OLD_TABS.has(pathname)) {
+    // Before groups had their own URLs: /tareas, /timeline… (an app installed
+    // back then still opens /tareas). Same tab in the last group, keeping
+    // ?tarea=… and the like; without one, the app's start.
+    const last = request.cookies.get(ACTIVE_GROUP_COOKIE)?.value ?? "";
+    const to = groupInPath(`/${last}`) ? `/${last}${pathname}${request.nextUrl.search}` : "/";
     response = NextResponse.redirect(new URL(to, request.url));
   } else if (signedIn && pathname === "/" && groupInPath(`/${request.cookies.get(ACTIVE_GROUP_COOKIE)?.value ?? ""}`)) {
     // The app opens in the last group opened (the group page checks it's still mine).
