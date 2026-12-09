@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { CircleHelp, SlidersVertical, UserPlus } from "lucide-react";
 import { getActiveGroup } from "@/lib/groups";
+import { groupPath } from "@/lib/group-path";
+import type { GroupParams } from "./Header";
 import { Avatar } from "./Avatar";
 import { Popover } from "./Popover";
 import { SignOutButton } from "./SignOutButton";
 import { focusRing, menuItemClass } from "./ui";
 
 /** The avatar in the header and the profile popover it opens. */
-export async function ProfileMenu() {
-  const { active, groups } = await getActiveGroup();
+export async function ProfileMenu({ params }: { params: GroupParams }) {
+  const { active, groups } = await getActiveGroup((await params).grupo);
   const role = active.role === "admin" ? "Admin" : "Miembro";
   const groupCount = `${groups.length} ${groups.length === 1 ? "grupo" : "grupos"}`;
 
@@ -35,7 +37,7 @@ export async function ProfileMenu() {
         <SlidersVertical aria-hidden size={18} strokeWidth={2} />
         Ajustes y avisos
       </Link>
-      <Link href="/grupo" className={menuItemClass}>
+      <Link href={groupPath(active.id, "/grupo")} className={menuItemClass}>
         <UserPlus aria-hidden size={18} strokeWidth={2} />
         Invitar a {active.name}
       </Link>

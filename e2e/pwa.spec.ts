@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./test";
+import { CASA } from "./helpers";
 
 test("manifest and icons for installing the app", async ({ request }) => {
   const manifest = await (await request.get("/manifest.webmanifest")).json();
-  expect(manifest).toMatchObject({ name: "WeDo", display: "standalone", theme_color: "#7435DC", start_url: "/tareas" });
+  expect(manifest).toMatchObject({ name: "WeDo", display: "standalone", theme_color: "#7435DC", start_url: "/" });
   expect(manifest.icons.map((i: { purpose: string }) => i.purpose)).toEqual(["any", "any", "maskable"]);
   for (const path of [...manifest.icons.map((i: { src: string }) => i.src), "/apple-touch-icon.png", "/favicon.svg"]) {
     expect((await request.get(path)).status(), path).toBe(200);
@@ -28,21 +29,22 @@ test.describe("a brand-new group", () => {
 
     await welcome.getByRole("button", { name: "Usar las sugeridas" }).click();
     await expect(welcome).toContainText("Ordena las tareas por categorías (hecho)");
-    await page.goto("/grupo?vista=categorias");
+    // This new group's own Grupo › Categorías.
+    await page.goto(new URL(page.url()).pathname.replace("/tareas", "/grupo?vista=categorias"));
     const list = page.getByRole("list", { name: "Categorías" });
     for (const name of ["Casa", "Compra", "Papeleo", "Planes"]) await expect(list).toContainText(name);
   });
 });
 
 test("offline: the last seen tasks stay readable", async ({ page, context }) => {
-  await page.goto("/tareas");
+  await page.goto(`${CASA}/tareas`);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
   // Load it once through the service worker so it keeps a copy.
   await page.reload();
   await expect(page.getByRole("link", { name: "Abrir «Comprar pan y fruta»" })).toBeVisible();
-  await expect.poll(() => page.evaluate(async () => Boolean(await caches.match("/tareas")))).toBe(true);
+  await expect.poll(() => page.evaluate(async (path) => Boolean(await caches.match(path)), `${CASA}/tareas`)).toBe(true);
 
   await context.setOffline(true);
   await page.reload();
@@ -50,8 +52,8 @@ test("offline: the last seen tasks stay readable", async ({ page, context }) => 
   await expect(page.getByRole("link", { name: "Abrir «Comprar pan y fruta»" })).toBeVisible();
 
   // A screen never opened on this device: the offline page.
-  await page.evaluate(async () => caches.delete("wedo-pages-v1").then(() => undefined));
-  await page.goto("/resumen").catch(() => undefined);
+  await page.evaluate(async () => caches.delete("wedo-pages-v2").then(() => undefined));
+  await page.goto(`${CASA}/resumen`).catch(() => undefined);
   await expect(page.getByRole("heading", { name: "Sin conexión" })).toBeVisible();
   await context.setOffline(false);
 });

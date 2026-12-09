@@ -1,5 +1,4 @@
 import { cache } from "react";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type PocketBase from "pocketbase";
 import { getUser } from "@/lib/auth";
@@ -7,26 +6,15 @@ import { anyOf } from "@/lib/pb/filter";
 import { createClient } from "@/lib/pb/server";
 import type { GroupRecord, MemberRecord, TaskRecord } from "@/lib/pb/types";
 
-export const ACTIVE_GROUP_COOKIE = "wedo_group";
-
-/** The group the tabs show (one year; any member of several groups switches it). */
-export function activeGroupCookie(groupId: string) {
-  return {
-    name: ACTIVE_GROUP_COOKIE,
-    value: groupId,
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 365,
-  };
-}
+export { ACTIVE_GROUP_COOKIE, activeGroupCookie } from "@/lib/group-path";
 
 export type Role = "admin" | "member";
 
 export type MyGroup = {
   id: string;
   name: string;
+  /** Key in GROUP_ICONS, or "" (its initial). */
+  icon: string;
   inviteCode: string;
   role: Role;
   displayName: string;
@@ -73,6 +61,7 @@ export const getMyGroups = cache(async (): Promise<MyGroup[]> => {
   return mine.map((m) => ({
     id: m.group,
     name: m.expand!.group!.name,
+    icon: m.expand!.group!.icon ?? "",
     inviteCode: m.expand!.group!.invite_code,
     role: m.role,
     displayName: m.display_name,
@@ -82,16 +71,16 @@ export const getMyGroups = cache(async (): Promise<MyGroup[]> => {
 });
 
 /**
- * The group chosen in the switcher (cookie), checked against my memberships.
- * Falls back to my first group; with no groups at all, sends me to /grupos.
+ * The group in the URL (`/<group>/tareas`), checked against my memberships.
+ * Not one of mine (removed, a wrong link): back to the list of my groups.
  */
-export const getActiveGroup = cache(async () => {
+export const getActiveGroup = cache(async (groupId: string) => {
   const groups = await getMyGroups();
-  const chosen = (await cookies()).get(ACTIVE_GROUP_COOKIE)?.value;
-  const active = groups.find((g) => g.id === chosen) ?? groups[0];
+  const active = groups.find((g) => g.id === groupId);
   if (!active) redirect("/grupos");
   return { active, groups };
 });
+
 
 /** Members of a group (free participants too) with how many tasks each one has. */
 export async function getMembers(groupId: string): Promise<Member[]> {

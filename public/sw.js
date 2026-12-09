@@ -5,12 +5,14 @@
 //    /offline); hashed static files, fonts and icons are cache-first.
 //    Server Actions (POST) are never cached: editing needs a connection.
 
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `wedo-static-${VERSION}`;
 const PAGES = `wedo-pages-${VERSION}`;
 const CACHING = new URL(self.location.href).searchParams.has("cache");
 const PRECACHE = ["/offline", "/manifest.webmanifest", "/icon-192.png", "/favicon.svg", "/brand/wedo-logo-compacto.svg"];
-const APP_PAGES = ["/tareas", "/timeline", "/resumen", "/grupo", "/ajustes"];
+// A group's tabs (/<group id>/tareas…), the list of groups and the settings.
+const GROUP_PAGE = /^\/[a-z0-9]{15}\/(tareas|timeline|resumen|grupo)$/;
+const LAST_GROUP = "/__last-group";
 
 self.addEventListener("install", (event) => {
   if (CACHING) event.waitUntil(caches.open(STATIC).then((cache) => cache.addAll(PRECACHE)));
@@ -26,7 +28,7 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-const isAppPage = (path) => APP_PAGES.some((p) => path === p || path.startsWith(`${p}/`));
+const isAppPage = (path) => GROUP_PAGE.test(path) || path === "/grupos" || path === "/ajustes";
 
 async function cacheFirst(request) {
   const cached = await caches.match(request, { cacheName: STATIC });
@@ -41,10 +43,17 @@ async function networkFirstPage(request, url) {
     const response = await fetch(request);
     // Keep the last good copy of each app page (one per path: ?tarea=… shares it).
     if (response.ok && !response.redirected && isAppPage(url.pathname)) {
-      (await caches.open(PAGES)).put(url.pathname, response.clone());
+      const cache = await caches.open(PAGES);
+      await cache.put(url.pathname, response.clone());
+      // The app's start (/) redirects to the last group: remember it for offline.
+      if (GROUP_PAGE.test(url.pathname)) await cache.put(LAST_GROUP, new Response(url.pathname.replace(/\/[a-z]+$/, "/tareas")));
     }
     return response;
   } catch {
+    if (url.pathname === "/") {
+      const last = await caches.match(LAST_GROUP, { cacheName: PAGES });
+      if (last) return Response.redirect(new URL(await last.text(), url.origin).href, 302);
+    }
     return (
       (await caches.match(url.pathname, { cacheName: PAGES })) ??
       (await caches.match("/offline", { cacheName: STATIC })) ??
@@ -86,14 +95,14 @@ self.addEventListener("push", (event) => {
       badge: "/favicon-32.png",
       tag: data.tag,
       lang: "es",
-      data: { url: data.url || "/tareas" },
+      data: { url: data.url || "/" },
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || "/tareas", self.location.origin).href;
+  const url = new URL(event.notification.data?.url || "/", self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       for (const w of windows) {

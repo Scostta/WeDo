@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import { addParticipant, releaseParticipant, removeParticipant, type FormState } from "@/app/actions/groups";
 import type { Member } from "@/lib/groups";
+import { useGroupId } from "@/lib/use-group";
 import { Avatar } from "./Avatar";
 import { Sheet } from "./Sheet";
 import { dangerMenuItemClass, focusRing, inputClass, primaryButtonBase, secondaryButtonClass } from "./ui";
@@ -37,13 +38,14 @@ function RowContent({ m, me }: { m: Member; me: boolean }) {
 
 /** What can be done with someone: remove a free participant, or free someone who changed phones. */
 function MemberSheet({ member, onClose }: { member: Member; onClose: () => void }) {
+  const groupId = useGroupId();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  function run(action: (id: string) => Promise<FormState>) {
+  function run(action: (groupId: string, memberId: string) => Promise<FormState>) {
     setError(null);
     start(async () => {
-      const result = await action(member.memberId).catch(() => ({ error: "No se ha podido. Vuelve a probar." }));
+      const result = await action(groupId, member.memberId).catch(() => ({ error: "No se ha podido. Vuelve a probar." }));
       if (result.error) setError(result.error);
       else onClose();
     });
@@ -88,10 +90,11 @@ function MemberSheet({ member, onClose }: { member: Member; onClose: () => void 
 
 /** Grupo › Miembros: people (also the ones who haven't joined yet) and «Añadir participante». */
 export function MembersPanel({ members, myId }: { members: Member[]; myId: string }) {
+  const groupId = useGroupId();
   const [open, setOpen] = useState<Member | null>(null);
   const [adding, setAdding] = useState(false);
   const [state, add, saving] = useActionState(async (prev: FormState, data: FormData) => {
-    const result = await addParticipant(prev, data);
+    const result = await addParticipant(groupId, prev, data);
     if (!result.error) setAdding(false);
     return result;
   }, {});

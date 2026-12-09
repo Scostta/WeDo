@@ -34,8 +34,10 @@ export function ErrorScreen({ error, retry }: { error: unknown; retry: () => voi
         <button type="button" onClick={() => retry()} className={primaryButtonClass}>
           Reintentar
         </button>
-        <a href="/tareas" className={secondaryButtonClass}>
-          Ir a Tareas
+        {/* A full load on purpose: after an error, start the app afresh (last group or the list). */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/" className={secondaryButtonClass}>
+          Ir al inicio
         </a>
       </div>
     </BrandPage>

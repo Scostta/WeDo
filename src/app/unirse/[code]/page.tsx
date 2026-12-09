@@ -43,8 +43,8 @@ async function Join({ params }: Pick<PageProps<"/unirse/[code]">, "params">) {
     );
   }
 
-  // Already in: just open the group (/ir switches to it).
-  if (me && found.members.some((m) => m.user === me.id)) redirect(`/ir?grupo=${found.group.id}`);
+  // Already in: just open the group.
+  if (me && found.members.some((m) => m.user === me.id)) redirect(`/${found.group.id}/tareas`);
 
   return (
     <div className="flex flex-col gap-5">

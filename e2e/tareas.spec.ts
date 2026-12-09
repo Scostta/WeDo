@@ -1,5 +1,5 @@
 import { e2eNow, expect, newSignedOutPage, test, type Locator, type Page } from "./test";
-import { signInAs } from "./helpers";
+import { signInAs, CASA } from "./helpers";
 
 // These tests change the seed group "Casa" and put it back as it was, so they
 // run one after another.
@@ -23,7 +23,7 @@ async function drag(page: Page, card: Locator, targetSection: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/tareas");
+  await page.goto(`${CASA}/tareas`);
   await expect(section(page, "Casa")).toBeVisible();
   // The list is visible before React hydrates it; drag & drop needs it hydrated.
   await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
@@ -81,7 +81,7 @@ test("filters show as chips that can be removed", async ({ page }) => {
 });
 
 test("categories can be created and deleted from Grupo", async ({ page }) => {
-  await page.goto("/grupo?vista=categorias");
+  await page.goto(`${CASA}/grupo?vista=categorias`);
   await page.getByRole("button", { name: "Nueva categoría" }).click();
   const sheet = page.getByRole("dialog", { name: "Categorías" });
   await sheet.getByPlaceholder("Ej. Mascotas").fill("Mascotas e2e");
@@ -117,7 +117,7 @@ test("quick add creates a category on the spot; its color is changed in Grupo", 
   await expect(section(page, "Gato e2e")).toContainText(title);
 
   // Pick another color from the editor's color sheet, then clean up.
-  await page.goto("/grupo?vista=categorias");
+  await page.goto(`${CASA}/grupo?vista=categorias`);
   const list = page.getByRole("list", { name: "Categorías" });
   await list.getByRole("button", { name: "Editar categoría Gato e2e" }).click();
   const editor = page.getByRole("dialog", { name: "Categorías" });
@@ -129,7 +129,7 @@ test("quick add creates a category on the spot; its color is changed in Grupo", 
   await expect(editor).toBeHidden();
   await expect(list).not.toContainText("Gato e2e");
 
-  await page.goto("/tareas");
+  await page.goto(`${CASA}/tareas`);
   await deleteTask(page, title);
 });
 
@@ -601,7 +601,7 @@ test("resumen: weekly recap, people, what's left and the week arrows", async ({ 
   await page.getByRole("dialog").first().getByRole("button", { name: "Cerrar" }).click();
 
   // Arrows: back one week, and «next» is disabled on the current week.
-  await page.goto("/resumen");
+  await page.goto(`${CASA}/resumen`);
   await expect(page.getByText("Esta semana", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Semana siguiente" })).toBeDisabled();
   await page.getByRole("link", { name: "Semana anterior" }).click();
@@ -614,7 +614,7 @@ test("resumen: weekly recap, people, what's left and the week arrows", async ({ 
 
 test("resumen: «Repartir tareas» lands on Tareas filtered by that person", async ({ page }) => {
   // The e2e copy of Marcos (see e2e/global-setup.ts).
-  await page.goto("/tareas?persona=e2exu0000000002");
+  await page.goto(`${CASA}/tareas?persona=e2exu0000000002`);
   await expect(page.getByRole("button", { name: "Quitar filtro Marcos" })).toBeVisible();
   await expect(taskLink(page, "Bajar la basura y el reciclaje")).toBeVisible();
   await expect(taskLink(page, "Llamar al fontanero")).toHaveCount(0);

@@ -42,13 +42,13 @@ Antes de dar algo por terminado: `pnpm lint && pnpm typecheck && pnpm test` en v
 src/
   app/                 # rutas App Router
     bienvenida/        # sin sesión: «Crear un grupo» o código de otro dispositivo
-    grupos/            # portada con todos mis grupos; grupos/nuevo crea uno (sin cuenta) y lo comparte (enlace, WhatsApp, email, QR)
+    grupos/            # lista de mis grupos (como Tricount); grupos/nuevo crea uno (sin cuenta) y lo comparte (enlace, WhatsApp, email, QR)
     unirse/[code]/     # enlace del grupo: «¿Quién eres?»
     dispositivo/[code]/ listo/  # abrir la cuenta en otro dispositivo; tras unirse (pasos de instalar en iPhone)
-    (app)/tareas/      # lista por categoría (pantalla principal)
-    (app)/timeline/    # vista día / semana
-    (app)/resumen/     # recap semanal + insights
-    (app)/grupo/       # miembros + categorías
+    [grupo]/tareas/    # dentro de un grupo, el grupo va en la URL (/<id>/tareas): lista por categoría
+    [grupo]/timeline/  # vista día / semana
+    [grupo]/resumen/   # recap semanal + insights
+    [grupo]/grupo/     # nombre e icono, miembros + categorías
     ajustes/           # ajustes y preferencias de avisos
     api/push/          # suscripción y envío de push
     api/cron/          # recordatorios y resumen diario
@@ -77,7 +77,7 @@ docs/
 ## Modelo de datos (colecciones de PocketBase)
 
 - `users` (colección de auth de PocketBase; email inventado, sin login propio: las sesiones las da la cuenta de servicio). Las cuentas antiguas con email real siguen funcionando con su sesión.
-- `groups` (name, invite_code único: va en el enlace `/unirse/…`, created_by)
+- `groups` (name, icon: uno de `GROUP_ICONS` en `lib/group-icons.ts` o vacío = la inicial, invite_code único: va en el enlace `/unirse/…`, created_by). Cualquier miembro cambia nombre e icono; el código y el creador, nadie.
 - `group_members` (group, user, role: `admin` | `member`, display_name, joined_at: vacío = participante libre que aún no ha entrado; nombres únicos en el grupo sin tildes ni mayúsculas)
 - `device_links` (user, code_hash = sha256 del código, used_at, created): códigos de un uso para abrir la cuenta en otro dispositivo; caducan a los 10 min de `created` (reloj de PocketBase). Sin acceso por API.
 - `categories` (group, name, color: uno de los 12 de `CATEGORY_COLORS` en `lib/colors.ts`, position)
@@ -100,7 +100,9 @@ Reglas:
 Diseño de referencia: **`docs/design/`** (capturas de las 13 pantallas en `pantallas/`, fuente del diseño en `fuente/`; ver su README). Antes de maquetar una pantalla, abre su captura. Resumen de lo que no se negocia:
 
 - **Barra inferior de 5 huecos**: Tareas · Timeline · **+** (centro) · Resumen · Grupo. No se añaden más pestañas.
-- **Cabecera común** en las 4 pestañas: a la izquierda «Nombre del grupo ▾» (lleva a `/grupos`, la lista de grupos) y el título; a la derecha la campana (abre los avisos en un popover) y el avatar (abre perfil → Ajustes).
+- **Grupos como en Tricount**: `/grupos` es la lista; dentro de un grupo todo cuelga de `/<id del grupo>/…` (nada de «grupo activo» en cookie: la cookie `wedo_group` solo recuerda el último abierto, y `/` —el icono de la app— lleva ahí). **Atrás siempre vuelve a la lista**: la flecha de la cabecera, las pestañas navegan con `replace` y, si se aterriza directo en un grupo, `lib/history.ts` mete `/grupos` debajo. Las Server Actions de un grupo reciben su `groupId` y comprueban que soy miembro (`getActiveGroup(groupId)`); en el cliente, `useGroupId()`/`useGroupHref()` (`lib/use-group.ts`).
+- **Icono del grupo**: un cuadrado pequeño junto al nombre (Grupo › Miembros, arriba, y al crear el grupo) abre la cuadrícula de iconos (Lucide, sin emojis). El color sale del id del grupo (`groupColor`).
+- **Cabecera común** en las 4 pestañas: a la izquierda «‹ [icono] Nombre del grupo» (vuelve a `/grupos`) y el título; a la derecha la campana (abre los avisos en un popover) y el avatar (abre perfil → Ajustes).
 - **Segunda fila** con los controles propios de cada pantalla: Mías/Todos + filtros (Tareas), Día/Semana (Timeline), semana anterior/siguiente (Resumen), Miembros/Categorías (Grupo).
 - **Regla de color**: el color siempre es la **categoría**. Las personas son siempre **avatares neutros** (inicial sobre `#E9E4F5`). Nunca se mezclan.
 - **Tareas**: agrupadas por categoría. Las vencidas van en un bloque rojo arriba del todo. Las hechas, plegadas al final de cada grupo. Se arrastran entre categorías.

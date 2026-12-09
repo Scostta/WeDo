@@ -21,6 +21,7 @@ import {
   pickCategoryColor,
   type CategoryColor,
 } from "@/lib/colors";
+import { useGroupId } from "@/lib/use-group";
 
 type Draft = { key: string; id?: string; name: string; color: CategoryColor };
 
@@ -67,6 +68,7 @@ export function CategorySheet({
   focusNew?: boolean;
   onClose: () => void;
 }) {
+  const groupId = useGroupId();
   const [draft, setDraft] = useState<Draft[]>(() => categories.map((c) => ({ key: c.id, ...c })));
   const [newName, setNewName] = useState("");
   const [newColor, setNewColor] = useState<CategoryColor>(() => pickCategoryColor(categories.map((c) => c.color)));
@@ -93,7 +95,7 @@ export function CategorySheet({
       // category left without a name is sent as is: the server asks for one
       // instead of deleting it (only the trash button deletes).
       const pending = newName.trim() ? [{ name: newName.trim(), color: newColor }] : [];
-      const result = await saveCategories([
+      const result = await saveCategories(groupId, [
         ...draft.filter((d) => d.id || d.name.trim()).map((d) => ({ id: d.id, name: d.name, color: d.color })),
         ...pending,
       ]);

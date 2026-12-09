@@ -25,10 +25,10 @@ export type AppNotification = {
   createdAt: string;
 };
 
-/** Where tapping a notification goes: `/ir` switches to its group first (app/ir/route.ts). */
+/** Where tapping a notification goes: the task in its group's list (without a group, the app's start). */
 export function notificationHref(n: Pick<AppNotification, "groupId" | "taskId">): string {
-  if (n.groupId) return `/ir?grupo=${n.groupId}${n.taskId ? `&tarea=${n.taskId}` : ""}`;
-  return n.taskId ? `/tareas?tarea=${n.taskId}` : "/tareas";
+  if (!n.groupId) return "/";
+  return `/${n.groupId}/tareas${n.taskId ? `?tarea=${n.taskId}` : ""}`;
 }
 
 export type Segment = { text: string; strong?: boolean };

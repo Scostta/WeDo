@@ -7,6 +7,6 @@ export const PATRICIA = "playwright/.auth/patricia.json";
 setup("sign in as Patricia", async ({ page }) => {
   await signInAs(page, "patricia@e2e.test");
   await expect(page).toHaveURL(/\/tareas$/);
-  await expect(groupButton(page)).toHaveAccessibleName("Cambiar de grupo. Grupo actual: Casa");
+  await expect(groupButton(page)).toHaveAccessibleName("Volver a tus grupos: Casa");
   await page.context().storageState({ path: PATRICIA });
 });

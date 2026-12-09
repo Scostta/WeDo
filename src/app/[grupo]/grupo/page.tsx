@@ -1,0 +1,80 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { getShareInfo } from "@/app/actions/groups";
+import { CategoriesPanel } from "@/components/CategoriesPanel";
+import { GroupEditor } from "@/components/GroupEditor";
+import { Header } from "@/components/Header";
+import { MembersPanel } from "@/components/MembersPanel";
+import { SegmentedLinks } from "@/components/segmented";
+import { ShareGroup } from "@/components/ShareGroup";
+import { getUser } from "@/lib/auth";
+import { countByCategory } from "@/lib/board";
+import { groupPath } from "@/lib/group-path";
+import { getActiveGroup, getMembers } from "@/lib/groups";
+import { getBoardData } from "@/lib/tasks";
+
+export const metadata: Metadata = { title: "Grupo" };
+
+type Props = PageProps<"/[grupo]/grupo">;
+type View = "miembros" | "categorias";
+
+function viewFrom(value: string | string[] | undefined): View {
+  return value === "categorias" ? "categorias" : "miembros";
+}
+
+async function Tabs({ params, searchParams }: Props) {
+  const [{ grupo }, search] = await Promise.all([params, searchParams]);
+  const view = viewFrom(search.vista);
+  return (
+    <SegmentedLinks
+      label="Secciones del grupo"
+      selected={view}
+      options={[
+        { value: "miembros", label: "Miembros", href: groupPath(grupo, "/grupo") },
+        { value: "categorias", label: "Categorías", href: groupPath(grupo, "/grupo?vista=categorias") },
+      ]}
+    />
+  );
+}
+
+async function Content({ params, searchParams }: Props) {
+  const [{ grupo }, search] = await Promise.all([params, searchParams]);
+  return viewFrom(search.vista) === "categorias" ? <Categories groupId={grupo} /> : <Members groupId={grupo} />;
+}
+
+async function Categories({ groupId }: { groupId: string }) {
+  const { active } = await getActiveGroup(groupId);
+  const { tasks, categories } = await getBoardData(active.id);
+  const { total, done } = countByCategory(tasks);
+  return <CategoriesPanel categories={categories} total={total} done={done} />;
+}
+
+async function Members({ groupId }: { groupId: string }) {
+  const [user, { active }] = await Promise.all([getUser(), getActiveGroup(groupId)]);
+  const [members, share] = await Promise.all([getMembers(active.id), getShareInfo(active.id)]);
+
+  return (
+    <>
+      <GroupEditor groupId={active.id} name={active.name} icon={active.icon} />
+      <MembersPanel members={members} myId={user.id} />
+      <ShareGroup share={share} />
+    </>
+  );
+}
+
+export default function GrupoPage({ params, searchParams }: Props) {
+  return (
+    <>
+      <Header params={params} title="Grupo">
+        <Suspense fallback={<div className="h-[52px] flex-1 rounded-xl bg-segment" />}>
+          <Tabs params={params} searchParams={searchParams} />
+        </Suspense>
+      </Header>
+      <main className="flex flex-col gap-3 px-5 pt-1">
+        <Suspense fallback={<div className="h-64 rounded-card bg-surface" />}>
+          <Content params={params} searchParams={searchParams} />
+        </Suspense>
+      </main>
+    </>
+  );
+}

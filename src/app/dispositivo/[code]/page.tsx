@@ -40,7 +40,7 @@ async function Content({ params }: Pick<PageProps<"/dispositivo/[code]">, "param
           Este código ha caducado o ya se ha usado. Crea otro en tu otro dispositivo, en Ajustes › «Abrir en otro
           dispositivo». Dura 10 minutos.
         </p>
-        <Link href={me ? "/tareas" : "/bienvenida"} className={primaryButtonClass}>
+        <Link href={me ? "/" : "/bienvenida"} className={primaryButtonClass}>
           {me ? "Ir a mis tareas" : "Volver al inicio"}
         </Link>
       </div>
@@ -48,7 +48,7 @@ async function Content({ params }: Pick<PageProps<"/dispositivo/[code]">, "param
   }
   if (me?.id === link.userId) {
     return (
-      <Link href="/tareas" className={primaryButtonClass}>
+      <Link href="/" className={primaryButtonClass}>
         Ya estás dentro: ir a tus tareas
       </Link>
     );

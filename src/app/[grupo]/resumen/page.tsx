@@ -10,6 +10,7 @@ import { focusRing, primaryButtonBase } from "@/components/ui";
 import { CATEGORY_CHIP } from "@/lib/colors";
 import { formatWhen, isOverdue, localDate } from "@/lib/dates";
 import { getActiveGroup } from "@/lib/groups";
+import { groupPath } from "@/lib/group-path";
 import { weeklyInsights, weeklyRecap, type Insight } from "@/lib/insights";
 import { getSummaryData } from "@/lib/tasks";
 import { isDay, shiftDays, weekLabel, weekStart } from "@/lib/timeline";
@@ -21,7 +22,7 @@ const heading = "text-base font-semibold text-title";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const arrow = `grid size-11 shrink-0 place-items-center rounded-full border border-border bg-surface ${focusRing}`;
 
-function WeekNav({ monday, current }: { monday: string; current: string }) {
+function WeekNav({ groupId, monday, current }: { groupId: string; monday: string; current: string }) {
   const name =
     monday === current
       ? "Esta semana"
@@ -32,7 +33,7 @@ function WeekNav({ monday, current }: { monday: string; current: string }) {
           : `Semana ${getISOWeek(parseISO(monday))}`;
   return (
     <div className="flex w-full items-center justify-between gap-2">
-      <Link href={`/resumen?semana=${shiftDays(monday, -7)}`} scroll={false} aria-label="Semana anterior" className={`${arrow} text-ink`}>
+      <Link href={groupPath(groupId, `/resumen?semana=${shiftDays(monday, -7)}`)} scroll={false} aria-label="Semana anterior" className={`${arrow} text-ink`}>
         <ChevronLeft aria-hidden size={20} strokeWidth={2} />
       </Link>
       <div className="flex min-w-0 flex-col items-center">
@@ -46,7 +47,7 @@ function WeekNav({ monday, current }: { monday: string; current: string }) {
           <ChevronRight aria-hidden size={20} strokeWidth={2} />
         </button>
       ) : (
-        <Link href={`/resumen?semana=${shiftDays(monday, 7)}`} scroll={false} aria-label="Semana siguiente" className={`${arrow} text-ink`}>
+        <Link href={groupPath(groupId, `/resumen?semana=${shiftDays(monday, 7)}`)} scroll={false} aria-label="Semana siguiente" className={`${arrow} text-ink`}>
           <ChevronRight aria-hidden size={20} strokeWidth={2} />
         </Link>
       )}
@@ -61,7 +62,7 @@ const INSIGHT_ICON: Record<Insight["kind"], ReactNode> = {
   on_time: <BadgeCheck size={18} strokeWidth={2} />,
 };
 
-function InsightCard({ insight }: { insight: Insight }) {
+function InsightCard({ groupId, insight }: { groupId: string; insight: Insight }) {
   const tile = insight.color
     ? CATEGORY_CHIP[insight.color]
     : insight.kind === "busy_day"
@@ -77,7 +78,7 @@ function InsightCard({ insight }: { insight: Insight }) {
           {insight.segments.map((s, i) => (s.strong ? <strong key={i} className="font-semibold">{s.text}</strong> : <span key={i}>{s.text}</span>))}
         </p>
         {insight.action.kind === "link" ? (
-          <Link href={insight.action.href} className={`${primaryButtonBase} h-11 self-start text-[13px]`}>
+          <Link href={groupPath(groupId, insight.action.href)} className={`${primaryButtonBase} h-11 self-start text-[13px]`}>
             {insight.action.label}
           </Link>
         ) : (
@@ -88,8 +89,10 @@ function InsightCard({ insight }: { insight: Insight }) {
   );
 }
 
-async function Summary({ searchParams }: { searchParams: PageProps<"/resumen">["searchParams"] }) {
-  const [{ active }, params] = await Promise.all([getActiveGroup(), searchParams]);
+type Props = PageProps<"/[grupo]/resumen">;
+
+async function Summary({ params: route, searchParams }: Props) {
+  const [{ active }, params] = await Promise.all([route.then((p) => getActiveGroup(p.grupo)), searchParams]);
   const now = new Date();
   const current = weekStart(localDate(now));
   const monday = weekStart(isDay(params.semana) ? params.semana : localDate(now));
@@ -111,8 +114,8 @@ async function Summary({ searchParams }: { searchParams: PageProps<"/resumen">["
 
   return (
     <>
-      <Header title="Resumen">
-        <WeekNav monday={monday} current={current} />
+      <Header params={route} title="Resumen">
+        <WeekNav groupId={active.id} monday={monday} current={current} />
       </Header>
       <main className="flex flex-col gap-3.5 px-5 pt-1 pb-6">
         <section aria-labelledby="done-title" className="flex flex-col gap-3 rounded-[20px] bg-ink p-[18px] text-white">
@@ -199,7 +202,7 @@ async function Summary({ searchParams }: { searchParams: PageProps<"/resumen">["
             <ul className={card}>
               {recap.missing.map((t) => (
                 <li key={t.id} className="border-divider not-first:border-t">
-                  <Link href={`/tareas?tarea=${t.id}`} className={`flex min-h-12 items-center gap-2.5 px-3.5 py-2 ${focusRing}`}>
+                  <Link href={groupPath(active.id, `/tareas?tarea=${t.id}`)} className={`flex min-h-12 items-center gap-2.5 px-3.5 py-2 ${focusRing}`}>
                     <Avatar name={name(t.assigneeId)} size={24} />
                     <span className="flex-1 text-sm text-ink">{t.title}</span>
                     {isOverdue(t, now) ? (
@@ -223,7 +226,7 @@ async function Summary({ searchParams }: { searchParams: PageProps<"/resumen">["
             </h2>
             <ul className="flex flex-col gap-2">
               {insights.map((insight) => (
-                <InsightCard key={insight.kind} insight={insight} />
+                <InsightCard key={insight.kind} groupId={active.id} insight={insight} />
               ))}
             </ul>
           </section>
@@ -233,16 +236,16 @@ async function Summary({ searchParams }: { searchParams: PageProps<"/resumen">["
   );
 }
 
-export default function ResumenPage({ searchParams }: PageProps<"/resumen">) {
+export default function ResumenPage({ params, searchParams }: Props) {
   return (
     <Suspense
       fallback={
-        <Header title="Resumen">
+        <Header params={params} title="Resumen">
           <div className="h-11 flex-1 rounded-xl bg-segment" />
         </Header>
       }
     >
-      <Summary searchParams={searchParams} />
+      <Summary params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

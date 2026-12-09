@@ -13,12 +13,13 @@ import {
   signInAs,
   wedoRoute,
 } from "@/lib/guests";
-import { ACTIVE_GROUP_COOKIE, activeGroupCookie, getActiveGroup, getMembers, getMyGroups } from "@/lib/groups";
+import { isGroupIcon } from "@/lib/group-icons";
+import { ACTIVE_GROUP_COOKIE, activeGroupCookie, getActiveGroup, getMembers } from "@/lib/groups";
 import { DEVICE_CODE_MINUTES, hashAccessCode, newInviteCode, normalizeInviteCode } from "@/lib/invite";
 import { deviceUrl, inviteUrl } from "@/lib/links";
 import { checkParticipants, cleanName, MAX_PARTICIPANTS, nameError } from "@/lib/participants";
 import { pbId } from "@/lib/pb/ids";
-import { createServiceClient, isNotFound } from "@/lib/pb/server";
+import { createClient, createServiceClient, isNotFound } from "@/lib/pb/server";
 import { SESSION_COOKIE } from "@/lib/pb/session";
 import type { GroupRecord, MemberRecord } from "@/lib/pb/types";
 import { refreshAllScreens } from "@/lib/revalidate";
@@ -46,9 +47,26 @@ async function shareInfo(name: string, code: string): Promise<ShareInfo> {
   return { name, url, qr: await qrSvg(url) };
 }
 
-export async function getShareInfo(): Promise<ShareInfo> {
-  const { active } = await getActiveGroup();
+/** The link and QR of one of my groups. */
+export async function getShareInfo(groupId: string): Promise<ShareInfo> {
+  const { active } = await getActiveGroup(pbId.parse(groupId));
   return shareInfo(active.name, active.inviteCode);
+}
+
+const groupIcon = z.string().refine((s) => s === "" || isGroupIcon(s), "Icono desconocido.");
+
+/** Any member renames the group or changes its icon (the API rules check membership too). */
+export async function updateGroup(groupId: string, patch: { name?: string; icon?: string }): Promise<FormState> {
+  const parsed = z.object({ name: groupName.optional(), icon: groupIcon.optional() }).safeParse(patch);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Revisa los datos." };
+  const { active } = await getActiveGroup(pbId.parse(groupId));
+  try {
+    await (await createClient()).collection("groups").update(active.id, parsed.data);
+  } catch {
+    return { error: "No se ha podido guardar. Vuelve a probar." };
+  }
+  refreshAllScreens();
+  return {};
 }
 
 // ---------------------------------------------------------------------------
@@ -57,6 +75,7 @@ export async function getShareInfo(): Promise<ShareInfo> {
 
 const newGroup = z.object({
   name: groupName,
+  icon: groupIcon.default(""),
   myName: z.string(),
   participants: z.array(z.string().max(200)).max(MAX_PARTICIPANTS + 10),
 });
@@ -90,7 +109,7 @@ export async function createGroup(
         const code = newInviteCode();
         const group = await service
           .collection("groups")
-          .create<GroupRecord>({ name: parsed.data.name, invite_code: code, created_by: userId });
+          .create<GroupRecord>({ name: parsed.data.name, icon: parsed.data.icon, invite_code: code, created_by: userId });
         groupId = group.id;
         inviteCode = code;
       } catch (error) {
@@ -148,7 +167,8 @@ async function alreadyIn(groupId: string, userId: string): Promise<boolean> {
 async function enter(groupId: string): Promise<never> {
   await setActiveGroup(groupId);
   refreshAllScreens();
-  redirect("/listo");
+  // /listo: on an iPhone in Safari, how to install first; anywhere else, straight to the group.
+  redirect(`/listo?grupo=${groupId}`);
 }
 
 const LINK_BROKEN = "Este enlace ya no funciona. Pide uno nuevo a quien te lo pasó.";
@@ -229,18 +249,18 @@ export async function joinAsNew(_: FormState, formData: FormData): Promise<FormS
 // Grupo › Miembros: add, remove and free participants
 // ---------------------------------------------------------------------------
 
-/** A member of my active group, or null. */
-async function memberOfMyGroup(memberId: string) {
+/** A member of one of my groups, or null. */
+async function memberOfMyGroup(groupId: string, memberId: string) {
   const id = pbId.safeParse(memberId);
   if (!id.success) return null;
-  const [{ active }, user] = await Promise.all([getActiveGroup(), getUser()]);
+  const [{ active }, user] = await Promise.all([getActiveGroup(pbId.parse(groupId)), getUser()]);
   const members = await getMembers(active.id);
   const member = members.find((m) => m.memberId === id.data);
   return member ? { member, me: user, group: active } : null;
 }
 
-export async function addParticipant(_: FormState, formData: FormData): Promise<FormState> {
-  const { active } = await getActiveGroup();
+export async function addParticipant(groupId: string, _: FormState, formData: FormData): Promise<FormState> {
+  const { active } = await getActiveGroup(pbId.parse(groupId));
   const members = await getMembers(active.id);
   const name = String(formData.get("name") ?? "");
   const error = nameError(name, members.map((m) => m.displayName));
@@ -262,8 +282,8 @@ export async function addParticipant(_: FormState, formData: FormData): Promise<
 }
 
 /** Only someone who hasn't joined and has no tasks (nothing would be lost). */
-export async function removeParticipant(memberId: string): Promise<FormState> {
-  const found = await memberOfMyGroup(memberId);
+export async function removeParticipant(groupId: string, memberId: string): Promise<FormState> {
+  const found = await memberOfMyGroup(groupId, memberId);
   if (!found) return { error: "Esa persona ya no está en el grupo." };
   const { member } = found;
   if (member.joined) return { error: `${member.displayName} ya ha entrado en el grupo.` };
@@ -279,8 +299,8 @@ export async function removeParticipant(memberId: string): Promise<FormState> {
  * «Ha cambiado de móvil»: the participant is free again in this group, with
  * their tasks, so they can pick their name from the link on the new phone.
  */
-export async function releaseParticipant(memberId: string): Promise<FormState> {
-  const found = await memberOfMyGroup(memberId);
+export async function releaseParticipant(groupId: string, memberId: string): Promise<FormState> {
+  const found = await memberOfMyGroup(groupId, memberId);
   if (!found) return { error: "Esa persona ya no está en el grupo." };
   const { member, me } = found;
   if (member.userId === me.id) return { error: "Para usar tu cuenta en otro móvil, usa «Abrir en otro dispositivo»." };
@@ -327,29 +347,31 @@ export async function enterWithCode(_: FormState, formData: FormData): Promise<F
   if (!code) return { error: "El código tiene 8 letras o números, como K7QM-3XPA." };
 
   const service = createServiceClient();
+  let firstGroup = "";
   try {
     const { user, token } = await wedoRoute<{ user: string; token: string }>(service, "device-link", {
       codeHash: hashAccessCode(code),
     });
     await signInAs(service, user, token);
+    // A new device has no «last group» yet: open the first one (or the list).
+    const [first] = await service.collection("group_members").getFullList<Pick<MemberRecord, "group">>({
+      filter: service.filter("user = {:user}", { user }),
+      sort: "created",
+      fields: "group",
+    });
+    firstGroup = first?.group ?? "";
   } catch (error) {
     if (isNotFound(error)) return { error: "Código incorrecto o caducado. Crea otro en tu otro dispositivo." };
     return { error: "No hemos podido entrar. Vuelve a probar." };
   }
-  (await cookies()).delete(ACTIVE_GROUP_COOKIE);
+  const store = await cookies();
+  if (firstGroup) store.set(activeGroupCookie(firstGroup));
+  else store.delete(ACTIVE_GROUP_COOKIE);
   refreshAllScreens();
-  redirect("/tareas");
+  redirect(firstGroup ? `/${firstGroup}/tareas` : "/grupos");
 }
 
 // ---------------------------------------------------------------------------
-
-export async function switchGroup(groupId: string): Promise<void> {
-  const id = pbId.parse(groupId);
-  const groups = await getMyGroups();
-  if (!groups.some((g) => g.id === id)) return;
-  await setActiveGroup(id);
-  refreshAllScreens();
-}
 
 /** Signs out on this device only: the same person may be signed in on their phone and laptop. */
 export async function signOut(): Promise<void> {

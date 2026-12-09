@@ -36,10 +36,13 @@ export const header = (page: Page) => page.getByRole("banner");
 /** Our form errors (Next's route announcer is also role="alert", so match ours by tag). */
 export const formError = (page: Page) => page.locator("p[role=alert]");
 
-/** «Casa ▾» in the header: a link to /grupos. */
+/** «‹ [icono] Casa» in the header: back to the list of groups. */
 export function groupButton(page: Page) {
-  return header(page).getByRole("link", { name: /^Cambiar de grupo/ });
+  return header(page).getByRole("link", { name: /^Volver a tus grupos/ });
 }
+
+/** The e2e copy of «Casa» (fixed id, see pb/seed.mjs): its screens are /<id>/tareas… */
+export const CASA = "/e2exg0000000001";
 
 /**
  * Taps a tab in the bottom bar and waits until it's the one on screen. Visited

@@ -1,5 +1,5 @@
 import { expect, newSignedOutPage, test, type Page } from "./test";
-import { deviceCode, formError, goToTab, groupButton, header, serviceClient, signInAs } from "./helpers";
+import { deviceCode, formError, goToTab, groupButton, header, serviceClient, signInAs, CASA } from "./helpers";
 
 // The e2e copy of the seed group (see e2e/global-setup.ts).
 const SEED_CODE = "TEST-E2E2";
@@ -28,7 +28,7 @@ test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test("protected pages send you to the welcome page", async ({ page }) => {
-    await page.goto("/grupo");
+    await page.goto(`${CASA}/grupo`);
     await expect(page).toHaveURL(/\/bienvenida$/);
     await expect(page.getByRole("link", { name: "Crear un grupo" })).toBeVisible();
     // Old addresses still lead somewhere useful.
@@ -53,7 +53,7 @@ test.describe("signed out", () => {
     await expect(page.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
     await page.getByRole("link", { name: "Ir al grupo" }).click();
     await expect(page).toHaveURL(/\/tareas$/);
-    await expect(groupButton(page)).toHaveAccessibleName(`Cambiar de grupo. Grupo actual: ${trip}`);
+    await expect(groupButton(page)).toHaveAccessibleName(`Volver a tus grupos: ${trip}`);
 
     // Bruno opens the link on his phone and picks his name.
     const bruno = await newSignedOutPage(browser);
@@ -63,7 +63,7 @@ test.describe("signed out", () => {
     await expect(people).toContainText("AnaYa está dentro");
     await people.getByRole("button", { name: "Soy Bruno" }).click();
     await expect(bruno).toHaveURL(/\/tareas$/);
-    await expect(groupButton(bruno)).toHaveAccessibleName(`Cambiar de grupo. Grupo actual: ${trip}`);
+    await expect(groupButton(bruno)).toHaveAccessibleName(`Volver a tus grupos: ${trip}`);
 
     // Someone else can't be Bruno now; Dani isn't on the list and adds himself.
     const dani = await newSignedOutPage(browser);
@@ -100,7 +100,7 @@ test.describe("signed out", () => {
     await page.reload();
     await page.getByRole("button", { name: "Entrar como Andrés" }).click();
     await expect(page).toHaveURL(/\/tareas$/);
-    await expect(groupButton(page)).toHaveAccessibleName(/Casa$/);
+    await expect(groupButton(page)).toHaveAccessibleName("Volver a tus grupos: Casa");
 
     const other = await newSignedOutPage(browser);
     await other.goto("/bienvenida");
@@ -113,7 +113,7 @@ test.describe("signed out", () => {
 
 test.describe("as Patricia", () => {
   test("Grupo lists the members and the invite link", async ({ page }) => {
-    await page.goto("/grupo");
+    await page.goto(`${CASA}/grupo`);
     const members = page.getByRole("list", { name: "Miembros" });
     // The seed members (someone may have joined «Casa» by hand: don't count exactly).
     for (const name of ["Patricia (tú)", "Marcos", "Lucía", "Andrés"]) await expect(members).toContainText(name);
@@ -125,7 +125,7 @@ test.describe("as Patricia", () => {
   });
 
   test("Grupo tab switches to Categorías", async ({ page }) => {
-    await page.goto("/grupo");
+    await page.goto(`${CASA}/grupo`);
     const tabs = page.getByRole("navigation", { name: "Secciones del grupo" });
     await tabs.getByRole("link", { name: "Categorías" }).click();
     await expect(page).toHaveURL(/\/grupo\?vista=categorias$/);
@@ -164,7 +164,7 @@ test.describe("groups of someone signed in", () => {
     await signInAs(page, "patricia@e2e.test");
     await page.goto(link);
     await page.getByRole("list", { name: "Participantes" }).getByRole("button", { name: "Soy Patricia" }).click();
-    await expect(groupButton(page)).toHaveAccessibleName(`Cambiar de grupo. Grupo actual: ${flat}`);
+    await expect(groupButton(page)).toHaveAccessibleName(`Volver a tus grupos: ${flat}`);
     await expect(page.getByRole("link", { name: "Abrir «Comprar bombillas»" })).toBeVisible();
 
     // Both groups in /grupos; back to «Casa».
@@ -174,10 +174,10 @@ test.describe("groups of someone signed in", () => {
     await expect(groups.getByRole("link", { name: new RegExp(flat) })).toContainText("2 personas");
     await groups.getByRole("link", { name: /^Casa / }).click();
     await expect(page).toHaveURL(/\/tareas$/);
-    await expect(groupButton(page)).toHaveAccessibleName("Cambiar de grupo. Grupo actual: Casa");
+    await expect(groupButton(page)).toHaveAccessibleName("Volver a tus grupos: Casa");
 
     // In the new group, Eva adds someone and removes them again.
-    await eva.goto("/grupo");
+    await eva.goto(`/${group.id}/grupo`);
     await eva.getByRole("button", { name: "Añadir participante" }).click();
     await eva.getByLabel("Nombre del participante").fill("Gus");
     await eva.getByRole("button", { name: "Añadir", exact: true }).click();
@@ -195,13 +195,15 @@ test.describe("groups of someone signed in", () => {
     await fillNewGroup(page, home, "Hugo", ["Irene"]);
     await page.getByRole("button", { name: "Crear grupo de 2" }).click();
     const link = await inviteLink(page);
+    const pb = serviceClient();
+    const group = await pb.collection("groups").getFirstListItem(pb.filter("name = {:home}", { home }));
 
     const irene = await newSignedOutPage(browser);
     await irene.goto(link);
     await irene.getByRole("button", { name: "Soy Irene" }).click();
     await expect(irene).toHaveURL(/\/tareas$/);
 
-    await page.goto("/grupo");
+    await page.goto(`/${group.id}/grupo`);
     const members = page.getByRole("list", { name: "Miembros" });
     await members.getByRole("button", { name: /^Irene/ }).click();
     await page.getByRole("dialog", { name: "Irene" }).getByRole("button", { name: "Irene ha cambiado de móvil" }).click();
@@ -210,7 +212,33 @@ test.describe("groups of someone signed in", () => {
     const newPhone = await newSignedOutPage(browser);
     await newPhone.goto(link);
     await newPhone.getByRole("button", { name: "Soy Irene" }).click();
-    await expect(groupButton(newPhone)).toHaveAccessibleName(`Cambiar de grupo. Grupo actual: ${home}`);
+    await expect(groupButton(newPhone)).toHaveAccessibleName(`Volver a tus grupos: ${home}`);
+  });
+
+  test("rename the group and pick its icon in Grupo", async ({ page }) => {
+    const name = `Grupo ${Date.now()}`;
+    await page.goto("/grupos/nuevo");
+    await page.getByRole("button", { name: /^Icono del grupo/ }).click();
+    await page.getByRole("dialog", { name: "Icono del grupo" }).getByRole("button", { name: "Maleta" }).click();
+    await expect(page.getByRole("button", { name: "Icono del grupo: Maleta. Cambiar" })).toBeVisible();
+    await fillNewGroup(page, name, "Olga", []);
+    await page.getByRole("button", { name: "Crear grupo" }).click();
+    await page.getByRole("link", { name: "Ir al grupo" }).click();
+    await expect(page).toHaveURL(/\/[a-z0-9]{15}\/tareas$/);
+
+    await goToTab(page, "Grupo");
+    const editor = page.getByRole("region", { name: "Nombre e icono del grupo" });
+    await expect(editor.getByRole("button", { name: "Icono del grupo: Maleta. Cambiar" })).toBeVisible();
+    await editor.getByLabel("Nombre del grupo").fill(`${name} bis`);
+    await editor.getByLabel("Nombre del grupo").press("Enter");
+    await expect(editor).toContainText("Guardado");
+    await expect(groupButton(page)).toHaveAccessibleName(`Volver a tus grupos: ${name} bis`);
+    await editor.getByRole("button", { name: /^Icono del grupo/ }).click();
+    await page.getByRole("dialog", { name: "Icono del grupo" }).getByRole("button", { name: "Casa" }).click();
+    await expect(editor.getByRole("button", { name: "Icono del grupo: Casa. Cambiar" })).toBeVisible();
+
+    await groupButton(page).click();
+    await expect(page.getByRole("list", { name: "Tus grupos" })).toContainText(`${name} bis`);
   });
 });
 
@@ -226,7 +254,7 @@ test.describe("profile menu", () => {
     await expect(menu.getByRole("link", { name: "Invitar a Casa" })).toBeVisible();
     await menu.getByRole("button", { name: "Salir de este dispositivo" }).click();
     await expect(page).toHaveURL(/\/bienvenida$/);
-    await page.goto("/tareas");
+    await page.goto(`${CASA}/tareas`);
     await expect(page).toHaveURL(/\/bienvenida$/);
   });
 
@@ -243,6 +271,6 @@ test.describe("profile menu", () => {
     await laptop.getByLabel("Código de acceso").fill(code);
     await laptop.getByRole("button", { name: "Entrar" }).click();
     await expect(laptop).toHaveURL(/\/tareas$/);
-    await expect(groupButton(laptop)).toHaveAccessibleName(/Casa$/);
+    await expect(groupButton(laptop)).toHaveAccessibleName("Volver a tus grupos: Casa");
   });
 });

@@ -20,6 +20,7 @@ import { formatWhen } from "@/lib/dates";
 import { parseQuickAdd, type ParsedTask, type Span } from "@/lib/parse";
 import type { RepeatRule } from "@/lib/recurrence";
 import { useSpeech } from "@/lib/speech";
+import { useGroupId } from "@/lib/use-group";
 
 type Fields = Omit<ParsedTask, "title" | "spans">;
 type Picker = "person" | "when" | "category" | "remind" | "repeat" | null;
@@ -63,6 +64,7 @@ function Highlighted({ text, spans }: { text: string; spans: Span[] }) {
  * `voice`: opened by a long press; `holding`: the finger is still on «+».
  */
 export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; holding: boolean; onClose: () => void }) {
+  const groupId = useGroupId();
   const [ctx, setCtx] = useState<QuickAddContext | null>(null);
   const [text, setText] = useState("");
   const [overrides, setOverrides] = useState<Partial<Fields>>({});
@@ -75,13 +77,13 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
 
   useEffect(() => {
     let alive = true;
-    loadQuickAdd()
+    loadQuickAdd(groupId)
       .then((c) => alive && setCtx(c))
       .catch(() => alive && setError("No se han podido cargar los datos del grupo."));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [groupId]);
 
   // Opened by a long press: listen while the finger is down.
   const { start, stop } = speech;
@@ -116,7 +118,7 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
     if (!parsed || !fields) return;
     setError(null);
     startSaving(async () => {
-      const result = await createTask({
+      const result = await createTask(groupId, {
         title: parsed.title,
         assigneeId: fields.assigneeId,
         categoryId: fields.categoryId,

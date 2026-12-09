@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { ACTIVE_GROUP_COOKIE, activeGroupCookie, groupInPath } from "@/lib/group-path";
 import { pocketbase } from "@/lib/pb/server";
 import { isLive, RENEW_BEFORE_SECONDS, SESSION_COOKIE, sessionCookie, tokenPayload } from "@/lib/pb/session";
 
@@ -41,12 +42,21 @@ export async function proxy(request: NextRequest) {
     const code = request.nextUrl.searchParams.get("codigo");
     const to = code ? `/unirse/${encodeURIComponent(code)}` : signedIn ? "/grupos" : "/bienvenida";
     response = NextResponse.redirect(new URL(to, request.url));
+  } else if (signedIn && pathname === "/" && groupInPath(`/${request.cookies.get(ACTIVE_GROUP_COOKIE)?.value ?? ""}`)) {
+    // The app opens in the last group opened (the group page checks it's still mine).
+    response = NextResponse.redirect(new URL(`/${request.cookies.get(ACTIVE_GROUP_COOKIE)!.value}/tareas`, request.url));
   } else if (!signedIn && !isPublic) {
     response = NextResponse.redirect(new URL("/bienvenida", request.url));
   } else if (signedIn && pathname === "/bienvenida") {
-    response = NextResponse.redirect(new URL("/tareas", request.url));
+    response = NextResponse.redirect(new URL("/", request.url));
   } else {
     response = NextResponse.next({ request });
+  }
+
+  // Remember the last group opened: the app opens there from its icon (/).
+  const group = signedIn ? groupInPath(pathname) : null;
+  if (group && request.cookies.get(activeGroupCookie(group).name)?.value !== group) {
+    response.cookies.set(activeGroupCookie(group));
   }
 
   if (renewed && signedIn) response.cookies.set(sessionCookie(renewed));

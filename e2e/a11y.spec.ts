@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "./test";
+import { CASA } from "./helpers";
 
 /** WCAG 2.1 A/AA with axe; fails listing each rule and where. */
 async function expectNoAxeViolations(page: Page, where: string) {
@@ -62,7 +63,7 @@ test.describe("signed out", () => {
 test("tabs, sheets and popovers", async ({ page }) => {
   test.slow();
   const nav = page.getByRole("navigation", { name: "Principal" });
-  await page.goto("/tareas");
+  await page.goto(`${CASA}/tareas`);
   await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
   await expect(page.getByRole("region", { name: "Casa", exact: true })).toBeVisible();
   await check(page, "tareas");
@@ -104,7 +105,7 @@ test("tabs, sheets and popovers", async ({ page }) => {
   await nav.getByRole("link", { name: "Grupo" }).click();
   await expect(page.getByRole("list", { name: "Miembros" })).toBeVisible();
   await check(page, "grupo miembros");
-  await page.goto("/grupo?vista=categorias");
+  await page.goto(`${CASA}/grupo?vista=categorias`);
   await expect(page.getByRole("list", { name: "Categorías" })).toBeVisible();
   await check(page, "grupo categorías");
 

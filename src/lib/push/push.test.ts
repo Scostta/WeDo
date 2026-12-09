@@ -61,7 +61,7 @@ describe("notification texts (as in the design)", () => {
     expect(pushMessage(base, now)).toEqual({
       title: "Patricia te ha asignado una tarea",
       body: "Llevar el coche al taller · Mañana 09:00",
-      url: "/ir?grupo=g&tarea=t1",
+      url: "/g/tareas?tarea=t1",
       tag: "n1",
     });
   });

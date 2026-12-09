@@ -13,8 +13,14 @@ import { isDay, weekStart } from "@/lib/timeline";
 
 export const metadata: Metadata = { title: "Timeline" };
 
-async function Timeline({ searchParams }: { searchParams: PageProps<"/timeline">["searchParams"] }) {
-  const [user, { active }, params] = await Promise.all([getUser(), getActiveGroup(), searchParams]);
+type Props = PageProps<"/[grupo]/timeline">;
+
+async function Timeline({ params: route, searchParams }: Props) {
+  const [user, { active }, params] = await Promise.all([
+    getUser(),
+    route.then((p) => getActiveGroup(p.grupo)),
+    searchParams,
+  ]);
   const now = new Date();
   const monday = weekStart(isDay(params.semana) ? params.semana : localDate(now));
   const data = await getTimelineData(active.id, monday);
@@ -29,7 +35,7 @@ async function Timeline({ searchParams }: { searchParams: PageProps<"/timeline">
       nowIso={nowIso}
       initialView={params.vista === "semana" ? "week" : "day"}
     >
-      <Header title="Timeline">
+      <Header params={route} title="Timeline">
         <TimelineControls />
       </Header>
       <main>
@@ -47,16 +53,16 @@ async function Timeline({ searchParams }: { searchParams: PageProps<"/timeline">
   );
 }
 
-export default function TimelinePage({ searchParams }: PageProps<"/timeline">) {
+export default function TimelinePage({ params, searchParams }: Props) {
   return (
     <Suspense
       fallback={
-        <Header title="Timeline">
+        <Header params={params} title="Timeline">
           <div className="h-[52px] flex-1 rounded-xl bg-segment" />
         </Header>
       }
     >
-      <Timeline searchParams={searchParams} />
+      <Timeline params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

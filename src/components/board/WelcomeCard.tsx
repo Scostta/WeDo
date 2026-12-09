@@ -8,6 +8,8 @@ import { shareInvite } from "@/components/ShareGroup";
 import { focusRing, primaryButtonBase, textButtonBase } from "@/components/ui";
 import type { CategoryColor } from "@/lib/colors";
 import { inviteUrl } from "@/lib/links";
+import { useGroupId } from "@/lib/use-group";
+import { groupPath } from "@/lib/group-path";
 
 const SUGGESTED: { name: string; color: CategoryColor }[] = [
   { name: "Casa", color: "teal" },
@@ -50,6 +52,7 @@ export function WelcomeCard({
   hasMembers: boolean;
   hasCategories: boolean;
 }) {
+  const groupId = useGroupId();
   const [copied, setCopied] = useState(false);
   const [saving, startSaving] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +85,7 @@ export function WelcomeCard({
               onClick={() =>
                 startSaving(async () => {
                   setError(null);
-                  const result = await saveCategories(SUGGESTED).catch(() => ({ error: "No se han podido crear. Vuelve a probar." }));
+                  const result = await saveCategories(groupId, SUGGESTED).catch(() => ({ error: "No se han podido crear. Vuelve a probar." }));
                   if (result.error) setError(result.error);
                 })
               }
@@ -90,7 +93,7 @@ export function WelcomeCard({
             >
               {saving ? "Creando…" : "Usar las sugeridas"}
             </button>
-            <Link href="/grupo?vista=categorias" className={`${textButtonBase} px-2 text-sm`}>
+            <Link href={groupPath(groupId, "/grupo?vista=categorias")} className={`${textButtonBase} px-2 text-sm`}>
               Elegir las mías
             </Link>
           </div>

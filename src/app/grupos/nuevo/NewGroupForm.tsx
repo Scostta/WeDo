@@ -5,6 +5,7 @@ import { useRef, useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
 import { createGroup, type ShareInfo } from "@/app/actions/groups";
 import { Avatar } from "@/components/Avatar";
+import { GroupIconPicker } from "@/components/GroupIconPicker";
 import { ShareGroup } from "@/components/ShareGroup";
 import { focusRing, inputClass, labelClass, primaryButtonClass, secondaryButtonClass, textButtonClass } from "@/components/ui";
 import { MAX_PARTICIPANTS } from "@/lib/participants";
@@ -20,7 +21,9 @@ export function NewGroupForm({ defaultMyName, cancelHref }: { defaultMyName: str
   const [myName, setMyName] = useState(defaultMyName);
   const [rows, setRows] = useState<Row[]>([{ key: 0, name: "" }]);
   const [error, setError] = useState<string | null>(null);
+  const [icon, setIcon] = useState("");
   const [share, setShare] = useState<ShareInfo | null>(null);
+  const [groupId, setGroupId] = useState("");
   const [pending, startTransition] = useTransition();
   const nextKey = useRef(1);
   const list = useRef<HTMLUListElement>(null);
@@ -40,11 +43,14 @@ export function NewGroupForm({ defaultMyName, cancelHref }: { defaultMyName: str
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await createGroup({ name, myName, participants: rows.map((r) => r.name) }).catch(() => ({
+      const result = await createGroup({ name, icon, myName, participants: rows.map((r) => r.name) }).catch(() => ({
         error: "No hemos podido crear el grupo. Vuelve a probar.",
       }));
       if ("error" in result) setError(result.error);
-      else setShare(result.share);
+      else {
+        setGroupId(result.groupId);
+        setShare(result.share);
+      }
     });
   }
 
@@ -57,7 +63,7 @@ export function NewGroupForm({ defaultMyName, cancelHref }: { defaultMyName: str
         </div>
         <ShareGroup share={share} qrOpen />
         {/* /listo: on an iPhone in Safari, it shows how to install the app first. */}
-        <a href="/listo" className={secondaryButtonClass}>
+        <a href={`/listo?grupo=${groupId}`} className={secondaryButtonClass}>
           Ir al grupo
         </a>
       </div>
@@ -69,17 +75,23 @@ export function NewGroupForm({ defaultMyName, cancelHref }: { defaultMyName: str
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <h1 className="text-[26px] leading-tight font-bold tracking-[-0.3px] text-title">Nuevo grupo</h1>
-      <label className="flex flex-col gap-2">
-        <span className={labelClass}>Nombre del grupo</span>
-        <input
-          required
-          maxLength={60}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Casa, Familia, Viaje a Lisboa…"
-          className={inputClass}
-        />
-      </label>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="group-name" className={labelClass}>
+          Nombre del grupo
+        </label>
+        <div className="flex items-center gap-3">
+          <GroupIconPicker id="" name={name} icon={icon} onPick={setIcon} />
+          <input
+            id="group-name"
+            required
+            maxLength={60}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Casa, Familia, Viaje a Lisboa…"
+            className={`${inputClass} flex-1`}
+          />
+        </div>
+      </div>
       <label className="flex flex-col gap-2">
         <span className={labelClass}>Tu nombre</span>
         <input

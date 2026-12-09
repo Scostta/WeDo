@@ -23,6 +23,8 @@ import { isOverdue } from "@/lib/dates";
 import { useBoard } from "./BoardProvider";
 import { TaskCard } from "./TaskCard";
 import { WelcomeCard } from "./WelcomeCard";
+import { groupPath } from "@/lib/group-path";
+import { useGroupId } from "@/lib/use-group";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -34,6 +36,7 @@ function sectionName(section: Section) {
 
 function DraggableTask({ task, inOverdue }: { task: BoardTask; inOverdue: boolean }) {
   const { now, memberName, categories, toggleDone } = useBoard();
+  const groupId = useGroupId();
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: task.id, data: { task } });
   const category = inOverdue ? (categories.find((c) => c.id === task.categoryId) ?? null) : null;
   return (
@@ -47,7 +50,7 @@ function DraggableTask({ task, inOverdue }: { task: BoardTask; inOverdue: boolea
         late={isOverdue(task, now)}
         now={now}
         onToggle={() => toggleDone(task)}
-        href={`/tareas?tarea=${task.id}`}
+        href={groupPath(groupId, `/tareas?tarea=${task.id}`)}
         dragging={isDragging}
       />
     </li>

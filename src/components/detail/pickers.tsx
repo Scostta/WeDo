@@ -10,6 +10,7 @@ import type { BoardCategory } from "@/lib/board";
 import { CATEGORY_DOT } from "@/lib/colors";
 import { fromLocalInputs, localDate, toLocalInputs } from "@/lib/dates";
 import type { RepeatRule } from "@/lib/recurrence";
+import { useGroupId } from "@/lib/use-group";
 
 export const REPEAT_LABEL: Record<RepeatRule | "none", string> = {
   none: "No se repite",
@@ -97,6 +98,7 @@ export function CategoryPickerSheet({
   onCreated: (category: BoardCategory) => void;
   onClose: () => void;
 }) {
+  const groupId = useGroupId();
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [creating, startCreating] = useTransition();
@@ -106,7 +108,7 @@ export function CategoryPickerSheet({
     if (!name.trim() || creating) return;
     setError(null);
     startCreating(async () => {
-      const result = await createCategory(name).catch(() => ({ error: "No se ha podido crear la categoría.", category: undefined }));
+      const result = await createCategory(groupId, name).catch(() => ({ error: "No se ha podido crear la categoría.", category: undefined }));
       if (!result.category) {
         setError(result.error ?? "No se ha podido crear la categoría.");
         return;

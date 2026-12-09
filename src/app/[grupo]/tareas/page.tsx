@@ -12,8 +12,14 @@ import { getBoardData } from "@/lib/tasks";
 
 export const metadata: Metadata = { title: "Tareas" };
 
-async function Board({ searchParams }: { searchParams: PageProps<"/tareas">["searchParams"] }) {
-  const [user, { active }, params] = await Promise.all([getUser(), getActiveGroup(), searchParams]);
+type Props = PageProps<"/[grupo]/tareas">;
+
+async function Board({ params: route, searchParams }: Props) {
+  const [user, { active }, params] = await Promise.all([
+    getUser(),
+    route.then((p) => getActiveGroup(p.grupo)),
+    searchParams,
+  ]);
   const data = await getBoardData(active.id);
   const nowIso = new Date().toISOString();
 
@@ -32,7 +38,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/tareas">["sea
         category: typeof params.categoria === "string" ? params.categoria : "all",
       }}
     >
-      <Header title="Tareas">
+      <Header params={route} title="Tareas">
         <BoardControls />
       </Header>
       <main>
@@ -50,10 +56,10 @@ async function Board({ searchParams }: { searchParams: PageProps<"/tareas">["sea
   );
 }
 
-function BoardSkeleton() {
+function BoardSkeleton({ params }: Pick<Props, "params">) {
   return (
     <>
-      <Header title="Tareas">
+      <Header params={params} title="Tareas">
         <div className="h-[52px] flex-1 rounded-xl bg-segment" />
       </Header>
       <div aria-hidden className="flex flex-col gap-2 px-5 pt-1">
@@ -65,10 +71,10 @@ function BoardSkeleton() {
   );
 }
 
-export default function TareasPage({ searchParams }: PageProps<"/tareas">) {
+export default function TareasPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<BoardSkeleton />}>
-      <Board searchParams={searchParams} />
+    <Suspense fallback={<BoardSkeleton params={params} />}>
+      <Board params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

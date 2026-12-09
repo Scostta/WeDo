@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChartLine, Plus, SquareCheckBig, Users, type LucideProps } from "lucide-react";
+import { groupPath } from "@/lib/group-path";
 import { TABS, isActive } from "@/lib/nav";
+import { useGroupId } from "@/lib/use-group";
 import { useSpeechSupported } from "@/lib/speech";
 import { QuickAddSheet } from "./quick-add/QuickAddSheet";
 import { focusRing } from "./ui";
@@ -32,6 +34,7 @@ const LONG_PRESS_MS = 400;
 
 export function BottomNav() {
   const pathname = usePathname();
+  const groupId = useGroupId();
   const voice = useSpeechSupported();
   const [quickAdd, setQuickAdd] = useState<{ voice: boolean } | null>(null);
   const [holding, setHolding] = useState(false);
@@ -66,11 +69,14 @@ export function BottomNav() {
 
   function tabLink(tab: (typeof TABS)[number]) {
     const Icon = ICONS[tab.href];
-    const active = isActive(pathname, tab.href);
+    const href = groupPath(groupId, tab.href);
+    const active = isActive(pathname, href);
     return (
       <li className="flex justify-center">
+        {/* replace: «back» leaves the group (to the list of groups) instead of going through the tabs. */}
         <Link
-          href={tab.href}
+          href={href}
+          replace
           aria-current={active ? "page" : undefined}
           className={`flex min-h-12 w-16 flex-col items-center justify-end gap-[3px] rounded-xl text-[11px] ${
             active ? "font-semibold text-primary" : "font-medium text-ink-2"

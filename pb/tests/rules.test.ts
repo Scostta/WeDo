@@ -107,6 +107,17 @@ describe("groups and members", () => {
     await rejects(new PocketBase(URL).collection("users").create({ email: `x-${run}@rules.test`, password: pw, passwordConfirm: pw }));
   });
 
+  it("members rename the group and pick its icon; not its code or creator; outsiders nothing", async () => {
+    await bea.collection("groups").update(ids.g, { name: "G2", icon: "house" });
+    expect(await service.collection("groups").getOne(ids.g)).toMatchObject({ name: "G2", icon: "house" });
+    await rejects(bea.collection("groups").update(ids.g, { icon: "rocket" }));
+    await rejects(bea.collection("groups").update(ids.g, { name: "" }));
+    await rejects(bea.collection("groups").update(ids.g, { invite_code: code() }));
+    await rejects(bea.collection("groups").update(ids.g, { created_by: ids.bea }));
+    await rejects(dani.collection("groups").update(ids.g, { name: "Mío" }));
+    await bea.collection("groups").update(ids.g, { name: "G", icon: "" });
+  });
+
   it("invite codes are unique and well-formed", async () => {
     const { invite_code } = await service.collection("groups").getOne(ids.g);
     await rejects(service.collection("groups").create({ name: "Y", invite_code, created_by: ids.ana }));

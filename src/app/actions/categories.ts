@@ -30,11 +30,11 @@ export type CategoryInput = z.input<typeof categoriesSchema>[number];
  * PocketBase batch): categories that are gone are deleted (their tasks go to
  * «Sin categoría»), the rest updated and the new ones created, in order.
  */
-export async function saveCategories(list: CategoryInput[]): Promise<ActionResult> {
+export async function saveCategories(groupId: string, list: CategoryInput[]): Promise<ActionResult> {
   const input = categoriesSchema.safeParse(list);
   if (!input.success) return { error: input.error.issues[0]?.message ?? "Revisa las categorías." };
 
-  const { active } = await getActiveGroup();
+  const { active } = await getActiveGroup(pbId.parse(groupId));
   const pb = await createClient();
   try {
     const existing = await pb.collection("categories").getFullList<Pick<CategoryRecord, "id">>({
@@ -42,12 +42,11 @@ export async function saveCategories(list: CategoryInput[]): Promise<ActionResul
       fields: "id",
     });
     const keep = new Set(input.data.map((c) => c.id).filter(Boolean));
-    // Ids from another group: the editor was opened in a group that isn't the
-    // active one any more (switched in another tab). Saving would delete this
-    // group's categories, so nothing is touched.
+    // Ids from another group: they can't be saved here, and saving would
+    // delete this group's categories, so nothing is touched.
     const mine = new Set(existing.map((c) => c.id));
     if ([...keep].some((id) => !mine.has(id!))) {
-      return { error: "Has cambiado de grupo en otra pantalla. Recarga y vuelve a probar." };
+      return { error: "Esas categorías son de otro grupo. Recarga y vuelve a probar." };
     }
     const batch = pb.createBatch();
     for (const c of existing) if (!keep.has(c.id)) batch.collection("categories").delete(c.id);
@@ -71,11 +70,11 @@ const sameName = (a: string, b: string) => a.localeCompare(b, "es", { sensitivit
  * yet in the group, at the end of the list. If one with that name already
  * exists (ignoring accents and case), that one is returned instead.
  */
-export async function createCategory(name: string): Promise<{ error?: string; category?: BoardCategory }> {
+export async function createCategory(groupId: string, name: string): Promise<{ error?: string; category?: BoardCategory }> {
   const input = nameSchema.safeParse(name);
   if (!input.success) return { error: input.error.issues[0]?.message ?? "Revisa el nombre." };
 
-  const { active } = await getActiveGroup();
+  const { active } = await getActiveGroup(pbId.parse(groupId));
   const pb = await createClient();
   let category: BoardCategory;
   try {

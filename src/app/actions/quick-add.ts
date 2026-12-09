@@ -24,8 +24,8 @@ export type QuickAddContext = {
 };
 
 /** What the quick-add sheet needs to parse, loaded fresh when it opens. */
-export async function loadQuickAdd(): Promise<QuickAddContext> {
-  const [user, { active }, pb] = await Promise.all([getUser(), getActiveGroup(), createClient()]);
+export async function loadQuickAdd(groupId: string): Promise<QuickAddContext> {
+  const [user, { active }, pb] = await Promise.all([getUser(), getActiveGroup(pbId.parse(groupId)), createClient()]);
   const inGroup = pb.filter("group = {:group}", { group: active.id });
   const [members, categories, history, prefs] = await Promise.all([
     getMembers(active.id),
@@ -64,13 +64,13 @@ const taskSchema = z.object({
 
 export type NewTask = z.input<typeof taskSchema>;
 
-/** Creates a task in the active group (only after the person confirms in the sheet). */
-export async function createTask(task: NewTask): Promise<{ error?: string }> {
+/** Creates a task in that group (only after the person confirms in the sheet). */
+export async function createTask(groupId: string, task: NewTask): Promise<{ error?: string }> {
   const input = taskSchema.safeParse(task);
   if (!input.success) return { error: input.error.issues[0]?.message ?? "Revisa la tarea." };
   const t = input.data;
 
-  const [user, { active }, pb] = await Promise.all([getUser(), getActiveGroup(), createClient()]);
+  const [user, { active }, pb] = await Promise.all([getUser(), getActiveGroup(pbId.parse(groupId)), createClient()]);
   try {
     const created = await pb.collection("tasks").create<TaskRecord>({
       group: active.id,

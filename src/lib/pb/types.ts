@@ -3,7 +3,7 @@ type Base = { id: string };
 
 export type UserRecord = Base & { email: string };
 
-export type GroupRecord = Base & { name: string; invite_code: string; created_by: string; created: string };
+export type GroupRecord = Base & { name: string; icon: string; invite_code: string; created_by: string; created: string };
 
 export type MemberRecord = Base & {
   group: string;

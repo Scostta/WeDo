@@ -1,4 +1,5 @@
 import { expect, test } from "./test";
+import { CASA } from "./helpers";
 
 const TABS = [
   { label: "Tareas", path: "/tareas" },
@@ -13,8 +14,29 @@ test("/ redirects to /tareas", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tareas");
 });
 
+test("back from a group always goes to the list of groups", async ({ page }) => {
+  // Opened straight into a group (as from the app icon or a notification).
+  await page.goto(`${CASA}/timeline`);
+  await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+  const nav = page.getByRole("navigation", { name: "Principal" });
+  await nav.getByRole("link", { name: "Resumen" }).click();
+  await expect(page).toHaveURL(/\/resumen$/);
+  await nav.getByRole("link", { name: "Grupo" }).click();
+  await expect(page).toHaveURL(/\/grupo$/);
+  // The tabs don't pile up: one step back is the list.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/grupos$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tus grupos");
+
+  // In from the list, the arrow in the header goes back to it too.
+  await page.getByRole("list", { name: "Tus grupos" }).getByRole("link", { name: /^Casa / }).click();
+  await expect(page).toHaveURL(new RegExp(`${CASA}/tareas$`));
+  await page.getByRole("banner").getByRole("link", { name: /^Volver a tus grupos/ }).click();
+  await expect(page).toHaveURL(/\/grupos$/);
+});
+
 test("bottom bar has 5 slots and every tab navigates", async ({ page }) => {
-  await page.goto("/tareas");
+  await page.goto(`${CASA}/tareas`);
   const nav = page.getByRole("navigation", { name: "Principal" });
   await expect(nav.getByRole("listitem")).toHaveCount(5);
   await expect(nav.getByRole("button", { name: "Añadir tarea" })).toBeVisible();
@@ -30,10 +52,10 @@ test("bottom bar has 5 slots and every tab navigates", async ({ page }) => {
 
 for (const tab of TABS) {
   test(`${tab.label}: common header, no horizontal scroll, touch targets >= 44px`, async ({ page }) => {
-    await page.goto(tab.path);
+    await page.goto(`${CASA}${tab.path}`);
 
     const header = page.getByRole("banner");
-    await expect(header.getByRole("link", { name: "Cambiar de grupo. Grupo actual: Casa" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Volver a tus grupos: Casa" })).toBeVisible();
     await expect(header.getByRole("button", { name: "Avisos" })).toBeVisible();
     await expect(header.getByRole("button", { name: "Tu perfil y ajustes" })).toBeVisible();
 

@@ -1,38 +1,44 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { Bell, ChevronDown } from "lucide-react";
+import { Bell, ChevronLeft } from "lucide-react";
 import { getActiveGroup } from "@/lib/groups";
+import { GroupBadge } from "./GroupBadge";
 import { NotificationsBell } from "./notifications/NotificationsBell";
 import { ProfileMenu } from "./ProfileMenu";
 import { focusRing } from "./ui";
 
-/** «Casa ▾»: opens the list of my groups. */
-async function GroupMenu() {
-  const { active } = await getActiveGroup();
+export type GroupParams = Promise<{ grupo: string }>;
+
+/** «‹ [icono] Casa»: back to the list of my groups, as in Tricount. */
+async function BackToGroups({ params }: { params: GroupParams }) {
+  const { active } = await getActiveGroup((await params).grupo);
   return (
     <Link
       href="/grupos"
-      aria-label={`Cambiar de grupo. Grupo actual: ${active.name}`}
-      className={`-my-2 -ml-2 inline-flex h-11 max-w-56 items-center gap-1 self-start rounded-lg px-2 text-[13px] font-semibold text-ink-2 hover:text-ink ${focusRing}`}
+      className={`-my-1.5 -ml-2 inline-flex h-11 max-w-64 items-center gap-1.5 self-start rounded-lg pr-2 text-[13px] font-semibold text-ink-2 hover:text-ink ${focusRing}`}
     >
-      <span className="truncate">{active.name}</span>
-      <ChevronDown aria-hidden size={16} strokeWidth={2} />
+      <ChevronLeft aria-hidden size={20} strokeWidth={2} className="shrink-0" />
+      <GroupBadge id={active.id} name={active.name} icon={active.icon} size={28} />
+      <span className="truncate">
+        <span className="sr-only">Volver a tus grupos: </span>
+        {active.name}
+      </span>
     </Link>
   );
 }
 
 /**
- * Common header for the 4 tabs: group name (to /grupos) + title on the left, bell and
- * avatar on the right, and an optional second row with the screen's controls.
- * The group and the avatar depend on the session, so they stream in.
+ * Common header for the 4 tabs: the way back to my groups + title on the left,
+ * bell and avatar on the right, and an optional second row with the screen's
+ * controls. The group and the avatar depend on the session, so they stream in.
  */
-export function Header({ title, children }: { title: string; children?: ReactNode }) {
+export function Header({ params, title, children }: { params: GroupParams; title: string; children?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-10 bg-bg pt-[calc(env(safe-area-inset-top)+18px)]">
+    <header className="sticky top-0 z-10 bg-bg pt-[calc(env(safe-area-inset-top)+14px)]">
       <div className="flex items-center justify-between gap-3 px-5 pb-2">
-        <div className="flex min-w-0 flex-col">
-          <Suspense fallback={<span className="my-1.5 h-4 w-16 rounded bg-segment" />}>
-            <GroupMenu />
+        <div className="flex min-w-0 flex-col gap-1">
+          <Suspense fallback={<span className="my-1.5 h-7 w-24 rounded bg-segment" />}>
+            <BackToGroups params={params} />
           </Suspense>
           <h1 className="text-[30px] leading-[1.1] font-bold tracking-[-0.5px] text-title">{title}</h1>
         </div>
@@ -47,7 +53,7 @@ export function Header({ title, children }: { title: string; children?: ReactNod
             <NotificationsBell />
           </Suspense>
           <Suspense fallback={<span className="size-11 rounded-full bg-segment" />}>
-            <ProfileMenu />
+            <ProfileMenu params={params} />
           </Suspense>
         </div>
       </div>

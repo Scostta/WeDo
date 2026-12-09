@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "WeDo",
     description: "Reparte las tareas de casa, la familia o un viaje.",
     lang: "es",
-    start_url: "/tareas",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

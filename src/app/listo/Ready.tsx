@@ -6,6 +6,7 @@ import { KeyRound, Share, SquarePlus } from "lucide-react";
 import { createDeviceLink, type DeviceLink } from "@/app/actions/groups";
 import { detectPushSupport } from "@/components/settings/PushCard";
 import { primaryButtonClass, textButtonClass } from "@/components/ui";
+import { replaceWithGroups } from "@/lib/history";
 
 const noop = () => () => {};
 const iosInSafari = () => detectPushSupport() === "ios-install";
@@ -15,16 +16,20 @@ const iosInSafari = () => detectPushSupport() === "ios-install";
  * installed app won't share this session (iOS keeps them apart): show how to
  * install it and a code to type in it. Anywhere else, straight to the tasks.
  */
-export function Ready() {
+export function Ready({ next }: { next: string }) {
   const router = useRouter();
   const ios = useSyncExternalStore<boolean | null>(noop, iosInSafari, () => null);
   const [link, setLink] = useState<DeviceLink | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (ios === false) router.replace("/tareas");
+    if (ios === false) {
+      // Behind the group: the list of groups (not this page, nor the join link).
+      replaceWithGroups();
+      router.push(next);
+    }
     if (ios) createDeviceLink().then(setLink, () => setFailed(true));
-  }, [ios, router]);
+  }, [ios, router, next]);
 
   if (!ios) return <div className="h-72" aria-busy />;
 
@@ -60,7 +65,7 @@ export function Ready() {
         </li>
         <li className="text-center text-[13px] text-ink-2">Vale 10 minutos. Si caduca, créalo otra vez en Ajustes.</li>
       </ol>
-      <a href="/tareas" className={primaryButtonClass}>
+      <a href={next} className={primaryButtonClass}>
         Seguir en Safari
       </a>
       <button
