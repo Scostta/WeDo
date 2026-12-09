@@ -69,10 +69,15 @@ En el panel, colección `app_config`, crea dos registros:
 
 Desde el minuto siguiente, el hook `wedo_tick` llama a la app. Si falla, aparece en *Logs* («wedo tick failed»). Para pararlo, borra los dos registros.
 
-## 6. Comprobar
+## 6. Conector de Claude
+
+No necesita variables nuevas: usa la cuenta de servicio y la URL pública. Basta con que estén la migración `1797000000_oauth.js` y los hooks (paso 1). Para conectarlo: en Claude, Ajustes › Conectores › «Añadir conector personalizado», con `https://<tu-dominio>/api/mcp`. Claude abre la página de permiso de WeDo; si ese navegador no tiene sesión, pide un código de Ajustes › «Abrir en otro dispositivo». Las conexiones se ven y se cortan en Ajustes › «Conectar con Claude».
+
+## 7. Comprobar
 
 - Crear un grupo sin cuenta, abrir su enlace en otro móvil y elegir un nombre.
 - Ajustes › «Abrir en otro dispositivo»: el código entra en otro navegador.
 - Ajustes › «Activar avisos» en Android (Chrome) y en iPhone con la app instalada.
 - Crear una tarea con hora dentro de 10 minutos y aviso de 30: el recordatorio llega en el minuto siguiente.
+- Conectar Claude (paso 6) y pedirle «¿qué tareas tengo hoy?» y que apunte una.
 - Después, `docs/checklist-dispositivos.md`.

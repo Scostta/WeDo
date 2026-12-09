@@ -52,12 +52,16 @@ src/
     ajustes/           # ajustes y preferencias de avisos
     api/push/          # suscripción y envío de push
     api/cron/          # recordatorios y resumen diario
+    api/mcp/           # conector de Claude (MCP); su OAuth en oauth/ y .well-known/
   components/          # UI propia (Header, BottomNav, Sheet, Popover, TaskCard, Switch…)
   lib/
     pb/                # clientes de PocketBase, sesión, tipos de registros y conversiones
     parse/             # parser de alta rápida (texto → tarea)
     insights/          # cálculo de insights (funciones puras)
     push/              # envío web push
+    core/              # lógica de tareas común a Server Actions y MCP (recibe quién actúa)
+    oauth/             # servidor OAuth 2.1 propio del conector
+    mcp/               # herramientas del MCP
 pb/
   pb_migrations/       # esquema: colecciones y reglas de API (se despliega tal cual al VPS)
   pb_hooks/            # validación de tareas, rutas de participantes y sesiones (/api/wedo/*) y el reloj
@@ -88,6 +92,7 @@ docs/
 - `push_subscriptions` (user, endpoint único, p256dh, auth)
 - `notification_prefs` (user único, on_assign, on_remind, on_done, on_comment, daily_digest, default_remind_minutes (-1 = sin aviso), quiet_from, quiet_to)
 - `app_config` (key, value): ajustes del servidor que leen los hooks (URL y secreto del reloj). Sin acceso por API.
+- `oauth_clients` (client_id, client_name, redirect_uris), `oauth_codes` (code_hash, user, client_id, redirect_uri, code_challenge, scope, resource, expires_at a los 5 min, used_at) y `oauth_tokens` (una fila por conexión: user, client_id, client_name, access_hash 1 h, refresh_hash 60 días que rota, last_used_at, revoked_at): el conector de Claude. Solo se guardan hashes. Sin acceso por API (rutas `/api/wedo/oauth/*` y cuenta de servicio).
 
 Reglas:
 - **Reglas de API**: solo los miembros de un grupo leen y escriben sus datos. Grupos y membresías los crea la cuenta de servicio. Cada usuario ve solo sus notificaciones, suscripciones y preferencias. El hook de `tasks` exige que la persona asignada sea del grupo y que la categoría sea del mismo grupo.
@@ -167,6 +172,14 @@ Diseño de referencia: **`docs/design/`** (capturas de las 15 pantallas en `pant
   - un día con ≥ 1,5× la media de tareas → "día más cargado" + acción «Mover alguna»;
   - una categoría con retraso medio ≥ 1 día → sugerir un aviso antes.
 - Máximo 4 insights, cada uno con su acción.
+
+## Conector de Claude (MCP)
+
+- `/api/mcp`: servidor MCP (`@modelcontextprotocol/sdk`, Streamable HTTP sin sesiones). Sin token válido, `401` con `WWW-Authenticate: Bearer resource_metadata=…`. Con token, actúa como esa persona (sesión de PocketBase suya): las reglas de API siguen mandando.
+- **WeDo es su propio servidor OAuth 2.1** (sin librería): `/.well-known/oauth-protected-resource` y `oauth-authorization-server`, clientes por documento CIMD (solo de claude.ai / claude.com / anthropic.com) o registro dinámico (`/oauth/register`), `/oauth/authorize` (permiso; sin sesión pide un código de dispositivo), `/oauth/token` (PKCE S256, el código vale una vez, el refresh rota), `/oauth/revoke`.
+- Herramientas: leer (grupos, tareas, una tarea, resumen semanal, mis puntos y premios; marcadas de solo lectura) y hacer (crear desde una frase con el parser, completar/desmarcar, cambiar, comentar). **No** borran tareas, canjean premios ni tocan miembros o grupos.
+- Lo que hacen pasa por `lib/core/tasks.ts`, lo mismo que la app: siguiente repetición, avisos y puntos se comportan igual. No dupliques esa lógica.
+- Ajustes › «Conectar con Claude»: la dirección para Claude, las apps conectadas y «Desconectar».
 
 ## Convenciones
 
