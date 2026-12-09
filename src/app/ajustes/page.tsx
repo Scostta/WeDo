@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronLeft } from "lucide-react";
+import { Connections } from "@/components/settings/Connections";
 import { DeviceLinkCard } from "@/components/settings/DeviceLinkCard";
 import { Help } from "@/components/settings/Help";
 import { PushCard } from "@/components/settings/PushCard";
@@ -41,6 +42,9 @@ export default function AjustesPage() {
           TU CUENTA
         </h2>
         <DeviceLinkCard />
+        <Suspense fallback={<div className="h-40 rounded-card bg-surface" />}>
+          <Connections />
+        </Suspense>
       </section>
 
       <Suspense fallback={<div className="h-96 rounded-card bg-surface" />}>

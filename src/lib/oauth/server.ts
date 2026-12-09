@@ -1,3 +1,4 @@
+import { fromPbDate } from "@/lib/pb/convert";
 import { createServiceClient } from "@/lib/pb/server";
 import {
   ACCESS_PREFIX,
@@ -280,10 +281,52 @@ export type AccessGrant = { userId: string; grantId: string; scope: string };
 export async function verifyAccessToken(token: string | null | undefined): Promise<AccessGrant | null> {
   if (!token || !token.startsWith(ACCESS_PREFIX)) return null;
   const service = createServiceClient();
-  const found = await service.collection("oauth_tokens").getList<{ id: string; user: string; scope: string }>(1, 1, {
-    filter: service.filter("access_hash = {:h} && revoked_at = '' && access_expires_at > @now", { h: sha256Hex(token) }),
-    fields: "id,user,scope",
-  });
+  const found = await service
+    .collection("oauth_tokens")
+    .getList<{ id: string; user: string; scope: string; last_used_at: string }>(1, 1, {
+      filter: service.filter("access_hash = {:h} && revoked_at = '' && access_expires_at > @now", { h: sha256Hex(token) }),
+      fields: "id,user,scope,last_used_at",
+    });
   const row = found.items[0];
-  return row ? { userId: row.user, grantId: row.id, scope: row.scope } : null;
+  if (!row) return null;
+  // «Último uso» in Ajustes › Conexiones: written at most every 10 minutes.
+  const last = Date.parse(fromPbDate(row.last_used_at) ?? "") || 0;
+  if (Date.now() - last > 10 * 60_000) {
+    await service
+      .collection("oauth_tokens")
+      .update(row.id, { last_used_at: new Date().toISOString() })
+      .catch((error) => console.error("oauth last_used_at", error));
+  }
+  return { userId: row.user, grantId: row.id, scope: row.scope };
+}
+
+export type Connection = { id: string; name: string; connectedAt: string; lastUsedAt: string | null };
+
+/** The apps connected to this person's account (live grants: not revoked, refresh not expired). */
+export async function listConnections(userId: string): Promise<Connection[]> {
+  const service = createServiceClient();
+  const rows = await service
+    .collection("oauth_tokens")
+    .getFullList<{ id: string; client_name: string; created: string; last_used_at: string }>({
+      filter: service.filter("user = {:u} && revoked_at = '' && refresh_expires_at > @now", { u: userId }),
+      sort: "-created",
+      fields: "id,client_name,created,last_used_at",
+    });
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.client_name || "Una app",
+    connectedAt: fromPbDate(r.created)!,
+    lastUsedAt: fromPbDate(r.last_used_at),
+  }));
+}
+
+/** Disconnects one of my apps: its tokens stop working at once. */
+export async function revokeConnection(userId: string, grantId: string): Promise<boolean> {
+  const service = createServiceClient();
+  const rows = await service.collection("oauth_tokens").getFullList<{ id: string }>({
+    filter: service.filter("id = {:id} && user = {:u} && revoked_at = ''", { id: grantId, u: userId }),
+    fields: "id",
+  });
+  for (const r of rows) await service.collection("oauth_tokens").update(r.id, { revoked_at: new Date().toISOString() });
+  return rows.length > 0;
 }

@@ -10,8 +10,8 @@ export function pkce() {
   return { verifier, challenge: createHash("sha256").update(verifier).digest("base64url") };
 }
 
-export async function register(request: APIRequestContext) {
-  const res = await request.post("/oauth/register", { data: { client_name: "Cliente de prueba", redirect_uris: [REDIRECT] } });
+export async function register(request: APIRequestContext, name = "Cliente de prueba") {
+  const res = await request.post("/oauth/register", { data: { client_name: name, redirect_uris: [REDIRECT] } });
   expect(res.status()).toBe(201);
   return (await res.json()).client_id as string;
 }
@@ -42,8 +42,8 @@ export async function token(request: APIRequestContext, form: Record<string, str
 }
 
 /** Patricia (this page's session) connects a new client: its access and refresh tokens. */
-export async function connect(page: Page, request: APIRequestContext) {
-  const clientId = await register(request);
+export async function connect(page: Page, request: APIRequestContext, name?: string) {
+  const clientId = await register(request, name);
   const { verifier, challenge } = pkce();
   await page.goto(authorizeUrl(clientId, challenge, "st"));
   const code = (await backToClient(page, () => page.getByRole("button", { name: "Permitir" }).click())).get("code")!;

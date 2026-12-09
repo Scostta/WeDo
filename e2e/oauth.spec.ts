@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, newSignedOutPage, test } from "./test";
 import { deviceCode } from "./helpers";
-import { authorizeUrl, backToClient, pkce, REDIRECT, register, token } from "./oauth-client";
+import { authorizeUrl, backToClient, connect, pkce, REDIRECT, register, token } from "./oauth-client";
 
 test("discovery documents", async ({ request }) => {
   const resource = await (await request.get("/.well-known/oauth-protected-resource/api/mcp")).json();
@@ -108,4 +108,26 @@ test("without a session in that browser: sign in with a device code, then consen
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cliente de prueba quiere acceder a tu cuenta de WeDo");
   await expect(page.getByText("Como Lucía · Casa")).toBeVisible();
   await expect(page).toHaveURL(/\/oauth\/authorize\?.*state=fresh/);
+});
+
+test("Ajustes › Conexiones lists the app and «Desconectar» cuts it off", async ({ page, request, baseURL }) => {
+  const { access } = await connect(page, request, "App de Ajustes");
+  const ping = () =>
+    request.post("/api/mcp", {
+      data: { jsonrpc: "2.0", id: 1, method: "tools/list" },
+      headers: { Authorization: `Bearer ${access}`, Accept: "application/json, text/event-stream" },
+    });
+  expect((await ping()).status()).toBe(200);
+
+  await page.goto("/ajustes");
+  await expect(page.getByText(`${new URL(baseURL!).origin}/api/mcp`)).toBeVisible();
+  const apps = page.getByRole("list", { name: "Apps conectadas" });
+  const row = apps.getByRole("listitem").filter({ hasText: "App de Ajustes" });
+  await expect(row).toContainText("Último uso:");
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await row.getByRole("button", { name: "Desconectar App de Ajustes" }).click();
+  await row.getByRole("button", { name: "¿Seguro? Desconectar App de Ajustes" }).click();
+  await expect(apps.getByText("App de Ajustes")).toHaveCount(0);
+  expect((await ping()).status()).toBe(401);
 });

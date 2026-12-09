@@ -22,8 +22,10 @@ export default async function globalSetup() {
   const users = await pb.collection("users").getFullList({ filter: people, fields: "id" });
   for (const u of users) await pb.collection("users").delete(u.id);
 
-  // OAuth clients registered by e2e/oauth.spec.ts (their codes and tokens went with the people).
-  const clients = await pb.collection("oauth_clients").getFullList({ filter: 'client_name = "Cliente de prueba"', fields: "id" });
+  // OAuth clients registered by e2e/oauth-client.ts (their codes and tokens went with the people).
+  const clients = await pb
+    .collection("oauth_clients")
+    .getFullList({ filter: 'client_name = "Cliente de prueba" || client_name = "App de Ajustes"', fields: "id" });
   for (const c of clients) await pb.collection("oauth_clients").delete(c.id);
 
   await seedGroup(pb, E2E);
