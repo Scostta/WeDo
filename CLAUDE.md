@@ -77,7 +77,7 @@ docs/
 ## Modelo de datos (colecciones de PocketBase)
 
 - `users` (colección de auth de PocketBase; email inventado, sin login propio: las sesiones las da la cuenta de servicio). Las cuentas antiguas con email real siguen funcionando con su sesión.
-- `groups` (name, icon: uno de `GROUP_ICONS` en `lib/group-icons.ts` o vacío = la inicial, invite_code único: va en el enlace `/unirse/…`, created_by). Cualquier miembro cambia nombre e icono; el código y el creador, nadie.
+- `groups` (name, icon: un emoji (`isEmoji` en `lib/group-icons.ts`) o vacío = la inicial, invite_code único: va en el enlace `/unirse/…`, created_by). Cualquier miembro cambia nombre e icono; el código y el creador, nadie.
 - `group_members` (group, user, role: `admin` | `member`, display_name, joined_at: vacío = participante libre que aún no ha entrado; nombres únicos en el grupo sin tildes ni mayúsculas)
 - `device_links` (user, code_hash = sha256 del código, used_at, created): códigos de un uso para abrir la cuenta en otro dispositivo; caducan a los 10 min de `created` (reloj de PocketBase). Sin acceso por API.
 - `categories` (group, name, color: uno de los 12 de `CATEGORY_COLORS` en `lib/colors.ts`, position)
@@ -101,8 +101,9 @@ Diseño de referencia: **`docs/design/`** (capturas de las 13 pantallas en `pant
 
 - **Barra inferior de 5 huecos**: Tareas · Timeline · **+** (centro) · Resumen · Grupo. No se añaden más pestañas.
 - **Grupos como en Tricount**: `/grupos` es la lista; dentro de un grupo todo cuelga de `/<id del grupo>/…` (nada de «grupo activo» en cookie: la cookie `wedo_group` solo recuerda el último abierto, y `/` —el icono de la app— lleva ahí). **Atrás siempre vuelve a la lista**: la flecha de la cabecera, las pestañas navegan con `replace` y, si se aterriza directo en un grupo, `lib/history.ts` mete `/grupos` debajo. Las Server Actions de un grupo reciben su `groupId` y comprueban que soy miembro (`getActiveGroup(groupId)`); en el cliente, `useGroupId()`/`useGroupHref()` (`lib/use-group.ts`).
-- **Ajustes del grupo** (hoja): con el ⚙ junto a Miembros/Categorías en Grupo, o manteniendo pulsado (clic derecho en ordenador) un grupo en `/grupos`. Nombre e icono (cualquier miembro) y **Borrar el grupo** (solo el admin, escribiendo su nombre; se borra para todos). No hay «salir del grupo».
-- **Icono del grupo**: un cuadrado pequeño junto al nombre (en los ajustes del grupo y al crearlo) abre la cuadrícula de iconos (Lucide, sin emojis). El color sale del id del grupo (`groupColor`).
+- **Ajustes del grupo** (hoja): con el ⚙ junto a Miembros/Categorías en Grupo, o manteniendo pulsado (clic derecho en ordenador) un grupo en `/grupos`. Nombre e icono (cualquier miembro) y **Borrar el grupo** (solo un admin, escribiendo su nombre; se borra para todos). No hay «salir del grupo».
+- **Admins**: quien crea el grupo es admin. En Grupo › Miembros, un admin puede **hacer admin** (o quitárselo) a otro miembro que ya ha entrado; nadie se lo quita a sí mismo, así que siempre queda al menos uno.
+- **Icono del grupo**: un **emoji** elegido con el teclado del móvil, como en WhatsApp: el cuadrado pequeño junto al nombre (en los ajustes del grupo y al crearlo) es un campo que solo acepta un emoji; vacío = la inicial. El color de fondo sale del id del grupo (`groupColor`).
 - **Cabecera común** en las 4 pestañas: a la izquierda «‹ [icono] Nombre del grupo» (vuelve a `/grupos`) y el título; a la derecha la campana (abre los avisos en un popover) y el avatar (abre perfil → Ajustes).
 - **Segunda fila** con los controles propios de cada pantalla: Mías/Todos + filtros (Tareas), Día/Semana (Timeline), semana anterior/siguiente (Resumen), Miembros/Categorías (Grupo).
 - **Regla de color**: el color siempre es la **categoría**. Las personas son siempre **avatares neutros** (inicial sobre `#E9E4F5`). Nunca se mezclan.
@@ -130,7 +131,7 @@ Diseño de referencia: **`docs/design/`** (capturas de las 13 pantallas en `pant
 - Una categoría nueva recibe un color al azar entre los menos usados del grupo (`pickCategoryColor`). Se puede crear desde el selector de categoría de la tarea (alta rápida y detalle) y su color se elige en Grupo › Categorías.
 - Ningún color de categoría usa morado (se confundiría con el primario) ni rojo (se confundiría con vencida).
 - Radios: tarjetas 14–16 px, hojas 28 px arriba, chips en forma de píldora.
-- Iconos: SVG de trazo (estilo Lucide, `lucide-react`). Sin emojis en la UI.
+- Iconos: SVG de trazo (estilo Lucide, `lucide-react`). Sin emojis en la UI, salvo el icono de cada grupo (lo elige el grupo, ver arriba).
 
 ## Alta rápida (texto y voz)
 

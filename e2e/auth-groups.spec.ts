@@ -215,12 +215,14 @@ test.describe("groups of someone signed in", () => {
     await expect(groupButton(newPhone)).toHaveAccessibleName(`Volver a tus grupos: ${home}`);
   });
 
-  test("group settings: rename and pick the icon from Grupo › ⚙", async ({ page }) => {
+  test("group settings: rename and pick the emoji from Grupo › ⚙", async ({ page }) => {
     const name = `Grupo ${Date.now()}`;
     await page.goto("/grupos/nuevo");
-    await page.getByRole("button", { name: /^Icono del grupo/ }).click();
-    await page.getByRole("dialog", { name: "Icono del grupo" }).getByRole("button", { name: "Maleta" }).click();
-    await expect(page.getByRole("button", { name: "Icono del grupo: Maleta. Cambiar" })).toBeVisible();
+    // Typing something that isn't an emoji does nothing; an emoji replaces the initial.
+    await page.getByLabel("Emoji del grupo").fill("x");
+    await expect(page.getByLabel("Emoji del grupo")).toHaveValue("");
+    await page.getByLabel("Emoji del grupo").fill("🧳");
+    await expect(page.getByLabel("Emoji del grupo")).toHaveValue("🧳");
     await fillNewGroup(page, name, "Olga", []);
     await page.getByRole("button", { name: "Crear grupo" }).click();
     await page.getByRole("link", { name: "Ir al grupo" }).click();
@@ -230,14 +232,15 @@ test.describe("groups of someone signed in", () => {
     await page.getByRole("button", { name: "Ajustes del grupo" }).click();
     const settings = page.getByRole("dialog", { name: "Ajustes del grupo" });
     const editor = settings.getByRole("region", { name: "Nombre e icono del grupo" });
-    await expect(editor.getByRole("button", { name: "Icono del grupo: Maleta. Cambiar" })).toBeVisible();
+    await expect(editor.getByLabel("Emoji del grupo")).toHaveValue("🧳");
     await editor.getByLabel("Nombre del grupo").fill(`${name} bis`);
     await editor.getByLabel("Nombre del grupo").press("Enter");
     await expect(editor).toContainText("Guardado");
     await expect(groupButton(page)).toHaveAccessibleName(`Volver a tus grupos: ${name} bis`);
-    await editor.getByRole("button", { name: /^Icono del grupo/ }).click();
-    await page.getByRole("dialog", { name: "Icono del grupo" }).getByRole("button", { name: "Casa" }).click();
-    await expect(editor.getByRole("button", { name: "Icono del grupo: Casa. Cambiar" })).toBeVisible();
+    // Another emoji replaces it (as typed after the old one on a keyboard).
+    await editor.getByLabel("Emoji del grupo").fill("🧳🏠");
+    await expect(editor.getByLabel("Emoji del grupo")).toHaveValue("🏠");
+    await expect(editor).toContainText("Guardado");
 
     await page.keyboard.press("Escape");
     await expect(settings).toBeHidden();
@@ -246,7 +249,7 @@ test.describe("groups of someone signed in", () => {
     await expect(page.getByRole("list", { name: "Tus grupos" })).toContainText(`${name} bis`);
   });
 
-  test("group settings from the list: press and hold or right click; only the admin deletes", async ({ page, browser }) => {
+  test("group settings from the list: press and hold or right click; only admins delete; make admin", async ({ page, browser }) => {
     const name = `Borrable ${Date.now()}`;
     await page.goto("/grupos/nuevo");
     await fillNewGroup(page, name, "Pilar", ["Quique"]);
@@ -263,6 +266,17 @@ test.describe("groups of someone signed in", () => {
     const his = quique.getByRole("dialog", { name: "Ajustes del grupo" });
     await expect(his).toContainText("Solo quien administra el grupo puede borrarlo.");
     await expect(his.getByRole("button", { name: "Borrar el grupo" })).toHaveCount(0);
+
+    // Pilar makes him admin from Grupo › Miembros; then he can delete too.
+    const pb = serviceClient();
+    const group = await pb.collection("groups").getFirstListItem(pb.filter("name = {:name}", { name }));
+    await page.goto(`/${group.id}/grupo`);
+    await page.getByRole("list", { name: "Miembros" }).getByRole("button", { name: /^Quique/ }).click();
+    await page.getByRole("dialog", { name: "Quique" }).getByRole("button", { name: "Hacer admin a Quique" }).click();
+    await expect(page.getByRole("list", { name: "Miembros" })).toContainText("QuiqueAdmin");
+    await quique.reload();
+    await quique.getByRole("list", { name: "Tus grupos" }).getByRole("link", { name: new RegExp(`^${name}`) }).click({ button: "right" });
+    await expect(quique.getByRole("dialog", { name: "Ajustes del grupo" }).getByRole("button", { name: "Borrar el grupo" })).toBeVisible();
 
     // Pilar (admin) presses and holds her card: the settings open, the group doesn't.
     await page.goto("/grupos");
@@ -284,7 +298,6 @@ test.describe("groups of someone signed in", () => {
     await expect(page).toHaveURL(/\/grupos$/);
     // It was her only group: the empty list.
     await expect(page.getByRole("heading", { name: "Crea tu primer grupo" })).toBeVisible();
-    const pb = serviceClient();
     expect(await pb.collection("groups").getFullList({ filter: pb.filter("name = {:name}", { name }) })).toEqual([]);
   });
 });

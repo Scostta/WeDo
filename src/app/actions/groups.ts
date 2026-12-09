@@ -13,7 +13,7 @@ import {
   signInAs,
   wedoRoute,
 } from "@/lib/guests";
-import { isGroupIcon } from "@/lib/group-icons";
+import { isEmoji } from "@/lib/group-icons";
 import { ACTIVE_GROUP_COOKIE, activeGroupCookie, getActiveGroup, getMembers } from "@/lib/groups";
 import { DEVICE_CODE_MINUTES, hashAccessCode, newInviteCode, normalizeInviteCode } from "@/lib/invite";
 import { deviceUrl, inviteUrl } from "@/lib/links";
@@ -53,7 +53,7 @@ export async function getShareInfo(groupId: string): Promise<ShareInfo> {
   return shareInfo(active.name, active.inviteCode);
 }
 
-const groupIcon = z.string().refine((s) => s === "" || isGroupIcon(s), "Icono desconocido.");
+const groupIcon = z.string().refine((s) => s === "" || isEmoji(s), "El icono tiene que ser un emoji.");
 
 /** Any member renames the group or changes its icon (the API rules check membership too). */
 export async function updateGroup(groupId: string, patch: { name?: string; icon?: string }): Promise<FormState> {
@@ -319,6 +319,30 @@ export async function removeParticipant(groupId: string, memberId: string): Prom
 
   // Only in this group: deleting the person takes the membership with it.
   await createServiceClient().collection("users").delete(member.userId);
+  refreshAllScreens();
+  return {};
+}
+
+/**
+ * Makes someone admin (or stops them being one). Only an admin, and only for
+ * someone who has joined. Nobody demotes themselves, so a group always keeps
+ * at least one admin.
+ */
+export async function setAdmin(groupId: string, memberId: string, admin: boolean): Promise<FormState> {
+  const found = await memberOfMyGroup(groupId, memberId);
+  if (!found) return { error: "Esa persona ya no está en el grupo." };
+  const { member, me, group } = found;
+  if (group.role !== "admin") return { error: "Solo quien administra el grupo puede nombrar admins." };
+  if (member.userId === me.id) return { error: "No puedes cambiar tu propio papel." };
+  if (!member.joined) return { error: `${member.displayName} tiene que entrar en el grupo antes.` };
+
+  try {
+    await createServiceClient()
+      .collection("group_members")
+      .update(member.memberId, { role: admin ? "admin" : "member" });
+  } catch {
+    return { error: "No se ha podido cambiar. Vuelve a probar." };
+  }
   refreshAllScreens();
   return {};
 }

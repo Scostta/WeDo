@@ -1,64 +1,27 @@
 /**
- * Icons a group can have (stored by key in `groups.icon`; empty = its
- * initial). Keep in sync with the migration 1796800000_group_icons.js.
+ * A group's icon is one emoji, picked from the phone's keyboard as in
+ * WhatsApp (empty: the group's initial). The only emoji in the UI: everything
+ * else uses stroke icons.
  */
-export const GROUP_ICONS = [
-  "house",
-  "users",
-  "heart",
-  "baby",
-  "dog",
-  "cat",
-  "plane",
-  "luggage",
-  "tent",
-  "mountain",
-  "palm",
-  "car",
-  "ship",
-  "bike",
-  "briefcase",
-  "school",
-  "food",
-  "cart",
-  "sport",
-  "music",
-  "games",
-  "book",
-  "plants",
-  "party",
-] as const;
 
-export type GroupIcon = (typeof GROUP_ICONS)[number];
+/** Longest emoji we accept, in UTF-16 units (families and flags with modifiers fit). */
+export const MAX_ICON_LENGTH = 32;
 
-/** Spoken names for the picker («Icono: casa»). */
-export const GROUP_ICON_LABELS: Record<GroupIcon, string> = {
-  house: "Casa",
-  users: "Personas",
-  heart: "Corazón",
-  baby: "Bebé",
-  dog: "Perro",
-  cat: "Gato",
-  plane: "Avión",
-  luggage: "Maleta",
-  tent: "Tienda de campaña",
-  mountain: "Montaña",
-  palm: "Playa",
-  car: "Coche",
-  ship: "Barco",
-  bike: "Bici",
-  briefcase: "Trabajo",
-  school: "Estudios",
-  food: "Comida",
-  cart: "Compra",
-  sport: "Deporte",
-  music: "Música",
-  games: "Juegos",
-  book: "Libros",
-  plants: "Plantas",
-  party: "Fiesta",
-};
+const graphemes = (text: string) => [...new Intl.Segmenter("es", { granularity: "grapheme" }).segment(text)].map((s) => s.segment);
 
-export function isGroupIcon(value: unknown): value is GroupIcon {
-  return typeof value === "string" && (GROUP_ICONS as readonly string[]).includes(value);
+/** One single emoji: a pictograph (with its modifiers and joins) or a flag. */
+export function isEmoji(value: string): boolean {
+  if (!value || value.length > MAX_ICON_LENGTH) return false;
+  const parts = graphemes(value);
+  if (parts.length !== 1) return false;
+  return /\p{Extended_Pictographic}/u.test(value) || /^\p{Regional_Indicator}{2}$/u.test(value);
+}
+
+/**
+ * What the icon field keeps from what was typed: the last emoji, or null if
+ * there's none («a», «12»…). Typing a new emoji replaces the old one.
+ */
+export function lastEmoji(typed: string): string | null {
+  const emojis = graphemes(typed).filter(isEmoji);
+  return emojis.at(-1) ?? null;
 }

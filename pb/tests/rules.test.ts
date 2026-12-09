@@ -108,9 +108,9 @@ describe("groups and members", () => {
   });
 
   it("members rename the group and pick its icon; not its code or creator; outsiders nothing", async () => {
-    await bea.collection("groups").update(ids.g, { name: "G2", icon: "house" });
-    expect(await service.collection("groups").getOne(ids.g)).toMatchObject({ name: "G2", icon: "house" });
-    await rejects(bea.collection("groups").update(ids.g, { icon: "rocket" }));
+    await bea.collection("groups").update(ids.g, { name: "G2", icon: "🏠" });
+    expect(await service.collection("groups").getOne(ids.g)).toMatchObject({ name: "G2", icon: "🏠" });
+    await rejects(bea.collection("groups").update(ids.g, { icon: "x".repeat(33) }));
     await rejects(bea.collection("groups").update(ids.g, { name: "" }));
     await rejects(bea.collection("groups").update(ids.g, { invite_code: code() }));
     await rejects(bea.collection("groups").update(ids.g, { created_by: ids.bea }));

@@ -1,19 +1,15 @@
 /// <reference path="../pb_data/types.d.ts" />
 
 /**
- * A group has an icon (empty: its initial) and any member can rename it or
- * change the icon, never its invite code or creator. Keep the icon list in
- * sync with GROUP_ICONS in src/lib/group-icons.ts.
+ * A group has an icon: one emoji, picked from the keyboard as in WhatsApp
+ * (empty: its initial). The app checks it's a single emoji (isEmoji in
+ * src/lib/group-icons.ts). Any member can rename the group or change its
+ * icon, never its invite code or creator.
  */
-const ICONS = [
-  "house", "users", "heart", "baby", "dog", "cat", "plane", "luggage", "tent", "mountain", "palm", "car",
-  "ship", "bike", "briefcase", "school", "food", "cart", "sport", "music", "games", "book", "plants", "party",
-];
-
 migrate(
   (app) => {
     const groups = app.findCollectionByNameOrId("groups");
-    groups.fields.add(new SelectField({ name: "icon", maxSelect: 1, values: ICONS }));
+    groups.fields.add(new TextField({ name: "icon", max: 32 }));
     groups.updateRule =
       '@request.auth.id != "" && group_members_via_group.user ?= @request.auth.id && @request.body.invite_code:isset = false && @request.body.created_by:isset = false';
     app.save(groups);

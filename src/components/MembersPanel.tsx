@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { ChevronRight, Plus } from "lucide-react";
-import { addParticipant, releaseParticipant, removeParticipant, type FormState } from "@/app/actions/groups";
+import { addParticipant, releaseParticipant, removeParticipant, setAdmin, type FormState } from "@/app/actions/groups";
 import type { Member } from "@/lib/groups";
 import { useGroupId } from "@/lib/use-group";
 import { Avatar } from "./Avatar";
@@ -36,8 +36,11 @@ function RowContent({ m, me }: { m: Member; me: boolean }) {
   );
 }
 
-/** What can be done with someone: remove a free participant, or free someone who changed phones. */
-function MemberSheet({ member, onClose }: { member: Member; onClose: () => void }) {
+/**
+ * What can be done with someone: make them admin (admins only), free someone
+ * who changed phones, or remove a free participant.
+ */
+function MemberSheet({ member, iAmAdmin, onClose }: { member: Member; iAmAdmin: boolean; onClose: () => void }) {
   const groupId = useGroupId();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +57,23 @@ function MemberSheet({ member, onClose }: { member: Member; onClose: () => void 
   return (
     <Sheet title={member.displayName} onClose={onClose}>
       <div className="flex flex-col gap-4 pb-2">
+        {member.joined && iAmAdmin ? (
+          <div className="flex flex-col gap-2 border-b border-divider pb-4">
+            <p className="text-[15px] text-ink-2">
+              {member.role === "admin"
+                ? `${member.displayName} administra el grupo: puede borrarlo y nombrar a otros admins.`
+                : "Quien administra el grupo puede borrarlo y nombrar a otros admins."}
+            </p>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => run((g, m) => setAdmin(g, m, member.role !== "admin"))}
+              className={secondaryButtonClass}
+            >
+              {member.role === "admin" ? `Quitar admin a ${member.displayName}` : `Hacer admin a ${member.displayName}`}
+            </button>
+          </div>
+        ) : null}
         {member.joined ? (
           <>
             <p className="text-[15px] text-ink-2">
@@ -90,6 +110,7 @@ function MemberSheet({ member, onClose }: { member: Member; onClose: () => void 
 
 /** Grupo › Miembros: people (also the ones who haven't joined yet) and «Añadir participante». */
 export function MembersPanel({ members, myId }: { members: Member[]; myId: string }) {
+  const iAmAdmin = members.some((m) => m.userId === myId && m.role === "admin");
   const groupId = useGroupId();
   const [open, setOpen] = useState<Member | null>(null);
   const [adding, setAdding] = useState(false);
@@ -161,7 +182,7 @@ export function MembersPanel({ members, myId }: { members: Member[]; myId: strin
           )}
         </li>
       </ul>
-      {open ? <MemberSheet member={open} onClose={() => setOpen(null)} /> : null}
+      {open ? <MemberSheet member={open} iAmAdmin={iAmAdmin} onClose={() => setOpen(null)} /> : null}
     </>
   );
 }

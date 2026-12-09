@@ -1,15 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Pencil } from "lucide-react";
-import { GROUP_ICONS, GROUP_ICON_LABELS } from "@/lib/group-icons";
-import { GroupBadge, GROUP_ICON_COMPONENTS } from "./GroupBadge";
-import { Sheet } from "./Sheet";
+import { Smile } from "lucide-react";
+import { CATEGORY_CHIP, groupColor } from "@/lib/colors";
+import { lastEmoji } from "@/lib/group-icons";
 import { focusRing } from "./ui";
 
 /**
- * The small square next to the group's name: shows its icon and opens the
- * grid of icons («Sin icono» = its initial).
+ * The small square next to the group's name, as in WhatsApp: tap it and pick
+ * an emoji from the keyboard. Typing another emoji replaces it; deleting it
+ * goes back to the group's initial. Anything that isn't an emoji is ignored.
  */
 export function GroupIconPicker({
   id,
@@ -24,71 +23,45 @@ export function GroupIconPicker({
   onPick: (icon: string) => void;
   disabled?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const current = icon ? GROUP_ICON_LABELS[icon as keyof typeof GROUP_ICON_LABELS] : null;
-
+  const color = id ? groupColor(id) : "slate";
   return (
-    <>
-      <button
-        type="button"
+    <span className="relative shrink-0">
+      <input
+        aria-label="Emoji del grupo"
+        aria-describedby="group-emoji-hint"
+        value={icon}
         disabled={disabled}
-        aria-haspopup="dialog"
-        aria-label={`Icono del grupo: ${current ?? "inicial del nombre"}. Cambiar`}
-        onClick={() => setOpen(true)}
-        className={`relative shrink-0 rounded-2xl disabled:opacity-60 ${focusRing}`}
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="done"
+        placeholder={(name.trim().charAt(0) || "?").toUpperCase()}
+        onChange={(e) => {
+          const typed = e.target.value;
+          if (!typed) return onPick("");
+          const emoji = lastEmoji(typed);
+          if (emoji && emoji !== icon) onPick(emoji);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        className={`block size-12 cursor-pointer rounded-2xl text-center text-[26px] leading-none caret-transparent outline-none placeholder:text-xl placeholder:font-bold placeholder:text-current disabled:opacity-60 ${CATEGORY_CHIP[color]} ${focusRing} focus-visible:outline-2`}
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border border-border bg-surface text-ink-2"
       >
-        <GroupBadge id={id} name={name || "?"} icon={icon} size={48} />
-        <span
-          aria-hidden
-          className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border border-border bg-surface text-ink-2"
-        >
-          <Pencil size={11} strokeWidth={2.5} />
-        </span>
-      </button>
-      {open ? (
-        <Sheet title="Icono del grupo" onClose={() => setOpen(false)}>
-          <ul className="grid grid-cols-5 gap-2 pt-1 pb-2">
-            <li>
-              <button
-                type="button"
-                aria-pressed={!icon}
-                onClick={() => {
-                  onPick("");
-                  setOpen(false);
-                }}
-                className={`grid size-14 place-items-center rounded-2xl border-2 text-lg font-bold text-ink ${
-                  !icon ? "border-primary bg-primary-tint-soft" : "border-transparent bg-bg"
-                } ${focusRing}`}
-              >
-                <span aria-hidden>{(name.trim().charAt(0) || "A").toUpperCase()}</span>
-                <span className="sr-only">Sin icono (la inicial)</span>
-              </button>
-            </li>
-            {GROUP_ICONS.map((key) => {
-              const Icon = GROUP_ICON_COMPONENTS[key];
-              const on = icon === key;
-              return (
-                <li key={key}>
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    aria-label={GROUP_ICON_LABELS[key]}
-                    onClick={() => {
-                      onPick(key);
-                      setOpen(false);
-                    }}
-                    className={`grid size-14 place-items-center rounded-2xl border-2 text-ink ${
-                      on ? "border-primary bg-primary-tint-soft" : "border-transparent bg-bg"
-                    } ${focusRing}`}
-                  >
-                    <Icon aria-hidden size={24} strokeWidth={2} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </Sheet>
-      ) : null}
-    </>
+        <Smile size={12} strokeWidth={2.5} />
+      </span>
+    </span>
+  );
+}
+
+/** The line that explains the square (its id is referenced by the field). */
+export function GroupIconHint() {
+  return (
+    <p id="group-emoji-hint" className="text-xs text-ink-2">
+      Toca el cuadrado y elige un emoji del teclado.
+    </p>
   );
 }

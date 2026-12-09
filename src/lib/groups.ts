@@ -13,7 +13,7 @@ export type Role = "admin" | "member";
 export type MyGroup = {
   id: string;
   name: string;
-  /** Key in GROUP_ICONS, or "" (its initial). */
+  /** One emoji, or "" (its initial). */
   icon: string;
   inviteCode: string;
   role: Role;

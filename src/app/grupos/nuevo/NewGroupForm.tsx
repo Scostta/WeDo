@@ -5,7 +5,7 @@ import { useRef, useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
 import { createGroup, type ShareInfo } from "@/app/actions/groups";
 import { Avatar } from "@/components/Avatar";
-import { GroupIconPicker } from "@/components/GroupIconPicker";
+import { GroupIconHint, GroupIconPicker } from "@/components/GroupIconPicker";
 import { ShareGroup } from "@/components/ShareGroup";
 import { focusRing, inputClass, labelClass, primaryButtonClass, secondaryButtonClass, textButtonClass } from "@/components/ui";
 import { MAX_PARTICIPANTS } from "@/lib/participants";
@@ -91,6 +91,7 @@ export function NewGroupForm({ defaultMyName, cancelHref }: { defaultMyName: str
             className={`${inputClass} flex-1`}
           />
         </div>
+        <GroupIconHint />
       </div>
       <label className="flex flex-col gap-2">
         <span className={labelClass}>Tu nombre</span>

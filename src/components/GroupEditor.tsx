@@ -2,12 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { updateGroup } from "@/app/actions/groups";
-import { GroupIconPicker } from "./GroupIconPicker";
+import { GroupIconHint, GroupIconPicker } from "./GroupIconPicker";
 import { inputBase } from "./ui";
 
 /**
- * The group's icon and name, edited in place (in the group's settings).
- * The name is saved when leaving the field (or Enter); the icon, when picked.
+ * The group's emoji and name, edited in place (in the group's settings).
+ * The name is saved when leaving the field (or Enter); the emoji, when picked.
  */
 export function GroupEditor({ groupId, name, icon }: { groupId: string; name: string; icon: string }) {
   const [value, setValue] = useState(name);
@@ -33,7 +33,6 @@ export function GroupEditor({ groupId, name, icon }: { groupId: string; name: st
           id={groupId}
           name={value}
           icon={currentIcon}
-          disabled={pending}
           onPick={(next) => {
             if (next === currentIcon) return;
             setCurrentIcon(next);
@@ -56,6 +55,7 @@ export function GroupEditor({ groupId, name, icon }: { groupId: string; name: st
           className={`${inputBase} h-12 flex-1 bg-bg text-[17px] font-semibold`}
         />
       </div>
+      <GroupIconHint />
       <p aria-live="polite" className={`text-xs empty:hidden ${error ? "font-medium text-danger" : "text-ink-2"}`}>
         {error ?? (pending ? "Guardando…" : status ?? "")}
       </p>
