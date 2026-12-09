@@ -355,3 +355,44 @@ describe("parseQuickAdd — fixes from the review", () => {
     expect(parse("Pepe :) bajar la basura", { members })).toMatchObject({ assigneeId: "pepe" });
   });
 });
+
+describe("parseQuickAdd — points", () => {
+  it("1 by default", () => {
+    expect(parse("Comprar pan").points).toBe(1);
+  });
+
+  it.each([
+    ["Limpiar el horno 3 puntos", 3, "Limpiar el horno"],
+    ["Limpiar el horno, 5 puntos", 5, "Limpiar el horno"],
+    ["Sacar al perro un punto", 1, "Sacar al perro"],
+    ["Pintar la valla vale 5", 5, "Pintar la valla"],
+    ["Pintar la valla vale tres puntos", 3, "Pintar la valla"],
+    ["Ordenar el trastero tarea grande", 3, "Ordenar el trastero"],
+    ["Mudanza del salón, tarea muy grande", 5, "Mudanza del salón"],
+  ])("«%s» → %i", (text, points, title) => {
+    expect(parse(text)).toMatchObject({ points, title });
+  });
+
+  it("together with person, date, time and reminder", () => {
+    expect(parse("Marcos limpiar el baño mañana a las 19h 3 puntos avísame media hora antes")).toMatchObject({
+      title: "Limpiar el baño",
+      assigneeId: M,
+      dueAt: "2026-12-04T18:00:00.000Z",
+      remindMinutes: 30,
+      points: 3,
+    });
+  });
+
+  it("not points: other numbers, prices, a big cake, a time", () => {
+    expect(parse("Comprar 2 puntos de libro")).toMatchObject({ points: 1, title: "Comprar 2 puntos de libro" });
+    expect(parse("Comprar la tarta que vale 5 euros")).toMatchObject({ points: 1, title: "Comprar la tarta que vale 5 euros" });
+    expect(parse("Encargar una tarta grande")).toMatchObject({ points: 1, title: "Encargar una tarta grande" });
+    expect(parse("Llamar a la abuela a las 3")).toMatchObject({ points: 1, title: "Llamar a la abuela" });
+  });
+
+  it("marks the points in the text", () => {
+    const text = "Limpiar el horno 3 puntos";
+    const span = parse(text).spans.find((s) => s.kind === "points")!;
+    expect(text.slice(span.start, span.end)).toBe("3 puntos");
+  });
+});

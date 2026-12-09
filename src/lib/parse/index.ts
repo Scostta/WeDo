@@ -1,6 +1,7 @@
 import { addDays, addMonths, format, isValid, parseISO } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
 import { fromLocalInputs, localDate, TIME_ZONE } from "@/lib/dates";
+import type { Points } from "@/lib/points";
 import type { RepeatRule } from "@/lib/recurrence";
 import { guessCategory, type CategoryRef, type HistoryItem } from "./categories";
 import { fold, NUMBER, toNumber, words } from "./normalize";
@@ -19,7 +20,7 @@ export type ParseContext = {
   tz?: string;
 };
 
-export type SpanKind = "person" | "when" | "remind" | "repeat";
+export type SpanKind = "person" | "when" | "remind" | "repeat" | "points";
 /** A recognized part of the text (positions on the original text). */
 export type Span = { start: number; end: number; kind: SpanKind };
 
@@ -31,6 +32,8 @@ export type ParsedTask = {
   categoryId: string | null;
   remindMinutes: number | null;
   repeatRule: RepeatRule | null;
+  /** 1 unless the text says otherwise («3 puntos», «vale 5», «tarea grande»). */
+  points: Points;
   spans: Span[];
 };
 
@@ -117,6 +120,26 @@ function parseRemind(c: Cursor): number | null {
   if (atTime) return 0;
   const m = c.take(words(`(?:${REMIND_TRIGGER})\\s+(?:(?:con|de)\\s+)?(?:${DURATION})\\s+antes`), "remind");
   return m ? durationMinutes(m) : null;
+}
+
+// Only 1, 3 or 5: «2 puntos» stays in the title.
+const POINTS_NUMBER = "1|3|5|un|uno|una|tres|cinco";
+
+/** «3 puntos», «un punto», «vale 5 (puntos)», «tarea grande» (3), «tarea muy grande» (5). */
+function parsePoints(c: Cursor): Points | null {
+  const m = c.take(
+    words(
+      `vale\\s+(${POINTS_NUMBER})(?:\\s+puntos?)?(?!\\s*(?:euros?|pavos|€))|(${POINTS_NUMBER})\\s+puntos?`,
+    ),
+    "points",
+  );
+  if (m) {
+    const n = toNumber(m[1] ?? m[2]!);
+    return n === 3 || n === 5 ? n : 1;
+  }
+  if (c.take(words(`tarea\\s+muy\\s+grande`), "points")) return 5;
+  if (c.take(words(`tarea\\s+grande`), "points")) return 3;
+  return null;
 }
 
 function parseRepeat(c: Cursor): { rule: RepeatRule; weekday?: number } | null {
@@ -339,6 +362,8 @@ export function parseQuickAdd(text: string, ctx: ParseContext): ParsedTask {
   const voiceStyle = /^\s*(?:y\s+)?que\s/.test(c.folded);
 
   const remind = parseRemind(c);
+  // Before the time: «3 puntos» is not «a las 3».
+  const points = parsePoints(c);
   const repeat = parseRepeat(c);
   const { time, period, today: saidToday } = parseTime(c);
   const today = localDate(ctx.now, 0, tz);
@@ -374,6 +399,7 @@ export function parseQuickAdd(text: string, ctx: ParseContext): ParsedTask {
     categoryId: guessCategory(title, ctx.categories, ctx.history ?? []),
     remindMinutes: remind ?? (dueAt && !allDay ? (ctx.defaultRemindMinutes ?? null) : null),
     repeatRule: repeat?.rule ?? null,
+    points: points ?? 1,
     spans: c.spans.sort((a, b) => a.start - b.start),
   };
 }
