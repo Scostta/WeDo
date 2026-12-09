@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#7435DC" />
+    <title>Sin conexión · WeDo</title>
+    <!--
+      Shown by the service worker (public/sw.js) for a screen that can't open:
+      no network and no saved copy. Plain HTML on purpose: the app's own pages
+      need their JS, which may not be on the phone yet. `?desde=` is the screen
+      that couldn't open: when the connection comes back, it goes there.
+    -->
+    <style>
+      body {
+        margin: 0;
+        background: #f7f5fb;
+        color: #1c1836;
+        font-family: Montserrat, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        max-width: 28rem;
+        min-height: 100dvh;
+        margin: 0 auto;
+        padding: calc(env(safe-area-inset-top) + 48px) 20px 40px;
+      }
+      img {
+        display: block;
+        margin: 0 auto 40px;
+      }
+      h1 {
+        margin: 0;
+        color: #172b80;
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+        line-height: 1.2;
+      }
+      .subtitle {
+        margin: 8px 0 24px;
+        color: #5e5a70;
+        font-size: 15px;
+      }
+      p {
+        color: #5e5a70;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      button {
+        margin-top: 16px;
+        height: 48px;
+        border: 0;
+        border-radius: 12px;
+        background: #7435dc;
+        color: #fff;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover,
+      button:active {
+        background: #5b21b6;
+      }
+      button:focus-visible {
+        outline: 2px solid #7435dc;
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/brand/wedo-logo-compacto.svg" alt="WeDo" width="110" height="95" />
+      <h1>Sin conexión</h1>
+      <p class="subtitle">Esta pantalla aún no estaba guardada en el móvil.</p>
+      <p>
+        Abre WeDo con conexión al menos una vez y podrás consultar tus tareas aunque te quedes sin red. Cuando vuelva
+        la conexión, se actualiza solo.
+      </p>
+      <button type="button" id="retry">Reintentar</button>
+    </main>
+    <script>
+      (function () {
+        // Only a path of this app, never another site («//evil.com», «https://…»).
+        var back = new URLSearchParams(location.search).get("desde");
+        if (!back || back.charAt(0) !== "/" || back.charAt(1) === "/" || /[\t\r\n\\]/.test(back)) back = "/";
+        function go() {
+          location.replace(back);
+        }
+        window.addEventListener("online", go);
+        document.getElementById("retry").addEventListener("click", go);
+      })();
+    </script>
+  </body>
+</html>

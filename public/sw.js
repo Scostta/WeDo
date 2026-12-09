@@ -2,14 +2,14 @@
 //  * Web Push: show the notification, open the task when tapped.
 //  * Offline, read-only (only when registered with ?cache=1, i.e. production):
 //    app pages are network-first and fall back to the last copy seen (or
-//    /offline); hashed static files, fonts and icons are cache-first.
+//    /offline.html, plain HTML: it works without the app's JS); hashed static files, fonts and icons are cache-first.
 //    Server Actions (POST) are never cached: editing needs a connection.
 
-const VERSION = "v2";
+const VERSION = "v3";
 const STATIC = `wedo-static-${VERSION}`;
 const PAGES = `wedo-pages-${VERSION}`;
 const CACHING = new URL(self.location.href).searchParams.has("cache");
-const PRECACHE = ["/offline", "/manifest.webmanifest", "/icon-192.png", "/favicon.svg", "/brand/wedo-logo-compacto.svg"];
+const PRECACHE = ["/offline.html", "/manifest.webmanifest", "/icon-192.png", "/favicon.svg", "/brand/wedo-logo-compacto.svg"];
 // A group's tabs (/<group id>/tareas…), the list of groups and the settings.
 const GROUP_PAGE = /^\/[a-z0-9]{15}\/(tareas|timeline|resumen|grupo)$/;
 const LAST_GROUP = "/__last-group";
@@ -54,11 +54,15 @@ async function networkFirstPage(request, url) {
       const last = await caches.match(LAST_GROUP, { cacheName: PAGES });
       if (last) return Response.redirect(new URL(await last.text(), url.origin).href, 302);
     }
-    return (
-      (await caches.match(url.pathname, { cacheName: PAGES })) ??
-      (await caches.match("/offline", { cacheName: STATIC })) ??
-      Response.error()
-    );
+    const saved = await caches.match(url.pathname, { cacheName: PAGES });
+    if (saved) return saved;
+    // Not saved here: the offline page, at its own address (served under another
+    // one, the app there would try to load the real page and show an error).
+    if (url.pathname !== "/offline.html") {
+      const back = encodeURIComponent(url.pathname + url.search);
+      return Response.redirect(new URL(`/offline.html?desde=${back}`, url.origin).href, 302);
+    }
+    return (await caches.match("/offline.html", { cacheName: STATIC })) ?? Response.error();
   }
 }
 

@@ -51,9 +51,17 @@ test("offline: the last seen tasks stay readable", async ({ page, context }) => 
   await expect(page.getByRole("status").filter({ hasText: "Sin conexión" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Abrir «Comprar pan y fruta»" })).toBeVisible();
 
-  // A screen never opened on this device: the offline page.
-  await page.evaluate(async () => caches.delete("wedo-pages-v2").then(() => undefined));
+  // A screen never opened on this device: the offline page, at its own address,
+  // and it stays there (it used to turn into «Algo ha fallado» once the app started).
+  await page.evaluate(async () => caches.delete("wedo-pages-v3").then(() => undefined));
   await page.goto(`${CASA}/resumen`).catch(() => undefined);
+  await expect(page).toHaveURL(/\/offline\.html\?desde=/);
   await expect(page.getByRole("heading", { name: "Sin conexión" })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole("heading", { name: "Sin conexión" })).toBeVisible();
+
+  // The connection comes back: to the screen that couldn't open.
   await context.setOffline(false);
+  await expect(page).toHaveURL(new RegExp(`${CASA}/resumen$`), { timeout: 10_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Resumen" })).toBeVisible();
 });
