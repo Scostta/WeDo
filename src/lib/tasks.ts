@@ -1,4 +1,5 @@
 import { cache } from "react";
+import type PocketBase from "pocketbase";
 import type { BoardCategory, BoardTask } from "@/lib/board";
 import type { CategoryColor } from "@/lib/colors";
 import { getMembers, type Member } from "@/lib/groups";
@@ -31,8 +32,8 @@ function toSummaryTask(t: Pick<TaskRecord, "id" | "title" | "assignee" | "catego
 }
 
 /** The group's categories, in the order of the editor. */
-async function getCategories(groupId: string): Promise<BoardCategory[]> {
-  const pb = await createClient();
+export async function getCategories(groupId: string, client?: PocketBase): Promise<BoardCategory[]> {
+  const pb = client ?? (await createClient());
   const list = await pb.collection("categories").getFullList<CategoryRecord>({
     filter: pb.filter("group = {:groupId}", { groupId }),
     sort: "position,created",
@@ -42,8 +43,8 @@ async function getCategories(groupId: string): Promise<BoardCategory[]> {
 }
 
 /** Done/total steps per task, for the tasks matching `taskFilter` (e.g. «task.group = …»). */
-async function stepCounts(taskFilter: string) {
-  const pb = await createClient();
+async function stepCounts(taskFilter: string, client?: PocketBase) {
+  const pb = client ?? (await createClient());
   const steps = await pb
     .collection("task_steps")
     .getFullList<Pick<StepRecord, "task" | "done">>({ filter: taskFilter, fields: "task,done" });
@@ -58,15 +59,15 @@ async function stepCounts(taskFilter: string) {
 }
 
 /** Everything the task list needs for one group, in one round of queries. */
-export const getBoardData = cache(async (groupId: string): Promise<BoardData> => {
-  const pb = await createClient();
+export const getBoardData = cache(async (groupId: string, client?: PocketBase): Promise<BoardData> => {
+  const pb = client ?? (await createClient());
   const [tasks, steps, categories, members] = await Promise.all([
     pb
       .collection("tasks")
       .getFullList<TaskRecord>({ filter: pb.filter("group = {:groupId}", { groupId }), fields: TASK_FIELDS }),
-    stepCounts(pb.filter("task.group = {:groupId}", { groupId })),
-    getCategories(groupId),
-    getMembers(groupId),
+    stepCounts(pb.filter("task.group = {:groupId}", { groupId }), pb),
+    getCategories(groupId, pb),
+    getMembers(groupId, pb),
   ]);
 
   return {
@@ -98,9 +99,9 @@ export type TaskDetail = {
 };
 
 /** One task of the group with its steps and comments, or null if it doesn't exist (or isn't mine to see). */
-export async function getTaskDetail(taskId: string, groupId: string): Promise<TaskDetail | null> {
+export async function getTaskDetail(taskId: string, groupId: string, client?: PocketBase): Promise<TaskDetail | null> {
   if (!pbId.safeParse(taskId).success) return null;
-  const pb = await createClient();
+  const pb = client ?? (await createClient());
   let task: TaskRecord;
   try {
     task = await pb.collection("tasks").getOne<TaskRecord>(taskId);
@@ -186,11 +187,11 @@ export type SummaryData = {
 };
 
 /** What «Resumen» needs for one week (and the 3 before it, for the insights). */
-export async function getSummaryData(groupId: string, monday: string): Promise<SummaryData> {
+export async function getSummaryData(groupId: string, monday: string, client?: PocketBase): Promise<SummaryData> {
   const from = weekRange(shiftDays(monday, -21)).from;
   const to = weekRange(monday).to;
   const fields = "id,title,assignee,category,due_at,all_day,done_at";
-  const pb = await createClient();
+  const pb = client ?? (await createClient());
   const [tasks, open, categories, members] = await Promise.all([
     pb.collection("tasks").getFullList<TaskRecord>({
       filter: pb.filter("group = {:groupId} && due_at >= {:from} && due_at < {:to}", {
@@ -203,8 +204,8 @@ export async function getSummaryData(groupId: string, monday: string): Promise<S
     pb
       .collection("tasks")
       .getFullList<TaskRecord>({ filter: pb.filter('group = {:groupId} && done_at = ""', { groupId }), fields }),
-    getCategories(groupId),
-    getMembers(groupId),
+    getCategories(groupId, pb),
+    getMembers(groupId, pb),
   ]);
 
   return { tasks: tasks.map(toSummaryTask), open: open.map(toSummaryTask), categories, members };

@@ -86,8 +86,8 @@ export const getActiveGroup = cache(async (groupId: string) => {
 
 
 /** Members of a group (free participants too) with how many tasks each one has. */
-export async function getMembers(groupId: string): Promise<Member[]> {
-  const pb = await createClient();
+export async function getMembers(groupId: string, client?: PocketBase): Promise<Member[]> {
+  const pb = client ?? (await createClient());
   const inGroup = pb.filter("group = {:groupId}", { groupId });
   const [members, tasks] = await Promise.all([
     pb.collection("group_members").getFullList<MemberRecord>({ filter: inGroup, sort: "created" }),
