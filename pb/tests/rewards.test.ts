@@ -299,19 +299,63 @@ describe("redeeming", () => {
 });
 
 describe("confirming points first", () => {
-  it("only an admin switches it; while on, completing a task gives nothing", async () => {
+  const confirm = (p: Person, taskId: string) => p.pb.send(`/api/wedo/tasks/${taskId}/confirm`, { method: "POST" });
+
+  it("only an admin switches it", async () => {
     expect(await status(bea.pb.collection("groups").update(g, { confirm_points: true }))).toBe(403);
+  });
+
+  it("while on: completing gives nothing and asks the rest; someone else confirms once", async () => {
     await ana.pb.collection("groups").update(g, { confirm_points: true });
     try {
       const start = await balance(bea);
       const t = await task(bea, 3);
       await done(bea, t.id);
       expect(await balance(bea)).toBe(start);
+
+      // Everyone but Bea is asked.
+      const asked = await service
+        .collection("notifications")
+        .getFullList({ filter: `task = "${t.id}" && type = "points_to_confirm"` });
+      expect(asked.map((n) => n.user).sort()).toEqual([ana.id, carla.id].sort());
+      expect(asked[0]!.payload).toMatchObject({ points: 3, assignee: "Bea" });
+
+      // Not Bea herself, nor an outsider.
+      expect(await status(confirm(bea, t.id))).toBe(403);
+      expect(await status(confirm(dani, t.id))).toBe(404);
+
+      await confirm(carla, t.id);
+      expect(await balance(bea)).toBe(start + 3);
+      expect(await status(confirm(ana, t.id))).toBe(409);
+      expect(await balance(bea)).toBe(start + 3);
+      // Nobody else sees «Confirmar» any more.
+      const after = await service
+        .collection("notifications")
+        .getFullList({ filter: `task = "${t.id}" && type = "points_to_confirm"` });
+      expect(after.every((n) => n.responded_at !== "")).toBe(true);
+
+      // Undoing takes exactly those back; a pending task can't be confirmed.
       await done(bea, t.id, false);
       expect(await balance(bea)).toBe(start);
+      expect(await status(confirm(carla, t.id))).toBe(409);
+
+      // Completed again: asked again, and it can be confirmed again.
+      await done(bea, t.id);
+      const again = await service
+        .collection("notifications")
+        .getFullList({ filter: `task = "${t.id}" && type = "points_to_confirm" && responded_at = ""` });
+      expect(again).toHaveLength(2);
+      await confirm(ana, t.id);
+      expect(await balance(bea)).toBe(start + 3);
     } finally {
       await ana.pb.collection("groups").update(g, { confirm_points: false });
     }
+  });
+
+  it("while off, there's nothing to confirm", async () => {
+    const t = await task(bea, 1);
+    await done(bea, t.id);
+    expect(await status(confirm(carla, t.id))).toBe(409);
   });
 });
 

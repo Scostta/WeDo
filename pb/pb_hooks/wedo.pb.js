@@ -273,6 +273,64 @@ onRecordUpdateRequest((e) => {
   e.next();
 }, "groups");
 
+// «Confirmar»: someone else than the assignee confirms a done task, and its
+// points are given (groups with confirm_points). Once per completion: if the
+// task already gave points, 409. Everyone's «Confirmar» notice is answered.
+// 403 the assignee · 409 the group doesn't confirm, the task isn't done, or it's confirmed.
+routerAdd(
+  "POST",
+  "/api/wedo/tasks/{id}/confirm",
+  (e) => {
+    const lib = require(`${__hooks}/wedo_lib.js`);
+    const me = e.auth.id;
+    const taskId = lib.id(e.request.pathValue("id"), "task");
+    let result = {};
+
+    e.app.runInTransaction((txApp) => {
+      let task;
+      try {
+        task = txApp.findRecordById("tasks", taskId);
+      } catch (_) {
+        throw new NotFoundError("Unknown task.");
+      }
+      const groupId = task.getString("group");
+      if (!lib.isMember(txApp, groupId, me)) throw new NotFoundError("Unknown task.");
+      const assignee = task.getString("assignee");
+      if (assignee === me) throw new ForbiddenError("Someone else confirms your task.");
+      if (!txApp.findRecordById("groups", groupId).getBool("confirm_points")) {
+        throw new ApiError(409, "This group doesn't confirm tasks.", {});
+      }
+      if (!task.getString("done_at")) throw new ApiError(409, "The task isn't done.", {});
+
+      const row = new DynamicModel({ total: 0 });
+      txApp
+        .db()
+        .newQuery("SELECT COALESCE(SUM(delta), 0) AS total FROM point_events WHERE task = {:task}")
+        .bind({ task: taskId })
+        .one(row);
+      if (row.total !== 0) throw new ApiError(409, "Already confirmed.", {});
+
+      const points = task.getInt("points") || 1;
+      lib.addEvent(txApp, { group: groupId, user: assignee, delta: points, reason: "task_done", task: taskId });
+      const asked = txApp.findRecordsByFilter(
+        "notifications",
+        "task = {:task} && type = 'points_to_confirm' && responded_at = ''",
+        "",
+        0,
+        0,
+        { task: taskId },
+      );
+      for (const n of asked) {
+        n.set("responded_at", new DateTime());
+        txApp.save(n);
+      }
+      result = { points, user: assignee };
+    });
+    return e.json(200, result);
+  },
+  $apis.requireAuth("users"),
+);
+
 // Redeem a reward, as the signed-in person. In one transaction: the balance is
 // read and spent inside it, so two taps can't spend the same points twice.
 // 400 not enough points · 403 not yours / not in the group · 409 no longer available.

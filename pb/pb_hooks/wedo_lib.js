@@ -163,7 +163,7 @@ function addEvent(app, fields) {
  * A notification for each of `users` (the push goes out with the clock).
  * `key` makes it idempotent: the same key twice is one notification.
  */
-function notify(app, users, groupId, type, payload, key) {
+function notify(app, users, groupId, type, payload, key, taskId) {
   const collection = app.findCollectionByNameOrId("notifications");
   for (const user of users) {
     const dedupe = key + ":" + user;
@@ -172,7 +172,7 @@ function notify(app, users, groupId, type, payload, key) {
       continue;
     } catch (_) {}
     const n = new Record(collection);
-    n.load({ user, group: groupId, type, payload, dedupe_key: dedupe });
+    n.load({ user, group: groupId, type, payload, dedupe_key: dedupe, task: taskId || "" });
     app.save(n);
   }
 }
@@ -184,10 +184,26 @@ function othersInGroup(app, groupId, userId) {
     .map((m) => m.getString("user"));
 }
 
-/** A task was completed: its points to the assignee (unless the group confirms first). */
+/**
+ * A task was completed: its points to the assignee. If the group confirms
+ * first, nothing yet: everyone else is asked to confirm (each completion is
+ * asked once, keyed by its done_at).
+ */
 function awardTask(app, task) {
   const group = app.findRecordById("groups", task.getString("group"));
-  if (group.getBool("confirm_points")) return;
+  const assignee = task.getString("assignee");
+  if (group.getBool("confirm_points")) {
+    notify(
+      app,
+      othersInGroup(app, group.id, assignee),
+      group.id,
+      "points_to_confirm",
+      { title: task.getString("title"), points: task.getInt("points") || 1, assignee: displayName(app, group.id, assignee) },
+      "confirm:" + task.id + ":" + task.getString("done_at"),
+      task.id,
+    );
+    return;
+  }
   addEvent(app, {
     group: group.id,
     user: task.getString("assignee"),
