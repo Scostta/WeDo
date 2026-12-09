@@ -2,16 +2,37 @@
  * WeDo's loading screen (docs/design/carga): the symbol draws itself once
  * (~1.5 s) and the spark pulses until the first screen is ready.
  *
+ * Only when the app is opened (as Netflix does): the installed app
+ * (standalone), on the first screen of its session. Not when reloading,
+ * not in a browser tab. `LAUNCH_ONLY` decides before the loader is painted
+ * (it runs before it in the HTML), so when it doesn't apply it never shows.
+ *
  * It's in the root layout, so it's in the very first HTML (before any JS).
- * The inline script hides it when the document has finished arriving (with
+ * `DISMISS` hides it when the document has finished arriving (with
  * streaming, that's when the first screen has its data), after at least
- * 600 ms so the animation isn't cut short. Only on a full load: client
- * navigations keep the root layout, so it never shows again (the screens
- * have their own skeletons). It's hidden, not removed, so React keeps
+ * 600 ms so the animation isn't cut short. Client navigations keep the root
+ * layout, so it never shows again. It's hidden, not removed, so React keeps
  * owning the node; if the script ever failed, CSS hides it after 10 s.
+ * Neither script touches a node React owns (that could clash with
+ * hydration): they add style rules to <head>.
  */
-// It doesn't touch any node React owns (that could clash with hydration): it
-// adds a style rule to <head>. The 600 ms count from when the loader appears.
+const LAUNCH_ONLY = `(function () {
+  var launch = false;
+  try {
+    var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    if (standalone && !sessionStorage.getItem("wd-launched")) {
+      sessionStorage.setItem("wd-launched", "1");
+      launch = true;
+    }
+  } catch (e) {}
+  if (!launch) {
+    var style = document.createElement("style");
+    style.textContent = "#wd-loader{display:none}";
+    document.head.appendChild(style);
+  }
+})();`;
+
+// The 600 ms count from when the loader appears.
 const DISMISS = `(function () {
   var shownAt = performance.now();
   var MIN = 600;
@@ -33,6 +54,7 @@ const DISMISS = `(function () {
 export function WedoLoader() {
   return (
     <>
+      <script dangerouslySetInnerHTML={{ __html: LAUNCH_ONLY }} />
       <div id="wd-loader" className="wd-loader" role="status" aria-label="Cargando WeDo">
         <svg width="168" height="139" viewBox="-6 4 116 96" fill="none" aria-hidden="true">
           <defs>
