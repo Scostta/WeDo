@@ -8,6 +8,7 @@ import { StretchedLink } from "@/components/StretchedLink";
 import { focusRing } from "@/components/ui";
 import type { BoardCategory, BoardTask } from "@/lib/board";
 import { formatWhen } from "@/lib/dates";
+import { PointsPill } from "@/components/Points";
 
 type Props = {
   task: BoardTask;
@@ -68,7 +69,8 @@ export const TaskCard = forwardRef<HTMLDivElement, Props>(function TaskCard(
             {task.title}
           </span>
         )}
-        {when || category || task.stepsTotal > 0 ? (
+        {/* Every task has points, so the line is always there. */}
+        {
           <span className="flex flex-wrap items-center gap-1.5 text-xs">
             {when ? (
               <span className={`flex items-center gap-1 ${late ? "font-semibold text-danger" : "text-ink-2"}`}>
@@ -77,13 +79,14 @@ export const TaskCard = forwardRef<HTMLDivElement, Props>(function TaskCard(
               </span>
             ) : null}
             {category ? <CategoryPill name={category.name} color={category.color} size="sm" /> : null}
+            <PointsPill points={task.points} />
             {task.stepsTotal > 0 ? (
               <span className="text-ink-2">
                 · {task.stepsDone}/{task.stepsTotal} pasos
               </span>
             ) : null}
           </span>
-        ) : null}
+        }
       </div>
       <span role="img" aria-label={`Asignada a ${assigneeName}`}>
         <Avatar name={assigneeName} size={30} />

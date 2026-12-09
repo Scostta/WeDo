@@ -23,6 +23,7 @@ function task(extra: Partial<BoardTask>): BoardTask {
     doneAt: null,
     stepsDone: 0,
     stepsTotal: 0,
+    points: 1,
     ...extra,
   };
 }

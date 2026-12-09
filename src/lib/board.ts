@@ -11,6 +11,8 @@ export type BoardTask = {
   doneAt: string | null;
   stepsDone: number;
   stepsTotal: number;
+  /** 1, 3 or 5. */
+  points: number;
 };
 
 export type BoardCategory = { id: string; name: string; color: CategoryColor };

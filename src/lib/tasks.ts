@@ -16,7 +16,7 @@ export type BoardData = {
   members: Member[];
 };
 
-const TASK_FIELDS = "id,title,assignee,category,due_at,all_day,done_at,repeat_rule";
+const TASK_FIELDS = "id,title,assignee,category,due_at,all_day,done_at,repeat_rule,points";
 
 function toSummaryTask(t: Pick<TaskRecord, "id" | "title" | "assignee" | "category" | "due_at" | "all_day" | "done_at">) {
   return {
@@ -74,6 +74,7 @@ export const getBoardData = cache(async (groupId: string): Promise<BoardData> =>
       ...toSummaryTask(t),
       stepsDone: steps.get(t.id)?.done ?? 0,
       stepsTotal: steps.get(t.id)?.total ?? 0,
+      points: t.points || 1,
     })),
     categories,
     members,
@@ -89,6 +90,8 @@ export type TaskDetail = {
   allDay: boolean;
   repeatRule: RepeatRule | null;
   remindMinutes: number | null;
+  /** 1, 3 or 5. */
+  points: number;
   doneAt: string | null;
   steps: { id: string; text: string; done: boolean }[];
   comments: { id: string; userId: string; body: string; createdAt: string }[];
@@ -122,6 +125,7 @@ export async function getTaskDetail(taskId: string, groupId: string): Promise<Ta
     allDay: task.all_day,
     repeatRule: task.repeat_rule || null,
     remindMinutes: fromPbMinutes(task.remind_minutes),
+    points: task.points || 1,
     doneAt: fromPbDate(task.done_at),
     steps: steps.map((s) => ({ id: s.id, text: s.text, done: s.done })),
     comments: comments.map((c) => ({ id: c.id, userId: c.user, body: c.body, createdAt: fromPbDate(c.created)! })),
@@ -165,6 +169,7 @@ export async function getTimelineData(groupId: string, monday: string): Promise<
       repeatRule: t.repeat_rule || null,
       stepsDone: steps.get(t.id)?.done ?? 0,
       stepsTotal: steps.get(t.id)?.total ?? 0,
+      points: t.points || 1,
     })),
     categories,
     members,

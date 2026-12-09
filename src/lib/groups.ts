@@ -15,6 +15,8 @@ export type MyGroup = {
   name: string;
   /** One emoji, or "" (its initial). */
   icon: string;
+  /** Points only after someone else confirms the task. */
+  confirmPoints: boolean;
   inviteCode: string;
   role: Role;
   displayName: string;
@@ -62,6 +64,7 @@ export const getMyGroups = cache(async (): Promise<MyGroup[]> => {
     id: m.group,
     name: m.expand!.group!.name,
     icon: m.expand!.group!.icon ?? "",
+    confirmPoints: m.expand!.group!.confirm_points ?? false,
     inviteCode: m.expand!.group!.invite_code,
     role: m.role,
     displayName: m.display_name,
