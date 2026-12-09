@@ -1,47 +1,7 @@
-import { createHash, randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, newSignedOutPage, test, type APIRequestContext, type Page } from "./test";
+import { expect, newSignedOutPage, test } from "./test";
 import { deviceCode } from "./helpers";
-
-// The OAuth dance of the Claude connector, playing the client (as Claude would).
-// The client's redirect URI is a made-up https site, caught by the browser.
-const REDIRECT = "https://client.example/callback";
-
-function pkce() {
-  const verifier = randomBytes(32).toString("base64url");
-  return { verifier, challenge: createHash("sha256").update(verifier).digest("base64url") };
-}
-
-async function register(request: APIRequestContext) {
-  const res = await request.post("/oauth/register", { data: { client_name: "Cliente de prueba", redirect_uris: [REDIRECT] } });
-  expect(res.status()).toBe(201);
-  return (await res.json()).client_id as string;
-}
-
-function authorizeUrl(clientId: string, challenge: string, state: string, redirect = REDIRECT) {
-  const q = new URLSearchParams({
-    response_type: "code",
-    client_id: clientId,
-    redirect_uri: redirect,
-    code_challenge: challenge,
-    code_challenge_method: "S256",
-    state,
-    scope: "tasks",
-  });
-  return `/oauth/authorize?${q}`;
-}
-
-/** Catches the redirect back to the client and returns its query. */
-async function backToClient(page: Page, click: () => Promise<void>) {
-  await page.route("https://client.example/**", (route) => route.fulfill({ status: 200, body: "ok" }));
-  await click();
-  await page.waitForURL(/^https:\/\/client\.example\/callback/);
-  return new URL(page.url()).searchParams;
-}
-
-async function token(request: APIRequestContext, form: Record<string, string>) {
-  return request.post("/oauth/token", { form });
-}
+import { authorizeUrl, backToClient, pkce, REDIRECT, register, token } from "./oauth-client";
 
 test("discovery documents", async ({ request }) => {
   const resource = await (await request.get("/.well-known/oauth-protected-resource/api/mcp")).json();
