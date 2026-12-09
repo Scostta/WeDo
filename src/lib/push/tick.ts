@@ -132,6 +132,7 @@ export async function runTick(now = new Date()) {
                 on_done: p.on_done,
                 on_comment: p.on_comment,
                 daily_digest: p.daily_digest,
+                on_rewards: p.on_rewards,
                 quiet_from: p.quiet_from || null,
                 quiet_to: p.quiet_to || null,
               } satisfies Prefs)

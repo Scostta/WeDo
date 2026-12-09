@@ -1,14 +1,14 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import { Check, Clock, MessageCircle, Sun, UserPlus } from "lucide-react";
+import { Check, Clock, Gift, MessageCircle, Sun, UserPlus } from "lucide-react";
 import { savePrefs, type PrefsPatch } from "@/app/actions/notifications";
 import { segmentClass } from "@/components/segmented";
 import { Toast, useFlash } from "@/components/Toast";
 import { focusRing, inputBase, sheetLabelClass } from "@/components/ui";
 import type { MyPrefs } from "@/lib/inbox";
 
-type Toggle = "on_assign" | "on_remind" | "on_done" | "on_comment" | "daily_digest";
+type Toggle = "on_assign" | "on_remind" | "on_done" | "on_comment" | "daily_digest" | "on_rewards";
 
 const ROWS: { key: Toggle; title: string; description: string; icon: ReactNode }[] = [
   { key: "on_assign", title: "Me asignan una tarea", description: "Al momento, con opción de aceptar o reasignar", icon: <UserPlus size={18} /> },
@@ -16,6 +16,7 @@ const ROWS: { key: Toggle; title: string; description: string; icon: ReactNode }
   { key: "on_done", title: "Alguien completa una tarea", description: "Solo de tareas en las que participo", icon: <Check size={18} /> },
   { key: "on_comment", title: "Comentarios", description: "Cuando alguien comenta en mis tareas", icon: <MessageCircle size={18} /> },
   { key: "daily_digest", title: "Resumen diario", description: "Cada mañana a las 9:00", icon: <Sun size={18} /> },
+  { key: "on_rewards", title: "Premios", description: "Canjes, entregas y cambios de precio", icon: <Gift size={18} /> },
 ];
 
 const REMIND = [

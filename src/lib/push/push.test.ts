@@ -125,7 +125,7 @@ describe("pushSupport", () => {
 });
 
 describe("deliverPushes", () => {
-  const prefs: Prefs = { on_assign: true, on_remind: true, on_done: true, on_comment: true, daily_digest: true, quiet_from: null, quiet_to: null };
+  const prefs: Prefs = { on_assign: true, on_remind: true, on_done: true, on_comment: true, daily_digest: true, on_rewards: true, quiet_from: null, quiet_to: null };
   const sub = { endpoint: "https://push.test/1", p256dh: "k", auth: "a" };
   const pending = (extra: Partial<Pending> = {}): Pending => ({ ...base, userId: "u", prefs, subscriptions: [sub], ...extra });
 
@@ -158,6 +158,14 @@ describe("deliverPushes", () => {
     expect(d.markHandled).toHaveBeenCalledWith(["off", "old", "nodevice"]);
   });
 
+  it("rewards follow the «Premios» preference", async () => {
+    const d = deps([
+      pending({ id: "off", type: "reward_redeemed", prefs: { ...prefs, on_rewards: false } }),
+      pending({ id: "on", type: "reward_delivered", prefs }),
+    ]);
+    expect(await deliverPushes(d)).toMatchObject({ sent: 1, skipped: 1 });
+  });
+
   it("waits during quiet hours (not marked, so it goes out later)", async () => {
     const d = deps([pending({ prefs: { ...prefs, quiet_from: "12:00", quiet_to: "13:00" } })]);
     expect(await deliverPushes(d)).toMatchObject({ waiting: 1, sent: 0 });
@@ -182,4 +190,38 @@ describe("deliverPushes", () => {
     const d = deps([pending({ prefs: null })]);
     expect(await deliverPushes(d)).toMatchObject({ sent: 1 });
   });
+});
+
+describe("reward notifications", () => {
+  const reward = (type: AppNotification["type"], payload: AppNotification["payload"]): AppNotification => ({
+    ...base,
+    type,
+    taskId: null,
+    payload,
+  });
+
+  it("texts in the bell (as in the design)", () => {
+    const redeemed = reward("reward_redeemed", { by: "Lucía", title: "Me libro de fregar un día", cost: 10, redemptionId: "r" });
+    expect(text(redeemed)).toBe("Lucía ha canjeado Me libro de fregar un día");
+    expect(describeNotification(redeemed, now).meta).toBe("10 puntos · hace 5 min");
+    expect(text(reward("reward_delivered", { by: "Patricia", title: "Desayuno en la cama" }))).toBe(
+      "Patricia te ha dado Desayuno en la cama",
+    );
+    expect(text(reward("reward_price_changed", { by: "Marcos", title: "Cine", oldCost: 10, newCost: 15 }))).toBe(
+      "Marcos ha cambiado el precio de Cine: 10 → 15",
+    );
+  });
+
+  it("push texts, opening Grupo › Premios", () => {
+    expect(pushMessage(reward("reward_redeemed", { by: "Lucía", title: "Cine", cost: 10 }), now)).toMatchObject({
+      title: "Lucía ha canjeado un premio",
+      body: "Cine · 10 puntos. Cuando se lo des, márcalo como entregado.",
+      url: "/g/grupo?vista=premios",
+    });
+    expect(pushMessage(reward("reward_price_changed", { by: "Marcos", title: "Cine", oldCost: 10, newCost: 15 }), now)).toMatchObject({
+      title: "Nuevo precio: Cine",
+      body: "Marcos lo ha cambiado de 10 a 15 puntos.",
+    });
+  });
+
 });

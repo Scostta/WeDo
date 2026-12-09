@@ -61,6 +61,29 @@ export async function acceptAssignment(notificationId: string): Promise<ActionRe
   return {};
 }
 
+/** «Ya se lo he dado» on a redemption: delivered (if nobody did it first), and this notice answered. */
+export async function deliverFromNotification(notificationId: string): Promise<ActionResult> {
+  if (!id.safeParse(notificationId).success) return { error: ERROR };
+  const pb = await createClient();
+  try {
+    const n = await pb.collection("notifications").getOne<NotificationRecord>(notificationId);
+    const redemption = (n.payload as { redemptionId?: string } | null)?.redemptionId;
+    if (n.type !== "reward_redeemed" || !redemption || !id.safeParse(redemption).success) return { error: ERROR };
+    try {
+      await pb.send(`/api/wedo/redemptions/${redemption}/deliver`, { method: "POST" });
+    } catch (error) {
+      // 409: someone else delivered it (or it was cancelled) a moment ago. Nothing left to do.
+      if ((error as { status?: number }).status !== 409) throw error;
+    }
+    const now = new Date().toISOString();
+    await pb.collection("notifications").update(n.id, { responded_at: now, read_at: now });
+  } catch {
+    return { error: "No se ha podido marcar como entregado. Vuelve a probar." };
+  }
+  refreshAllScreens();
+  return {};
+}
+
 /** «Reasignar» on an assignment: the task goes to someone else (who gets their own notification). */
 export async function reassignFromNotification(notificationId: string, assigneeId: string): Promise<ActionResult> {
   const input = z.object({ notificationId: id, assigneeId: id }).safeParse({ notificationId, assigneeId });
@@ -93,6 +116,7 @@ const prefsSchema = z
     on_done: z.boolean(),
     on_comment: z.boolean(),
     daily_digest: z.boolean(),
+    on_rewards: z.boolean(),
     default_remind_minutes: z.number().int().min(0).max(60 * 24 * 7).nullable(),
     quiet_from: time.nullable(),
     quiet_to: time.nullable(),

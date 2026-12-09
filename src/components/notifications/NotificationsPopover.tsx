@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { AlarmClock, Bell, ChevronRight, Settings, Sun, X } from "lucide-react";
-import { acceptAssignment, markAllRead, markRead, reassignFromNotification } from "@/app/actions/notifications";
+import {
+  acceptAssignment,
+  deliverFromNotification,
+  markAllRead,
+  markRead,
+  reassignFromNotification,
+} from "@/app/actions/notifications";
+import { PointsStar } from "@/components/Points";
 import { Avatar } from "@/components/Avatar";
 import { OptionsSheet } from "@/components/detail/pickers";
 import { Popover } from "@/components/Popover";
@@ -18,6 +25,13 @@ function Leading({ n }: { n: AppNotification }) {
     return (
       <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-danger-bg text-danger">
         <AlarmClock size={18} strokeWidth={2} />
+      </span>
+    );
+  }
+  if (n.type.startsWith("reward_")) {
+    return (
+      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-cat-amber-bg">
+        <PointsStar size={18} />
       </span>
     );
   }
@@ -169,6 +183,20 @@ export function NotificationsPopover({ inbox, me, nowIso }: { inbox: Inbox; me: 
                         </div>
                       ) : n.type === "assigned" ? (
                         <span className="pl-[52px] text-xs font-medium text-ink-2">Respondido</span>
+                      ) : n.type === "reward_redeemed" && !n.respondedAt && !n.settled ? (
+                        <div className="flex gap-2 pl-[52px]">
+                          <button
+                            type="button"
+                            onClick={() => run(() => deliverFromNotification(n.id))}
+                            className={`${primaryButtonBase} h-11 text-sm`}
+                          >
+                            Ya se lo he dado
+                          </button>
+                        </div>
+                      ) : n.type === "reward_redeemed" ? (
+                        <span className="pl-[52px] text-xs font-medium text-ink-2">
+                          {n.settled === "cancelled" ? "Canje cancelado" : "Entregado"}
+                        </span>
                       ) : null}
                     </li>
                   );

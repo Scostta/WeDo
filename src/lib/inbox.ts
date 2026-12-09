@@ -4,7 +4,7 @@ import { anyOf } from "@/lib/pb/filter";
 import type { AppNotification } from "@/lib/notifications";
 import { fromPbDate, fromPbMinutes } from "@/lib/pb/convert";
 import { createClient } from "@/lib/pb/server";
-import type { MemberRecord, NotificationRecord, PrefsRecord } from "@/lib/pb/types";
+import type { MemberRecord, NotificationRecord, PrefsRecord, RedemptionRecord } from "@/lib/pb/types";
 import type { Prefs } from "@/lib/push/deliver";
 
 export type Inbox = {
@@ -37,6 +37,23 @@ export const getInbox = cache(async (): Promise<Inbox> => {
   ]);
 
   const items = list.items.map(toAppNotification);
+
+  // Redemptions someone already delivered (or cancelled): no button any more.
+  const redemptionIds = [
+    ...new Set(items.filter((n) => n.type === "reward_redeemed" && !n.respondedAt).map((n) => n.payload.redemptionId ?? "")),
+  ].filter(Boolean);
+  if (redemptionIds.length) {
+    const redemptions = await pb.collection("reward_redemptions").getFullList<Pick<RedemptionRecord, "id" | "status">>({
+      filter: anyOf(pb, redemptionIds, "id"),
+      fields: "id,status",
+    });
+    const status = new Map(redemptions.map((r) => [r.id, r.status]));
+    for (const n of items) {
+      const s = status.get(n.payload.redemptionId ?? "");
+      if (n.type === "reward_redeemed" && s && s !== "pending") n.settled = s;
+    }
+  }
+
   const groups = [
     ...new Set(items.filter((n) => n.type === "assigned" && !n.respondedAt && n.groupId).map((n) => n.groupId!)),
   ];
@@ -64,6 +81,7 @@ export function toPrefs(p: PrefsRecord | undefined): MyPrefs {
     on_done: p?.on_done ?? true,
     on_comment: p?.on_comment ?? true,
     daily_digest: p?.daily_digest ?? true,
+    on_rewards: p?.on_rewards ?? true,
     default_remind_minutes: p ? fromPbMinutes(p.default_remind_minutes) : 30,
     quiet_from: p?.quiet_from || null,
     quiet_to: p?.quiet_to || null,

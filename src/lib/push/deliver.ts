@@ -7,6 +7,7 @@ export type Prefs = {
   on_done: boolean;
   on_comment: boolean;
   daily_digest: boolean;
+  on_rewards: boolean;
   quiet_from: string | null;
   quiet_to: string | null;
 };
@@ -38,6 +39,9 @@ const PREF: Record<NotificationType, keyof Prefs> = {
   done: "on_done",
   comment: "on_comment",
   daily_digest: "daily_digest",
+  reward_redeemed: "on_rewards",
+  reward_delivered: "on_rewards",
+  reward_price_changed: "on_rewards",
 };
 
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;

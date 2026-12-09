@@ -1,7 +1,16 @@
 import { formatInTimeZone } from "date-fns-tz";
 import { daysFromToday, formatWhen, TIME_ZONE } from "@/lib/dates";
 
-export const NOTIFICATION_TYPES = ["assigned", "reminder", "done", "comment", "daily_digest"] as const;
+export const NOTIFICATION_TYPES = [
+  "assigned",
+  "reminder",
+  "done",
+  "comment",
+  "daily_digest",
+  "reward_redeemed",
+  "reward_delivered",
+  "reward_price_changed",
+] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 export type AppNotification = {
@@ -19,15 +28,25 @@ export type AppNotification = {
     remind_minutes?: number;
     today?: number;
     overdue?: number;
+    // Rewards (written by pb_hooks).
+    by?: string;
+    cost?: number;
+    oldCost?: number;
+    newCost?: number;
+    rewardId?: string;
+    redemptionId?: string;
   };
+  /** A redemption that's no longer pending: no «Ya se lo he dado». */
+  settled?: "delivered" | "cancelled";
   readAt: string | null;
   respondedAt: string | null;
   createdAt: string;
 };
 
 /** Where tapping a notification goes: the task in its group's list (without a group, the app's start). */
-export function notificationHref(n: Pick<AppNotification, "groupId" | "taskId">): string {
+export function notificationHref(n: Pick<AppNotification, "groupId" | "taskId"> & { type?: NotificationType }): string {
   if (!n.groupId) return "/";
+  if (n.type?.startsWith("reward_")) return `/${n.groupId}/grupo?vista=premios`;
   return `/${n.groupId}/tareas${n.taskId ? `?tarea=${n.taskId}` : ""}`;
 }
 
@@ -98,6 +117,26 @@ export function describeNotification(n: AppNotification, now: Date): { segments:
         ],
         meta: ago,
       };
+    case "reward_redeemed":
+      return {
+        segments: [{ text: p.by ?? "Alguien", strong: true }, { text: " ha canjeado " }, { text: p.title ?? "un premio", strong: true }],
+        meta: `${plural(p.cost ?? 0, "punto", "puntos")} · ${ago}`,
+      };
+    case "reward_delivered":
+      return {
+        segments: [{ text: p.by ?? "Alguien", strong: true }, { text: " te ha dado " }, { text: p.title ?? "tu premio", strong: true }],
+        meta: ago,
+      };
+    case "reward_price_changed":
+      return {
+        segments: [
+          { text: p.by || "Alguien", strong: true },
+          { text: " ha cambiado el precio de " },
+          { text: p.title ?? "un premio", strong: true },
+          { text: `: ${p.oldCost} → ${p.newCost}` },
+        ],
+        meta: ago,
+      };
     case "daily_digest":
       return {
         segments: [
@@ -141,6 +180,20 @@ export function pushMessage(n: AppNotification, now: Date): PushMessage {
       return { ...base, title: `${actor} ha completado una tarea`, body: title };
     case "comment":
       return { ...base, title: `${actor} comentó en «${title}»`, body: p.comment ?? "" };
+    case "reward_redeemed":
+      return {
+        ...base,
+        title: `${p.by ?? "Alguien"} ha canjeado un premio`,
+        body: `${p.title ?? ""} · ${plural(p.cost ?? 0, "punto", "puntos")}. Cuando se lo des, márcalo como entregado.`,
+      };
+    case "reward_delivered":
+      return { ...base, title: `${p.by ?? "Alguien"} te ha dado tu premio`, body: p.title ?? "" };
+    case "reward_price_changed":
+      return {
+        ...base,
+        title: `Nuevo precio: ${p.title ?? "un premio"}`,
+        body: `${p.by || "Alguien"} lo ha cambiado de ${p.oldCost} a ${p.newCost} puntos.`,
+      };
     case "daily_digest":
       return {
         ...base,
