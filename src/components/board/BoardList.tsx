@@ -14,13 +14,13 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { CategoryPill } from "@/components/CategoryPill";
 import { focusRing } from "@/components/ui";
 import { buildSections, type BoardTask, type Section } from "@/lib/board";
 import { isOverdue } from "@/lib/dates";
-import { useBoard } from "./BoardProvider";
+import { CELEBRATION_LEAVE_MS, useBoard } from "./BoardProvider";
 import { TaskCard } from "./TaskCard";
 import { WelcomeCard } from "./WelcomeCard";
 import { groupPath } from "@/lib/group-path";
@@ -35,12 +35,27 @@ function sectionName(section: Section) {
 }
 
 function DraggableTask({ task, inOverdue }: { task: BoardTask; inOverdue: boolean }) {
-  const { now, memberName, categories, toggleDone } = useBoard();
+  const { now, memberName, categories, toggleDone, completing, group } = useBoard();
+  const celebrating = completing.has(task.id);
+  // Celebrating, then folding away (height and opacity) before it moves to «hechas»
+  // (where it's a new card: this one is never reused, so `folded` never needs resetting).
+  const [folded, setFolded] = useState(false);
+  useEffect(() => {
+    if (!celebrating) return;
+    const timer = setTimeout(() => setFolded(true), CELEBRATION_LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [celebrating]);
+  const leaving = celebrating && folded;
   const groupId = useGroupId();
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: task.id, data: { task } });
   const category = inOverdue ? (categories.find((c) => c.id === task.categoryId) ?? null) : null;
   return (
-    <li>
+    <li
+      className={`grid transition-[grid-template-rows,opacity,margin,translate] duration-300 ease-in ${
+        leaving ? "-mb-2 grid-rows-[0fr] translate-x-6 opacity-0" : "grid-rows-[1fr]"
+      }`}
+    >
+      <div className={`min-h-0 ${leaving ? "overflow-hidden" : ""}`}>
       <TaskCard
         ref={setNodeRef}
         {...listeners}
@@ -52,7 +67,11 @@ function DraggableTask({ task, inOverdue }: { task: BoardTask; inOverdue: boolea
         onToggle={() => toggleDone(task)}
         href={groupPath(groupId, `/tareas?tarea=${task.id}`)}
         dragging={isDragging}
+        celebrating={celebrating}
+        burstColor={categories.find((c) => c.id === task.categoryId)?.color ?? null}
+        floatPoints={!group.confirmPoints}
       />
+      </div>
     </li>
   );
 }
@@ -128,11 +147,16 @@ function TaskSection({ section, dragging, forceDoneOpen }: { section: Section; d
 
 /** The task list grouped by category, with drag & drop between categories. */
 export function BoardList() {
-  const { tasks, categories, members, group, filters, me, now, memberName, moveToSection } = useBoard();
+  const { tasks, categories, members, group, filters, me, now, memberName, moveToSection, completing } = useBoard();
   const [active, setActive] = useState<BoardTask | null>(null);
+  // A task that's celebrating stays in its place (as pending) until it folds away.
+  const shown = useMemo(
+    () => (completing.size ? tasks.map((t) => (completing.has(t.id) ? { ...t, doneAt: null } : t)) : tasks),
+    [tasks, completing],
+  );
   const sections = useMemo(
-    () => buildSections(tasks, categories, filters, me, now),
-    [tasks, categories, filters, me, now],
+    () => buildSections(shown, categories, filters, me, now),
+    [shown, categories, filters, me, now],
   );
   const names = useMemo(() => new Map(sections.map((s) => [s.key, sectionName(s)])), [sections]);
 

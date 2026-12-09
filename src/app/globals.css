@@ -108,3 +108,111 @@ html:has(dialog[open]) {
     transform: scaleY(1);
   }
 }
+
+/* Completing a task (TaskCard, Celebration). Decorative: off with reduced motion. */
+@keyframes wd-pop {
+  0% {
+    transform: scale(0.7);
+  }
+  55% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes wd-ring {
+  from {
+    transform: scale(0.8);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes wd-burst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(var(--spin, 0deg));
+    opacity: 0;
+  }
+}
+@keyframes wd-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes wd-float {
+  0% {
+    transform: translateY(6px) scale(0.8);
+    opacity: 0;
+  }
+  20% {
+    transform: translateY(0) scale(1.1);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-30px) scale(1);
+    opacity: 0;
+  }
+}
+@keyframes wd-confetti {
+  0% {
+    transform: translate(0, -10vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), 105vh) rotate(var(--spin));
+    opacity: 1;
+  }
+}
+
+.wd-pop {
+  animation: wd-pop 420ms cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+.wd-ring {
+  animation: wd-ring 600ms ease-out both;
+}
+.wd-burst {
+  animation: wd-burst 650ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.wd-draw {
+  stroke-dasharray: 24;
+  animation: wd-draw 280ms 120ms ease-out both;
+}
+.wd-float {
+  animation: wd-float 900ms 150ms ease-out both;
+}
+.wd-confetti {
+  animation: wd-confetti var(--duration, 1800ms) var(--delay, 0ms) cubic-bezier(0.25, 0.6, 0.4, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wd-pop,
+  .wd-ring,
+  .wd-burst,
+  .wd-draw,
+  .wd-float,
+  .wd-confetti {
+    animation: none;
+  }
+  .wd-ring,
+  .wd-burst,
+  .wd-float,
+  .wd-confetti {
+    display: none;
+  }
+}

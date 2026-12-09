@@ -189,3 +189,26 @@ test("confirming tasks first: only admins switch it; someone else confirms from 
   await page.reload();
   await expect(page.getByRole("banner").getByRole("link", { name: `Tus puntos en ${name}: 3` })).toBeVisible();
 });
+
+test("completing my last pending task celebrates it; the card folds into «hechas»", async ({ page }) => {
+  const name = `Celebrar ${Date.now()}`;
+  const title = "Regar el cactus";
+  await page.goto("/grupos/nuevo");
+  await page.getByLabel("Nombre del grupo").fill(name);
+  await page.getByLabel("Tu nombre", { exact: true }).fill("Teo");
+  await page.getByRole("button", { name: "Crear grupo" }).click();
+  await expect(page.getByRole("link", { name: "Ir al grupo" })).toBeVisible();
+  const pb = serviceClient();
+  const group = await pb.collection("groups").getFirstListItem(pb.filter("name = {:name}", { name }));
+  const [me] = await pb.collection("group_members").getFullList({ filter: pb.filter("group = {:g}", { g: group.id }) });
+  await pb.collection("tasks").create({ group: group.id, title, assignee: me!.user, created_by: me!.user, remind_minutes: -1 });
+
+  await page.goto(`/${group.id}/tareas`);
+  await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+  await page.getByRole("button", { name: `Marcar «${title}» como hecha` }).click();
+  await expect(page.getByRole("status").filter({ hasText: "¡Has terminado todas tus tareas! +1 para ti" })).toBeVisible();
+  // While it celebrates it stays in its place, ticked; then it folds into «1 hecha».
+  await expect(page.getByRole("button", { name: `Marcar «${title}» como pendiente` })).toBeVisible();
+  await expect(page.getByRole("button", { name: "1 hecha" })).toBeVisible({ timeout: 3000 });
+  await expect(page.getByRole("link", { name: `Abrir «${title}»` })).toHaveCount(0);
+});

@@ -28,6 +28,7 @@ import type { TaskDetail } from "@/lib/tasks";
 import { CategoryPickerSheet, OptionsSheet, REMIND_OPTIONS, remindLabel, REPEAT_LABEL, WhenSheet } from "./pickers";
 import { PointsStar } from "@/components/Points";
 import { completedToast, POINTS, POINTS_NAME, pointsLabel, type Points } from "@/lib/points";
+import { Burst } from "@/components/Celebration";
 
 type Picker = "assignee" | "when" | "category" | "repeat" | "remind" | null;
 
@@ -124,6 +125,7 @@ export function TaskDetailSheet({
   const [created, setCreated] = useState<BoardCategory[]>([]);
   const [error, setError] = useFlash();
   const [earned, setEarned] = useFlash(2500);
+  const [celebrating, setCelebrating] = useState(false);
   const [task, apply] = useOptimistic(detail, (state: TaskDetail, patch: Partial<TaskDetail>) => ({ ...state, ...patch }));
   const now = new Date(nowIso);
 
@@ -212,14 +214,24 @@ export function TaskDetailSheet({
         type="button"
         aria-pressed={done}
         onClick={() => {
-          if (!done) setEarned(completedToast(task.points, task.assigneeId, me, name(task.assigneeId), confirmPoints));
+          if (!done) {
+            setEarned(completedToast(task.points, task.assigneeId, me, name(task.assigneeId), confirmPoints));
+            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              navigator.vibrate?.(12);
+              setCelebrating(true);
+              setTimeout(() => setCelebrating(false), 900);
+            }
+          }
           run({ doneAt: done ? null : new Date().toISOString() }, () => setTaskDone(task.id, !done));
         }}
-        className={`flex h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold ${
+        className={`flex h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors duration-200 ${
           done ? "border-primary bg-primary text-white" : "border-border bg-surface text-ink"
-        } ${focusRing}`}
+        } ${celebrating ? "wd-pop" : ""} ${focusRing}`}
       >
-        <Check aria-hidden size={16} strokeWidth={2.5} />
+        <span className="relative grid place-items-center">
+          <Check aria-hidden size={16} strokeWidth={2.5} />
+          {celebrating ? <Burst color={category?.color ?? null} /> : null}
+        </span>
         {done ? "Hecha" : "Marcar como hecha"}
       </button>
     </div>

@@ -18,6 +18,11 @@ import { useRealtimeRefresh } from "@/lib/realtime";
 import type { BoardData } from "@/lib/tasks";
 import { PointsStar } from "@/components/Points";
 import { completedToast } from "@/lib/points";
+import { Confetti } from "@/components/Celebration";
+
+/** How long a just-ticked task celebrates in its place (TaskCard folds it away at CELEBRATION_LEAVE_MS). */
+export const CELEBRATION_MS = 1050;
+export const CELEBRATION_LEAVE_MS = 700;
 
 type Board = BoardData & {
   me: string;
@@ -27,6 +32,8 @@ type Board = BoardData & {
   setFilters: (filters: Filters) => void;
   memberName: (userId: string) => string;
   toggleDone: (task: BoardTask) => void;
+  /** Tasks just ticked, still celebrating in their place before folding into «hechas». */
+  completing: ReadonlySet<string>;
   moveToSection: (task: BoardTask, sectionKey: string) => void;
 };
 
@@ -75,6 +82,8 @@ export function BoardProvider({
   const [now, setNow] = useState(() => new Date(nowIso));
   const [error, setError] = useFlash();
   const [earned, setEarned] = useFlash(2500);
+  const [completing, setCompleting] = useState<ReadonlySet<string>>(() => new Set());
+  const [confetti, setConfetti] = useState(false);
   const [, startTransition] = useTransition();
   const [tasks, applyChange] = useOptimistic(data.tasks, (state: BoardTask[], change: Change) =>
     state.map((t) => (t.id === change.id ? { ...t, ...change.patch } : t)),
@@ -125,9 +134,25 @@ export function BoardProvider({
       toggleDone: (task) => {
         const done = !task.doneAt;
         if (done) {
-          setEarned(
-            completedToast(task.points, task.assigneeId, me, names.get(task.assigneeId) ?? "Alguien", group.confirmPoints),
-          );
+          const points = completedToast(task.points, task.assigneeId, me, names.get(task.assigneeId) ?? "Alguien", group.confirmPoints);
+          // My last pending task: a bigger celebration.
+          const lastOfMine = task.assigneeId === me && !tasks.some((t) => !t.doneAt && t.assigneeId === me && t.id !== task.id);
+          setEarned(lastOfMine ? `¡Has terminado todas tus tareas! ${points}` : points);
+          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            navigator.vibrate?.(12);
+            setCompleting((s) => new Set(s).add(task.id));
+            setTimeout(() => {
+              setCompleting((s) => {
+                const next = new Set(s);
+                next.delete(task.id);
+                return next;
+              });
+            }, CELEBRATION_MS);
+            if (lastOfMine) {
+              setConfetti(true);
+              setTimeout(() => setConfetti(false), 2600);
+            }
+          }
         }
         run({ id: task.id, patch: { doneAt: done ? new Date().toISOString() : null } }, () =>
           setTaskDone(task.id, done),
@@ -138,14 +163,16 @@ export function BoardProvider({
         if (categoryId === task.categoryId) return;
         run({ id: task.id, patch: { categoryId } }, () => moveTask(task.id, categoryId));
       },
+      completing,
     };
-  }, [data, tasks, me, group, now, filters, setError, setEarned, applyChange]);
+  }, [data, tasks, me, group, now, filters, completing, setError, setEarned, applyChange]);
 
   return (
     <BoardContext value={board}>
       {children}
       <Toast message={error} />
       <Toast message={earned} icon={<PointsStar size={16} />} />
+      {confetti ? <Confetti /> : null}
     </BoardContext>
   );
 }
