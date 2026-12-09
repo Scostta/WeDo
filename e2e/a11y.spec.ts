@@ -103,6 +103,17 @@ test("tabs, sheets and popovers", async ({ page }) => {
   await check(page, "resumen");
 
   await nav.getByRole("link", { name: "Grupo" }).click();
+  await expect(page.getByRole("list", { name: "Premios" })).toBeVisible();
+  await check(page, "grupo premios");
+  await page.getByRole("button", { name: "Editar «Desayuno en la cama»" }).click();
+  await expect(page.getByRole("dialog", { name: "Editar premio" })).toBeVisible();
+  await check(page, "editar premio");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Canjear «Elijo la peli del viernes»" }).click();
+  await expect(page.getByRole("dialog", { name: "Elijo la peli del viernes" })).toBeVisible();
+  await check(page, "canjear");
+  await page.getByRole("button", { name: "Ahora no" }).click();
+  await page.goto(`${CASA}/grupo?vista=miembros`);
   await expect(page.getByRole("list", { name: "Miembros" })).toBeVisible();
   await check(page, "grupo miembros");
   await page.goto(`${CASA}/grupo?vista=categorias`);

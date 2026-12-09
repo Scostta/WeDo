@@ -81,6 +81,7 @@ test.describe("signed out", () => {
 
     // Ana sees who is in and who hasn't opened the link yet.
     await goToTab(page, "Grupo");
+    await page.getByRole("navigation", { name: "Secciones del grupo" }).getByRole("link", { name: "Miembros" }).click();
     const members = page.getByRole("list", { name: "Miembros" });
     await expect(members).toContainText("Ana (tú)Admin");
     await expect(members).toContainText("BrunoMiembro");
@@ -113,7 +114,7 @@ test.describe("signed out", () => {
 
 test.describe("as Patricia", () => {
   test("Grupo lists the members and the invite link", async ({ page }) => {
-    await page.goto(`${CASA}/grupo`);
+    await page.goto(`${CASA}/grupo?vista=miembros`);
     const members = page.getByRole("list", { name: "Miembros" });
     // The seed members (someone may have joined «Casa» by hand: don't count exactly).
     for (const name of ["Patricia (tú)", "Marcos", "Lucía", "Andrés"]) await expect(members).toContainText(name);
@@ -177,7 +178,7 @@ test.describe("groups of someone signed in", () => {
     await expect(groupButton(page)).toHaveAccessibleName("Volver a tus grupos: Casa");
 
     // In the new group, Eva adds someone and removes them again.
-    await eva.goto(`/${group.id}/grupo`);
+    await eva.goto(`/${group.id}/grupo?vista=miembros`);
     await eva.getByRole("button", { name: "Añadir participante" }).click();
     await eva.getByLabel("Nombre del participante").fill("Gus");
     await eva.getByRole("button", { name: "Añadir", exact: true }).click();
@@ -203,7 +204,7 @@ test.describe("groups of someone signed in", () => {
     await irene.getByRole("button", { name: "Soy Irene" }).click();
     await expect(irene).toHaveURL(/\/tareas$/);
 
-    await page.goto(`/${group.id}/grupo`);
+    await page.goto(`/${group.id}/grupo?vista=miembros`);
     const members = page.getByRole("list", { name: "Miembros" });
     await members.getByRole("button", { name: /^Irene/ }).click();
     await page.getByRole("dialog", { name: "Irene" }).getByRole("button", { name: "Irene ha cambiado de móvil" }).click();
@@ -270,7 +271,7 @@ test.describe("groups of someone signed in", () => {
     // Pilar makes him admin from Grupo › Miembros; then he can delete too.
     const pb = serviceClient();
     const group = await pb.collection("groups").getFirstListItem(pb.filter("name = {:name}", { name }));
-    await page.goto(`/${group.id}/grupo`);
+    await page.goto(`/${group.id}/grupo?vista=miembros`);
     await page.getByRole("list", { name: "Miembros" }).getByRole("button", { name: /^Quique/ }).click();
     await page.getByRole("dialog", { name: "Quique" }).getByRole("button", { name: "Hacer admin a Quique" }).click();
     await expect(page.getByRole("list", { name: "Miembros" })).toContainText("QuiqueAdmin");
