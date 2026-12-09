@@ -420,6 +420,9 @@ export async function enterWithCode(_: FormState, formData: FormData): Promise<F
   if (firstGroup) store.set(activeGroupCookie(firstGroup));
   else store.delete(ACTIVE_GROUP_COOKIE);
   refreshAllScreens();
+  // Signing in to authorize an app (the Claude connector): back to its consent page.
+  const next = String(formData.get("next") ?? "");
+  if (next.startsWith("/oauth/authorize?")) redirect(next);
   redirect(firstGroup ? `/${firstGroup}/tareas` : "/grupos");
 }
 

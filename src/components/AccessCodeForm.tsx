@@ -5,10 +5,22 @@ import { enterWithCode } from "@/app/actions/groups";
 import { inputClass, labelClass, primaryButtonClass } from "./ui";
 
 /** «Tengo un código de acceso»: the code made in Ajustes › Abrir en otro dispositivo. */
-export function AccessCodeForm({ code, hidden = false, label = "Entrar" }: { code?: string; hidden?: boolean; label?: string }) {
+export function AccessCodeForm({
+  code,
+  hidden = false,
+  label = "Entrar",
+  next,
+}: {
+  code?: string;
+  hidden?: boolean;
+  label?: string;
+  /** Where to go after entering (only the OAuth consent page is honoured). */
+  next?: string;
+}) {
   const [state, action, pending] = useActionState(enterWithCode, {});
   return (
     <form action={action} className="flex flex-col gap-3">
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       {hidden ? (
         <input type="hidden" name="code" value={code} />
       ) : (
