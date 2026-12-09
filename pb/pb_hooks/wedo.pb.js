@@ -471,6 +471,117 @@ routerAdd(
   $apis.requireAuth("users"),
 );
 
+// ---------------------------------------------------------------------------
+// OAuth for the Claude connector (see 1797000000_oauth.js). Service account
+// only, in transactions. Expiry is always PocketBase's clock, never the app's.
+// ---------------------------------------------------------------------------
+
+// An authorization code lasts 5 minutes from now, whatever the app sends.
+onRecordCreate((e) => {
+  e.record.set("expires_at", new Date(Date.now() + 5 * 60 * 1000).toISOString());
+  e.record.set("used_at", "");
+  e.next();
+}, "oauth_codes");
+
+// Uses an authorization code once: `{codeHash}` → what it was issued for.
+// 404 if unknown, used or expired (two token requests can't both use it).
+routerAdd(
+  "POST",
+  "/api/wedo/oauth/code",
+  (e) => {
+    const hash = require(`${__hooks}/wedo_lib.js`).body(e).codeHash;
+    if (typeof hash !== "string" || !/^[0-9a-f]{64}$/.test(hash)) throw new BadRequestError("Invalid code.");
+    let result = {};
+    e.app.runInTransaction((txApp) => {
+      let code;
+      try {
+        code = txApp.findFirstRecordByFilter("oauth_codes", "code_hash = {:hash} && used_at = '' && expires_at > @now", {
+          hash,
+        });
+      } catch (_) {
+        throw new NotFoundError("Unknown code.");
+      }
+      code.set("used_at", new DateTime());
+      txApp.save(code);
+      result = {
+        user: code.getString("user"),
+        clientId: code.getString("client_id"),
+        clientName: code.getString("client_name"),
+        redirectUri: code.getString("redirect_uri"),
+        codeChallenge: code.getString("code_challenge"),
+        scope: code.getString("scope"),
+        resource: code.getString("resource"),
+      };
+    });
+    return e.json(200, result);
+  },
+  $apis.requireSuperuserAuth(),
+);
+
+// A new connection: `{user, clientId, clientName, scope, accessHash, refreshHash}`.
+// Access lasts 1 hour; refresh, 60 days. → `{expiresIn}` (seconds).
+routerAdd(
+  "POST",
+  "/api/wedo/oauth/grant",
+  (e) => {
+    const lib = require(`${__hooks}/wedo_lib.js`);
+    const data = lib.body(e);
+    const user = lib.id(data.user, "user");
+    const row = new Record(e.app.findCollectionByNameOrId("oauth_tokens"));
+    row.load({
+      user,
+      client_id: String(data.clientId || ""),
+      client_name: String(data.clientName || ""),
+      scope: String(data.scope || ""),
+      access_hash: String(data.accessHash || ""),
+      refresh_hash: String(data.refreshHash || ""),
+      access_expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      refresh_expires_at: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(),
+      last_used_at: new DateTime(),
+    });
+    e.app.save(row);
+    return e.json(200, { id: row.id, expiresIn: 3600 });
+  },
+  $apis.requireSuperuserAuth(),
+);
+
+// Rotates a connection's tokens: `{refreshHash, accessHash, newRefreshHash}`.
+// The old refresh token stops working in the same step. 404 if unknown,
+// revoked or expired (the app answers invalid_grant).
+routerAdd(
+  "POST",
+  "/api/wedo/oauth/refresh",
+  (e) => {
+    const data = require(`${__hooks}/wedo_lib.js`).body(e);
+    const valid = (h) => typeof h === "string" && /^[0-9a-f]{64}$/.test(h);
+    if (!valid(data.refreshHash) || !valid(data.accessHash) || !valid(data.newRefreshHash)) {
+      throw new BadRequestError("Invalid token.");
+    }
+    let result = {};
+    e.app.runInTransaction((txApp) => {
+      let row;
+      try {
+        row = txApp.findFirstRecordByFilter(
+          "oauth_tokens",
+          "refresh_hash = {:hash} && revoked_at = '' && refresh_expires_at > @now",
+          { hash: data.refreshHash },
+        );
+      } catch (_) {
+        throw new NotFoundError("Unknown token.");
+      }
+      row.set("access_hash", data.accessHash);
+      row.set("refresh_hash", data.newRefreshHash);
+      row.set("access_expires_at", new Date(Date.now() + 60 * 60 * 1000).toISOString());
+      row.set("refresh_expires_at", new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString());
+      row.set("last_used_at", new DateTime());
+      txApp.save(row);
+      result = { id: row.id, user: row.getString("user"), clientId: row.getString("client_id"), scope: row.getString("scope"), expiresIn: 3600 };
+    });
+    return e.json(200, result);
+  },
+  $apis.requireSuperuserAuth(),
+);
+
 // The every-minute clock: asks the app to create due reminders and digests and
 // to send pending pushes (POST /api/cron/tick, idempotent). Off until
 // app_config has `cron_url` and `cron_secret` (see docs/deploy.md).
