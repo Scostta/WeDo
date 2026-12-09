@@ -7,8 +7,9 @@
 ## Stack
 
 - **Next.js (App Router) + TypeScript estricto + Tailwind CSS.**
-- **PocketBase** (0.40.6, en el VPS; ver `../backend-vps/proyectos/wedo.md`): colecciones con **reglas de API** (lo que antes era RLS), login por **código de un solo uso (OTP)** por email: el correo lleva el enlace **y** el código de 6 dígitos, porque en iOS la PWA instalada no comparte sesión con Safari. Realtime (SSE) para refrescar pantallas. El esquema vive en `pb/pb_migrations/` y los hooks en `pb/pb_hooks/`. La sesión es el token de PocketBase en una cookie httpOnly.
-- **Cuenta de servicio** (`PB_SERVICE_TOKEN`, un superusuario de PocketBase, solo en servidor): solo para lo que una persona no puede hacer con sus permisos (crear grupo, unirse con código, escribir notificaciones, el reloj de cada minuto), y siempre después de comprobar quién es con `getUser()`.
+- **PocketBase** (0.40.6, en el VPS; ver `../backend-vps/proyectos/wedo.md`): colecciones con **reglas de API** (lo que antes era RLS). Realtime (SSE) para refrescar pantallas. El esquema vive en `pb/pb_migrations/` y los hooks en `pb/pb_hooks/`. La sesión es el token de PocketBase en una cookie httpOnly.
+- **Sin email ni contraseñas (como Tricount)**: cada participante es un usuario de PocketBase desde que alguien lo añade (email inventado `…@invitado.wedo.invalid`, nunca se usa). Se entra **creando un grupo**, con el **enlace del grupo** (`/unirse/CASA-4KQ7`: «¿Quién eres?», solo participantes libres, `joined_at` vacío) o con un **código de dispositivo** (Ajustes › «Abrir en otro dispositivo»: QR/enlace/código de 8 caracteres, un uso, 10 min). Si alguien que ya tiene sesión elige un participante, se **fusiona** con él dentro de ese grupo. «Ha cambiado de móvil» (Grupo › Miembros) libera a alguien **solo en ese grupo**. En iOS la PWA instalada no comparte sesión con Safari: tras unirse en Safari, `/listo` enseña a instalar y da un código para la app. Todo esto lo hacen las rutas `/api/wedo/*` de `pb/pb_hooks` (en transacción, solo superusuario).
+- **Cuenta de servicio** (`PB_SERVICE_TOKEN`, un superusuario de PocketBase, solo en servidor): solo para lo que una persona no puede hacer con sus permisos (crear grupo y participantes, unirse por enlace, sesiones, códigos de dispositivo, escribir notificaciones, el reloj de cada minuto), y siempre después de comprobar quién es con `getUser()` / `optionalUser()` (o con el enlace del grupo, que da acceso por sí mismo).
 - **PWA instalable** (manifest + service worker). No hay app nativa. Debe funcionar instalada en Android (Chrome) e iPhone (Safari → Añadir a pantalla de inicio).
 - **Web Push** con VAPID (`web-push` en servidor). En iOS solo funciona con la PWA instalada y el permiso se pide tras un toque del usuario.
 - **Drag & drop**: `@dnd-kit` (con soporte táctil: mantener pulsado para arrastrar).
@@ -26,9 +27,10 @@ pnpm lint           # ESLint
 pnpm typecheck      # tsc --noEmit
 pnpm test           # Vitest
 pnpm test:db        # reglas de API y hooks contra el PocketBase local (crea y borra sus propios datos)
-pnpm e2e            # Playwright (build de producción en :3100; necesita el PocketBase local). Usa su propia copia del seed (usuarios @e2e.test, código TEST-E2E2) y la recrea en cada ejecución: no toca la «Casa» de @wedo.test. Corre con un reloj virtual (hoy a las 12:00 en Madrid, `e2e/clock.cjs`): no depende de la hora real; los specs importan `test` de `e2e/test.ts`
-pnpm pb:start       # PocketBase local 0.40.6 (Docker; API en :8099, panel en :8099/_/) + Mailpit en :8026
-pnpm pb:setup       # cuenta de servicio, .env.local (sin mostrar valores), correo por Mailpit y «Casa» de ejemplo si no existe; --reset-casa repone sus tareas
+pnpm e2e            # Playwright (build de producción en :3100; necesita el PocketBase local). Usa su propia copia del seed (usuarios @e2e.test, código TEST-E2E2; los que crea la app, @invitado.e2e.test) y la recrea en cada ejecución: no toca la «Casa» de @wedo.test. Corre con un reloj virtual (hoy a las 12:00 en Madrid, `e2e/clock.cjs`): no depende de la hora real; los specs importan `test` de `e2e/test.ts`
+pnpm pb:start       # PocketBase local 0.40.6 (Docker; API en :8099, panel en :8099/_/)
+pnpm pb:setup       # cuenta de servicio, .env.local (sin mostrar valores) y «Casa» de ejemplo si no existe; --reset-casa repone sus tareas
+pnpm pb:entrar marcos  # enlace de un uso (10 min) para entrar a mano como alguien de la «Casa» local
 pnpm cron:local     # activa el reloj de avisos en local (hook de PocketBase → localhost:3000 cada minuto); --off lo para
 ```
 
@@ -39,6 +41,10 @@ Antes de dar algo por terminado: `pnpm lint && pnpm typecheck && pnpm test` en v
 ```
 src/
   app/                 # rutas App Router
+    bienvenida/        # sin sesión: «Crear un grupo» o código de otro dispositivo
+    grupos/            # portada con todos mis grupos; grupos/nuevo crea uno (sin cuenta) y lo comparte (enlace, WhatsApp, email, QR)
+    unirse/[code]/     # enlace del grupo: «¿Quién eres?»
+    dispositivo/[code]/ listo/  # abrir la cuenta en otro dispositivo; tras unirse (pasos de instalar en iPhone)
     (app)/tareas/      # lista por categoría (pantalla principal)
     (app)/timeline/    # vista día / semana
     (app)/resumen/     # recap semanal + insights
@@ -53,8 +59,8 @@ src/
     insights/          # cálculo de insights (funciones puras)
     push/              # envío web push
 pb/
-  pb_migrations/       # esquema: colecciones, reglas de API, OTP (se despliega tal cual al VPS)
-  pb_hooks/            # validación de tareas y el reloj de cada minuto
+  pb_migrations/       # esquema: colecciones y reglas de API (se despliega tal cual al VPS)
+  pb_hooks/            # validación de tareas, rutas de participantes y sesiones (/api/wedo/*) y el reloj
   seed.mjs             # grupo "Casa" con 4 miembros, 5 categorías y tareas de ejemplo
   tests/               # reglas de API (pnpm test:db)
 public/
@@ -62,7 +68,7 @@ public/
   icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png, favicon.svg, favicon-32.png
 docs/
   PROMPT-claude-code.md  # plan por fases
-  deploy.md            # pasos para Vercel + PocketBase en el VPS (reloj de avisos, SMTP, VAPID)
+  deploy.md            # pasos para Vercel + PocketBase en el VPS (reloj de avisos, VAPID)
   checklist-dispositivos.md  # pruebas a mano en Android e iPhone reales
   design/              # capturas de cada pantalla + fuente del diseño
   brand/               # guía de identidad (PDF), originales PNG y notas de uso de los archivos
@@ -70,9 +76,10 @@ docs/
 
 ## Modelo de datos (colecciones de PocketBase)
 
-- `users` (colección de auth de PocketBase; solo email: se crean al pedir el primer código)
-- `groups` (name, invite_code único, created_by)
-- `group_members` (group, user, role: `admin` | `member`, display_name)
+- `users` (colección de auth de PocketBase; email inventado, sin login propio: las sesiones las da la cuenta de servicio). Las cuentas antiguas con email real siguen funcionando con su sesión.
+- `groups` (name, invite_code único: va en el enlace `/unirse/…`, created_by)
+- `group_members` (group, user, role: `admin` | `member`, display_name, joined_at: vacío = participante libre que aún no ha entrado; nombres únicos en el grupo sin tildes ni mayúsculas)
+- `device_links` (user, code_hash = sha256 del código, used_at, created): códigos de un uso para abrir la cuenta en otro dispositivo; caducan a los 10 min de `created` (reloj de PocketBase). Sin acceso por API.
 - `categories` (group, name, color: uno de los 12 de `CATEGORY_COLORS` en `lib/colors.ts`, position)
 - `tasks` (group, title, assignee, category vacía = sin categoría, due_at vacío, all_day, repeat_rule vacío, remind_minutes (-1 = sin aviso), done_at vacío, position, created_by, repeat_of, created)
 - `task_steps` (task, text, done, position)
@@ -93,7 +100,7 @@ Reglas:
 Diseño de referencia: **`docs/design/`** (capturas de las 13 pantallas en `pantallas/`, fuente del diseño en `fuente/`; ver su README). Antes de maquetar una pantalla, abre su captura. Resumen de lo que no se negocia:
 
 - **Barra inferior de 5 huecos**: Tareas · Timeline · **+** (centro) · Resumen · Grupo. No se añaden más pestañas.
-- **Cabecera común** en las 4 pestañas: a la izquierda «Nombre del grupo ▾» (abre el cambio de grupo) y el título; a la derecha la campana (abre los avisos en un popover) y el avatar (abre perfil → Ajustes).
+- **Cabecera común** en las 4 pestañas: a la izquierda «Nombre del grupo ▾» (lleva a `/grupos`, la lista de grupos) y el título; a la derecha la campana (abre los avisos en un popover) y el avatar (abre perfil → Ajustes).
 - **Segunda fila** con los controles propios de cada pantalla: Mías/Todos + filtros (Tareas), Día/Semana (Timeline), semana anterior/siguiente (Resumen), Miembros/Categorías (Grupo).
 - **Regla de color**: el color siempre es la **categoría**. Las personas son siempre **avatares neutros** (inicial sobre `#E9E4F5`). Nunca se mezclan.
 - **Tareas**: agrupadas por categoría. Las vencidas van en un bloque rojo arriba del todo. Las hechas, plegadas al final de cada grupo. Se arrastran entre categorías.
@@ -139,6 +146,7 @@ Diseño de referencia: **`docs/design/`** (capturas de las 13 pantallas en `pant
 
 - Tipos: me asignan una tarea · recordatorio antes del vencimiento · alguien completa una tarea (solo si participo) · comentario en mis tareas · resumen diario (9:00).
 - Cada notificación se guarda en `notifications` (para el popover) y, si las preferencias lo permiten, se envía por push.
+- Los participantes libres (`joined_at` vacío) no reciben recordatorios ni resumen diario; los avisos de «te asignan» sí se guardan y los ven al entrar.
 - Respetar el **horario silencioso**: lo que caiga dentro se retrasa hasta que acabe.
 - Recordatorios y resumen: un endpoint `api/cron/*` protegido con `CRON_SECRET`, llamado cada minuto (un `cronAdd` de PocketBase en `pb/pb_hooks` lo llama; Vercel Cron no da cada minuto en el plan gratuito). Debe ser **idempotente**: marcar lo enviado para no repetir.
 - iOS: el permiso solo se pide tras pulsar «Activar avisos», y solo si la app está instalada. Si no lo está, se enseñan los pasos para instalarla.

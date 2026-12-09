@@ -10,8 +10,11 @@ Marca cada punto en los dos: **A** = Android (Chrome) · **i** = iPhone (Safari 
 | Se puede instalar: Chrome ofrece «Instalar aplicación»; en iPhone, Compartir → «Añadir a pantalla de inicio» | ☐ | ☐ |
 | El icono se ve bien (en Android, la versión adaptativa no se recorta) y el nombre es «WeDo» | ☐ | ☐ |
 | Se abre a pantalla completa, sin la barra del navegador, con la barra de estado del color de la app | ☐ | ☐ |
-| Entrar **con el código de 6 números** desde la app instalada (no con el enlace) | ☐ | ☐ |
-| El enlace del correo también funciona (en iPhone abre Safari: es lo esperado) | ☐ | ☐ |
+| Crear un grupo sin cuenta y compartirlo: «Compartir enlace» abre la hoja del sistema (WhatsApp, Gmail…); los botones WhatsApp y Email abren su app con el texto y el enlace | ☐ | ☐ |
+| El enlace recibido por WhatsApp abre «¿Quién eres?» y al elegir tu nombre entras en el grupo | ☐ | ☐ |
+| El QR (Grupo › Miembros › QR) se escanea con la cámara del otro móvil y abre el mismo enlace | ☐ | ☐ |
+| iPhone: tras unirte en Safari salen los pasos para instalar y un código; en la app instalada, «Ya uso WeDo en otro dispositivo» + ese código entra con la misma cuenta | — | ☐ |
+| Ajustes › «Abrir en otro dispositivo»: el QR o el código abren la cuenta en otro móvil u ordenador, y no sirven una segunda vez | ☐ | ☐ |
 | Nada queda bajo la muesca ni bajo la barra de inicio; la barra inferior y las hojas respetan el borde | ☐ | ☐ |
 
 ## 2. Gestos

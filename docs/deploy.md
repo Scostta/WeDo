@@ -40,9 +40,8 @@ Un superusuario solo para la app (no el `admin@` de la ficha), con un token de l
 
 ## 3. Ajustes de PocketBase (panel › Settings)
 
-- **Application URL**: la URL de Vercel (`https://<tu-dominio>`). Es la base del enlace del correo de acceso.
-- **Mail settings**: Gmail con contraseña de aplicación: `smtp.gmail.com`, puerto 465, TLS, usuario = tu Gmail, contraseña = la contraseña de aplicación (Cuenta de Google › Seguridad › Verificación en dos pasos › Contraseñas de aplicaciones). Remitente: «WeDo» y tu Gmail. Prueba con *Send test email*.
-- El correo de acceso (código + enlace) ya lo pone la migración en *Collections › users › Options › OTP*.
+- **Application URL**: la URL de Vercel (`https://<tu-dominio>`).
+- **Correo**: ya no hace falta. Desde la migración `1796700000_guest_groups.js` no hay login por email: se entra creando un grupo, con el enlace de invitación de un grupo o con un código de dispositivo (Ajustes › «Abrir en otro dispositivo»). Las sesiones las emite la ruta `/api/wedo/token` del hook, solo para la cuenta de servicio.
 - El **rate limiter** del VPS cuenta por IP, y Vercel hace las peticiones desde pocas IPs: si en uso real salen errores 429, sube el límite de `/api/` en *Settings › Rate limits*.
 
 ## 4. Vercel
@@ -72,7 +71,8 @@ Desde el minuto siguiente, el hook `wedo_tick` llama a la app. Si falla, aparece
 
 ## 6. Comprobar
 
-- Entrar con el correo (enlace y código).
+- Crear un grupo sin cuenta, abrir su enlace en otro móvil y elegir un nombre.
+- Ajustes › «Abrir en otro dispositivo»: el código entra en otro navegador.
 - Ajustes › «Activar avisos» en Android (Chrome) y en iPhone con la app instalada.
 - Crear una tarea con hora dentro de 10 minutos y aviso de 30: el recordatorio llega en el minuto siguiente.
 - Después, `docs/checklist-dispositivos.md`.
