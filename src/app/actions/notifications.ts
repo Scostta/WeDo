@@ -108,6 +108,7 @@ const DEFAULT_PREFS = {
   on_done: true,
   on_comment: true,
   daily_digest: true,
+  on_rewards: true,
   default_remind_minutes: 30,
   quiet_from: "",
   quiet_to: "",

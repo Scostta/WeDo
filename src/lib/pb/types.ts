@@ -3,7 +3,15 @@ type Base = { id: string };
 
 export type UserRecord = Base & { email: string };
 
-export type GroupRecord = Base & { name: string; icon: string; invite_code: string; created_by: string; created: string };
+export type GroupRecord = Base & {
+  name: string;
+  icon: string;
+  invite_code: string;
+  created_by: string;
+  /** Points only after someone else confirms the task (docs/premios.md). */
+  confirm_points: boolean;
+  created: string;
+};
 
 export type MemberRecord = Base & {
   group: string;
@@ -28,6 +36,8 @@ export type TaskRecord = Base & {
   all_day: boolean;
   repeat_rule: "" | "daily" | "weekly" | "monthly";
   remind_minutes: number;
+  /** 1, 3 or 5 (normal, big, very big). */
+  points: number;
   done_at: string;
   position: number;
   created_by: string;
@@ -61,7 +71,45 @@ export type PrefsRecord = Base & {
   on_done: boolean;
   on_comment: boolean;
   daily_digest: boolean;
+  on_rewards: boolean;
   default_remind_minutes: number;
   quiet_from: string;
   quiet_to: string;
+};
+
+export type RewardRecord = Base & {
+  group: string;
+  title: string;
+  /** 5–100, in steps of 5. */
+  cost: number;
+  /** "" = for everyone. */
+  only_for: string;
+  repeatable: boolean;
+  color: string;
+  created_by: string;
+  archived: boolean;
+  created: string;
+};
+
+/** The points ledger: a balance is the sum of a person's deltas in a group. Only hooks and routes write it. */
+export type PointEventRecord = Base & {
+  group: string;
+  user: string;
+  delta: number;
+  reason: "task_done" | "task_undone" | "redeem" | "redeem_cancel" | "adjust";
+  task: string;
+  redemption: string;
+  created: string;
+};
+
+export type RedemptionRecord = Base & {
+  group: string;
+  reward: string;
+  user: string;
+  title: string;
+  cost: number;
+  status: "pending" | "delivered" | "cancelled";
+  delivered_by: string;
+  delivered_at: string;
+  created: string;
 };

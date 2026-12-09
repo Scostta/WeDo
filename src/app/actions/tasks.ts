@@ -58,6 +58,8 @@ async function createNextOccurrence(pb: PocketBase, task: TaskRecord, userId: st
     all_day: task.all_day,
     repeat_rule: task.repeat_rule,
     remind_minutes: task.remind_minutes,
+    // Each occurrence gives its own points, the same as the last one.
+    points: task.points,
     created_by: userId,
     });
   } catch (error) {
