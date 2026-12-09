@@ -79,7 +79,156 @@ function moveInGroup(app, groupId, from, to) {
     group.set("created_by", to);
     app.save(group);
   }
+
+  // Points, redemptions and rewards follow the person too (their balance in this group).
+  for (const event of app.findRecordsByFilter("point_events", "group = {:group} && user = {:user}", "", 0, 0, params)) {
+    event.set("user", to);
+    app.save(event);
+  }
+  const redemptions = app.findRecordsByFilter(
+    "reward_redemptions",
+    "group = {:group} && (user = {:user} || delivered_by = {:user})",
+    "",
+    0,
+    0,
+    params,
+  );
+  for (const r of redemptions) {
+    if (r.getString("user") === from) r.set("user", to);
+    if (r.getString("delivered_by") === from) r.set("delivered_by", to);
+    app.save(r);
+  }
+  const rewards = app.findRecordsByFilter(
+    "rewards",
+    "group = {:group} && (created_by = {:user} || only_for = {:user})",
+    "",
+    0,
+    0,
+    params,
+  );
+  for (const reward of rewards) {
+    if (reward.getString("created_by") === from) reward.set("created_by", to);
+    if (reward.getString("only_for") === from) reward.set("only_for", to);
+    app.save(reward);
+  }
   return member;
 }
 
-module.exports = { body, id, isMember, memberships, moveInGroup };
+// ---------------------------------------------------------------------------
+// Rewards and points (docs/premios.md)
+// ---------------------------------------------------------------------------
+
+function isAdmin(app, groupId, userId) {
+  try {
+    app.findFirstRecordByFilter("group_members", "group = {:group} && user = {:user} && role = 'admin'", {
+      group: groupId,
+      user: userId,
+    });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/** A person's balance in a group: the sum of their point events. */
+function balance(app, groupId, userId) {
+  const row = new DynamicModel({ total: 0 });
+  app
+    .db()
+    .newQuery('SELECT COALESCE(SUM(delta), 0) AS total FROM point_events WHERE "group" = {:group} AND user = {:user}')
+    .bind({ group: groupId, user: userId })
+    .one(row);
+  return row.total;
+}
+
+/** The name someone uses in a group («Alguien» if they're gone). */
+function displayName(app, groupId, userId) {
+  try {
+    return app
+      .findFirstRecordByFilter("group_members", "group = {:group} && user = {:user}", { group: groupId, user: userId })
+      .getString("display_name");
+  } catch (_) {
+    return "Alguien";
+  }
+}
+
+function addEvent(app, fields) {
+  const event = new Record(app.findCollectionByNameOrId("point_events"));
+  event.load(fields);
+  app.save(event);
+  return event;
+}
+
+/**
+ * A notification for each of `users` (the push goes out with the clock).
+ * `key` makes it idempotent: the same key twice is one notification.
+ */
+function notify(app, users, groupId, type, payload, key) {
+  const collection = app.findCollectionByNameOrId("notifications");
+  for (const user of users) {
+    const dedupe = key + ":" + user;
+    try {
+      app.findFirstRecordByData("notifications", "dedupe_key", dedupe);
+      continue;
+    } catch (_) {}
+    const n = new Record(collection);
+    n.load({ user, group: groupId, type, payload, dedupe_key: dedupe });
+    app.save(n);
+  }
+}
+
+/** Everyone in the group except `userId`. */
+function othersInGroup(app, groupId, userId) {
+  return app
+    .findRecordsByFilter("group_members", "group = {:group} && user != {:user}", "", 0, 0, { group: groupId, user: userId })
+    .map((m) => m.getString("user"));
+}
+
+/** A task was completed: its points to the assignee (unless the group confirms first). */
+function awardTask(app, task) {
+  const group = app.findRecordById("groups", task.getString("group"));
+  if (group.getBool("confirm_points")) return;
+  addEvent(app, {
+    group: group.id,
+    user: task.getString("assignee"),
+    delta: task.getInt("points") || 1,
+    reason: "task_done",
+    task: task.id,
+  });
+}
+
+/** A task was marked pending again: take back exactly what it gave, per person, never more. */
+function revertTask(app, task) {
+  const rows = arrayOf(new DynamicModel({ user: "", total: 0 }));
+  app
+    .db()
+    .newQuery("SELECT user, SUM(delta) AS total FROM point_events WHERE task = {:task} GROUP BY user")
+    .bind({ task: task.id })
+    .all(rows);
+  for (const row of rows) {
+    if (!row.total) continue;
+    addEvent(app, {
+      group: task.getString("group"),
+      user: row.user,
+      delta: -row.total,
+      reason: "task_undone",
+      task: task.id,
+    });
+  }
+}
+
+module.exports = {
+  body,
+  id,
+  isMember,
+  memberships,
+  moveInGroup,
+  isAdmin,
+  balance,
+  displayName,
+  addEvent,
+  notify,
+  othersInGroup,
+  awardTask,
+  revertTask,
+};

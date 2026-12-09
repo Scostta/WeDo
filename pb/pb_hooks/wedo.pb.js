@@ -14,6 +14,11 @@ onRecordValidate((e) => {
   const task = e.record;
   const group = task.getString("group");
 
+  // Points: 1 (normal, also when not given), 3 (big) or 5 (very big).
+  const points = task.getInt("points");
+  if (!points) task.set("points", 1);
+  else if ([1, 3, 5].indexOf(points) < 0) throw new BadRequestError("Points must be 1, 3 or 5.");
+
   try {
     e.app.findFirstRecordByFilter("group_members", "group = {:group} && user = {:user}", {
       group,
@@ -160,6 +165,252 @@ routerAdd(
     return e.json(200, { user: userId, token: user.newAuthToken() });
   },
   $apis.requireSuperuserAuth(),
+);
+
+// ---------------------------------------------------------------------------
+// Rewards and points (docs/premios.md)
+// ---------------------------------------------------------------------------
+
+// A done task keeps its points and assignee (to change them, mark it pending first).
+onRecordUpdateRequest((e) => {
+  if (e.hasSuperuserAuth()) return e.next();
+  const before = e.record.original();
+  const stillDone = before.getString("done_at") && e.record.getString("done_at");
+  if (
+    stillDone &&
+    (e.record.getInt("points") !== before.getInt("points") ||
+      e.record.getString("assignee") !== before.getString("assignee"))
+  ) {
+    throw new BadRequestError("A done task can't change its points or assignee. Mark it pending first.");
+  }
+  e.next();
+}, "tasks");
+
+// Completing a task gives its points; marking it pending takes them back.
+// On every save (any client, and the routes): only the done/pending switch counts.
+onRecordUpdate((e) => {
+  const wasDone = !!e.record.original().getString("done_at");
+  e.next();
+  const isDone = !!e.record.getString("done_at");
+  if (wasDone === isDone) return;
+  const lib = require(`${__hooks}/wedo_lib.js`);
+  if (isDone) lib.awardTask(e.app, e.record);
+  else lib.revertTask(e.app, e.record);
+}, "tasks");
+
+// Deleting a done task doesn't take its points away: its events stay, without the task.
+onRecordDelete((e) => {
+  for (const event of e.app.findRecordsByFilter("point_events", "task = {:task}", "", 0, 0, { task: e.record.id })) {
+    event.set("task", "");
+    e.app.save(event);
+  }
+  e.next();
+}, "tasks");
+
+// A reward: 5–100 points in steps of 5, and «only for» someone of its group.
+onRecordValidate((e) => {
+  const lib = require(`${__hooks}/wedo_lib.js`);
+  const cost = e.record.getInt("cost");
+  if (cost < 5 || cost > 100 || cost % 5 !== 0) throw new BadRequestError("The cost goes from 5 to 100, in steps of 5.");
+  const onlyFor = e.record.getString("only_for");
+  if (onlyFor && !lib.isMember(e.app, e.record.getString("group"), onlyFor)) {
+    throw new BadRequestError("«Only for» must be someone of the group.");
+  }
+  e.next();
+}, "rewards");
+
+// Its price: only whoever proposed it or an admin, and the group is told.
+onRecordUpdateRequest((e) => {
+  const lib = require(`${__hooks}/wedo_lib.js`);
+  const before = e.record.original();
+  const oldCost = before.getInt("cost");
+  const newCost = e.record.getInt("cost");
+  const me = e.auth ? e.auth.id : "";
+  const group = e.record.getString("group");
+  if (oldCost !== newCost && !e.hasSuperuserAuth()) {
+    if (me !== before.getString("created_by") && !lib.isAdmin(e.app, group, me)) {
+      throw new ForbiddenError("Only whoever proposed the reward or an admin changes its price.");
+    }
+  }
+  e.next();
+  if (oldCost !== newCost) {
+    lib.notify(
+      e.app,
+      lib.othersInGroup(e.app, group, me),
+      group,
+      "reward_price_changed",
+      {
+        rewardId: e.record.id,
+        title: e.record.getString("title"),
+        oldCost,
+        newCost,
+        by: me ? lib.displayName(e.app, group, me) : "",
+      },
+      "price:" + e.record.id + ":" + oldCost + ">" + newCost + ":" + Date.now(),
+    );
+  }
+}, "rewards");
+
+// Deleting a reward: whoever proposed it or an admin.
+onRecordDeleteRequest((e) => {
+  if (e.hasSuperuserAuth()) return e.next();
+  const lib = require(`${__hooks}/wedo_lib.js`);
+  const me = e.auth ? e.auth.id : "";
+  if (me !== e.record.getString("created_by") && !lib.isAdmin(e.app, e.record.getString("group"), me)) {
+    throw new ForbiddenError("Only whoever proposed the reward or an admin deletes it.");
+  }
+  e.next();
+}, "rewards");
+
+// «Confirmar tareas antes de dar puntos»: only admins switch it.
+onRecordUpdateRequest((e) => {
+  if (e.hasSuperuserAuth()) return e.next();
+  const lib = require(`${__hooks}/wedo_lib.js`);
+  const changed = e.record.getBool("confirm_points") !== e.record.original().getBool("confirm_points");
+  if (changed && !lib.isAdmin(e.app, e.record.id, e.auth ? e.auth.id : "")) {
+    throw new ForbiddenError("Only an admin changes whether tasks are confirmed.");
+  }
+  e.next();
+}, "groups");
+
+// Redeem a reward, as the signed-in person. In one transaction: the balance is
+// read and spent inside it, so two taps can't spend the same points twice.
+// 400 not enough points · 403 not yours / not in the group · 409 no longer available.
+routerAdd(
+  "POST",
+  "/api/wedo/rewards/{id}/redeem",
+  (e) => {
+    const lib = require(`${__hooks}/wedo_lib.js`);
+    const me = e.auth.id;
+    const rewardId = lib.id(e.request.pathValue("id"), "reward");
+    let result = {};
+
+    e.app.runInTransaction((txApp) => {
+      let reward;
+      try {
+        reward = txApp.findRecordById("rewards", rewardId);
+      } catch (_) {
+        throw new NotFoundError("Unknown reward.");
+      }
+      const group = reward.getString("group");
+      if (!lib.isMember(txApp, group, me)) throw new NotFoundError("Unknown reward.");
+      if (reward.getBool("archived")) throw new ApiError(409, "This reward is no longer available.", {});
+      const onlyFor = reward.getString("only_for");
+      if (onlyFor && onlyFor !== me) throw new ForbiddenError("This reward is for someone else.");
+      const cost = reward.getInt("cost");
+      const have = lib.balance(txApp, group, me);
+      if (have < cost) throw new BadRequestError("Not enough points.");
+
+      const redemption = new Record(txApp.findCollectionByNameOrId("reward_redemptions"));
+      redemption.load({
+        group,
+        reward: reward.id,
+        user: me,
+        title: reward.getString("title"),
+        cost,
+        status: "pending",
+      });
+      txApp.save(redemption);
+      lib.addEvent(txApp, { group, user: me, delta: -cost, reason: "redeem", redemption: redemption.id });
+      if (!reward.getBool("repeatable")) {
+        reward.set("archived", true);
+        txApp.save(reward);
+      }
+      lib.notify(
+        txApp,
+        lib.othersInGroup(txApp, group, me),
+        group,
+        "reward_redeemed",
+        { redemptionId: redemption.id, title: reward.getString("title"), cost, by: lib.displayName(txApp, group, me) },
+        "redeem:" + redemption.id,
+      );
+      result = { redemption: redemption.id, balance: have - cost };
+    });
+    return e.json(200, result);
+  },
+  $apis.requireAuth("users"),
+);
+
+// «Ya se lo he dado»: someone else of the group (not whoever redeemed it).
+routerAdd(
+  "POST",
+  "/api/wedo/redemptions/{id}/deliver",
+  (e) => {
+    const lib = require(`${__hooks}/wedo_lib.js`);
+    const me = e.auth.id;
+    const redemptionId = lib.id(e.request.pathValue("id"), "redemption");
+
+    e.app.runInTransaction((txApp) => {
+      let r;
+      try {
+        r = txApp.findRecordById("reward_redemptions", redemptionId);
+      } catch (_) {
+        throw new NotFoundError("Unknown redemption.");
+      }
+      const group = r.getString("group");
+      if (!lib.isMember(txApp, group, me)) throw new NotFoundError("Unknown redemption.");
+      if (r.getString("user") === me) throw new ForbiddenError("Someone else gives you your reward.");
+      if (r.getString("status") !== "pending") throw new ApiError(409, "Already delivered or cancelled.", {});
+      r.set("status", "delivered");
+      r.set("delivered_by", me);
+      r.set("delivered_at", new DateTime());
+      txApp.save(r);
+      lib.notify(
+        txApp,
+        [r.getString("user")],
+        group,
+        "reward_delivered",
+        { redemptionId: r.id, title: r.getString("title"), by: lib.displayName(txApp, group, me) },
+        "delivered:" + r.id,
+      );
+    });
+    return e.json(200, { ok: true });
+  },
+  $apis.requireAuth("users"),
+);
+
+// Cancel my own redemption while it's pending: the points come back, and a
+// one-time reward is available again.
+routerAdd(
+  "POST",
+  "/api/wedo/redemptions/{id}/cancel",
+  (e) => {
+    const lib = require(`${__hooks}/wedo_lib.js`);
+    const me = e.auth.id;
+    const redemptionId = lib.id(e.request.pathValue("id"), "redemption");
+    let result = {};
+
+    e.app.runInTransaction((txApp) => {
+      let r;
+      try {
+        r = txApp.findRecordById("reward_redemptions", redemptionId);
+      } catch (_) {
+        throw new NotFoundError("Unknown redemption.");
+      }
+      const group = r.getString("group");
+      if (!lib.isMember(txApp, group, me)) throw new NotFoundError("Unknown redemption.");
+      if (r.getString("user") !== me) throw new ForbiddenError("Only whoever redeemed it cancels it.");
+      if (r.getString("status") !== "pending") throw new ApiError(409, "Already delivered or cancelled.", {});
+      r.set("status", "cancelled");
+      txApp.save(r);
+      lib.addEvent(txApp, { group, user: me, delta: r.getInt("cost"), reason: "redeem_cancel", redemption: r.id });
+      const rewardId = r.getString("reward");
+      if (rewardId) {
+        try {
+          const reward = txApp.findRecordById("rewards", rewardId);
+          if (reward.getBool("archived") && !reward.getBool("repeatable")) {
+            reward.set("archived", false);
+            txApp.save(reward);
+          }
+        } catch (_) {
+          // The reward was deleted: nothing to bring back.
+        }
+      }
+      result = { balance: lib.balance(txApp, group, me) };
+    });
+    return e.json(200, result);
+  },
+  $apis.requireAuth("users"),
 );
 
 // The every-minute clock: asks the app to create due reminders and digests and
