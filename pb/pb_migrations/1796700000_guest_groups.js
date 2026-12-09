@@ -6,7 +6,8 @@
  *   email that is never sent to); `group_members.joined_at` empty = nobody has
  *   taken that participant yet from a device;
  * - no more login by email code;
- * - `device_links`: one-time codes to open your account on another device.
+ * - `device_links`: one-time codes to open your account on another device
+ *   (they last 10 minutes from `created`, by PocketBase's clock).
  * All of it is written by the service account through the routes in
  * pb_hooks (claim, release, device link), never directly by a person.
  */
@@ -30,7 +31,6 @@ migrate(
       fields: [
         { name: "user", type: "relation", collectionId: users.id, maxSelect: 1, required: true, cascadeDelete: true },
         { name: "code_hash", type: "text", required: true, min: 64, max: 64, pattern: "^[0-9a-f]{64}$" },
-        { name: "expires_at", type: "date", required: true },
         { name: "used_at", type: "date" },
         { name: "created", type: "autodate", onCreate: true, onUpdate: false },
       ],

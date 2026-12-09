@@ -127,7 +127,8 @@ routerAdd(
 );
 
 // Uses a one-time device code (`{codeHash}`: its sha256) → `{user, token}`.
-// 404 if it doesn't exist, was used or has expired.
+// 404 if it doesn't exist, was used or is older than 10 minutes (by this
+// server's clock, so the app's clock doesn't matter).
 routerAdd(
   "POST",
   "/api/wedo/device-link",
@@ -138,14 +139,18 @@ routerAdd(
     let userId = "";
 
     e.app.runInTransaction((txApp) => {
+      // Dates are stored as "2026-12-09 10:00:00.000Z": they compare as text.
+      const since = new Date(Date.now() - 10 * 60 * 1000).toISOString().replace("T", " ");
       let link;
       try {
-        link = txApp.findFirstRecordByData("device_links", "code_hash", hash);
+        link = txApp.findFirstRecordByFilter(
+          "device_links",
+          "code_hash = {:hash} && used_at = '' && created > {:since}",
+          { hash, since },
+        );
       } catch (_) {
         throw new NotFoundError("Unknown code.");
       }
-      const expired = link.getDateTime("expires_at").unix() <= Math.floor(Date.now() / 1000);
-      if (link.getString("used_at") || expired) throw new NotFoundError("Unknown code.");
       link.set("used_at", new DateTime());
       txApp.save(link);
       userId = link.getString("user");

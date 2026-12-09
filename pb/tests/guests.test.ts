@@ -169,25 +169,15 @@ describe("device codes", () => {
 
   it("work once, before they expire", async () => {
     const c = randomBytes(8).toString("hex");
-    await service.collection("device_links").create({
-      user: admin,
-      code_hash: hash(c),
-      expires_at: new Date(Date.now() + 600_000).toISOString(),
-    });
+    await service.collection("device_links").create({ user: admin, code_hash: hash(c) });
     const res = await post("/api/wedo/device-link", { codeHash: hash(c) });
     expect(res.user).toBe(admin);
     expect(as(res.token!).authStore.isValid).toBe(true);
     await expect(post("/api/wedo/device-link", { codeHash: hash(c) })).rejects.toMatchObject({ status: 404 });
   });
 
-  it("an expired or unknown code doesn't work", async () => {
-    const c = randomBytes(8).toString("hex");
-    await service.collection("device_links").create({
-      user: admin,
-      code_hash: hash(c),
-      expires_at: new Date(Date.now() - 1000).toISOString(),
-    });
-    await expect(post("/api/wedo/device-link", { codeHash: hash(c) })).rejects.toMatchObject({ status: 404 });
+  // Expiry (10 minutes from `created`) can't be tested here: nobody can set an autodate.
+  it("an unknown code doesn't work", async () => {
     await expect(post("/api/wedo/device-link", { codeHash: hash("nope") })).rejects.toMatchObject({ status: 404 });
   });
 
