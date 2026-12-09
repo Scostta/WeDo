@@ -1,5 +1,5 @@
 import PocketBase from "pocketbase";
-import { E2E, seedContent, seedGroup } from "../pb/seed.mjs";
+import { E2E, seedContent, seedGroup, seedRewards } from "../pb/seed.mjs";
 import { e2eNow } from "./test";
 
 /**
@@ -25,4 +25,5 @@ export default async function globalSetup() {
   await seedGroup(pb, E2E);
   // Dated around the e2e clock's «now» (12:00 in Madrid today), like the app sees it.
   await seedContent(pb, E2E, e2eNow());
+  await seedRewards(pb, E2E);
 }

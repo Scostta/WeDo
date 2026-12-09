@@ -11,7 +11,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import PocketBase from "pocketbase";
-import { CASA, seedContent, seedGroup } from "../pb/seed.mjs";
+import { CASA, seedContent, seedGroup, seedRewards } from "../pb/seed.mjs";
 
 const FILE = ".env.local";
 const PB_URL = "http://127.0.0.1:8099";
@@ -106,6 +106,8 @@ await pb.settings.update({
 const { created } = await seedGroup(pb, CASA);
 const resetCasa = process.argv.includes("--reset-casa");
 if (created || resetCasa) await seedContent(pb, CASA);
+// Example rewards and points: only what's missing.
+await seedRewards(pb, CASA);
 
 console.log(changed.length ? `.env.local: añadido o renovado ${changed.join(", ")}` : ".env.local ya tenía todo.");
 if (removed.length) console.log(`.env.local: quitado lo de Supabase (${removed.join(", ")})`);
@@ -114,8 +116,9 @@ console.log(
     ? "«Casa» creada con sus tareas de ejemplo (patricia@wedo.test, marcos@, lucia@, andres@)."
     : resetCasa
       ? "«Casa»: categorías y tareas de ejemplo repuestas."
-      : "«Casa» ya existía: no se ha tocado.",
+      : "«Casa» ya existía: no se han tocado sus tareas.",
 );
+console.log("Premios y puntos de ejemplo: creados los que faltaban.");
 console.log(`Para entrar a mano como alguien de «Casa»: pnpm pb:entrar patricia (o marcos, lucia, andres).
 Panel: ${PB_URL}/_/ (crea tu usuario con
   docker compose exec pocketbase /pb/pocketbase superuser upsert TU_CORREO TU_CLAVE --dir=/pb/pb_data)`);
