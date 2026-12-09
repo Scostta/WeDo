@@ -1,17 +1,28 @@
 import { Suspense, type ReactNode } from "react";
-import { Bell } from "lucide-react";
+import Link from "next/link";
+import { Bell, ChevronDown } from "lucide-react";
 import { getActiveGroup } from "@/lib/groups";
-import { GroupSwitcher } from "./GroupSwitcher";
 import { NotificationsBell } from "./notifications/NotificationsBell";
 import { ProfileMenu } from "./ProfileMenu";
+import { focusRing } from "./ui";
 
+/** «Casa ▾»: opens the list of my groups. */
 async function GroupMenu() {
-  const { active, groups } = await getActiveGroup();
-  return <GroupSwitcher groups={groups} activeId={active.id} />;
+  const { active } = await getActiveGroup();
+  return (
+    <Link
+      href="/grupos"
+      aria-label={`Cambiar de grupo. Grupo actual: ${active.name}`}
+      className={`-my-2 -ml-2 inline-flex h-11 max-w-56 items-center gap-1 self-start rounded-lg px-2 text-[13px] font-semibold text-ink-2 hover:text-ink ${focusRing}`}
+    >
+      <span className="truncate">{active.name}</span>
+      <ChevronDown aria-hidden size={16} strokeWidth={2} />
+    </Link>
+  );
 }
 
 /**
- * Common header for the 4 tabs: group switcher + title on the left, bell and
+ * Common header for the 4 tabs: group name (to /grupos) + title on the left, bell and
  * avatar on the right, and an optional second row with the screen's controls.
  * The group and the avatar depend on the session, so they stream in.
  */

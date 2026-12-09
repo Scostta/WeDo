@@ -33,7 +33,7 @@ for (const tab of TABS) {
     await page.goto(tab.path);
 
     const header = page.getByRole("banner");
-    await expect(header.getByRole("button", { name: "Cambiar de grupo. Grupo actual: Casa" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Cambiar de grupo. Grupo actual: Casa" })).toBeVisible();
     await expect(header.getByRole("button", { name: "Avisos" })).toBeVisible();
     await expect(header.getByRole("button", { name: "Tu perfil y ajustes" })).toBeVisible();
 

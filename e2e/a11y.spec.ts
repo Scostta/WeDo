@@ -45,10 +45,17 @@ async function check(page: Page, where: string) {
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("login", async ({ page }) => {
-    await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Entra en WeDo" })).toBeVisible();
-    await check(page, "login");
+  test("welcome, new group and join link", async ({ page }) => {
+    await page.goto("/bienvenida");
+    await expect(page.getByRole("link", { name: "Crear un grupo" })).toBeVisible();
+    await page.getByText("Ya uso WeDo en otro dispositivo").click();
+    await check(page, "bienvenida");
+    await page.goto("/grupos/nuevo");
+    await expect(page.getByLabel("Participante 1", { exact: true })).toBeVisible();
+    await check(page, "nuevo grupo");
+    await page.goto("/unirse/TEST-E2E2");
+    await expect(page.getByRole("list", { name: "Participantes" })).toBeVisible();
+    await check(page, "unirse");
   });
 });
 
@@ -80,9 +87,6 @@ test("tabs, sheets and popovers", async ({ page }) => {
   await page.getByRole("banner").getByRole("button", { name: /^Avisos/ }).click();
   await check(page, "avisos");
   await page.getByRole("button", { name: "Cerrar avisos" }).click();
-  await page.getByRole("banner").getByRole("button", { name: /^Cambiar de grupo/ }).click();
-  await check(page, "grupos");
-  await page.keyboard.press("Escape");
   await page.getByRole("banner").getByRole("button", { name: "Tu perfil y ajustes" }).click();
   await check(page, "perfil");
   await page.keyboard.press("Escape");
@@ -108,7 +112,7 @@ test("tabs, sheets and popovers", async ({ page }) => {
   await expect(page.getByRole("switch", { name: /^Me asignan/ })).toBeVisible();
   await check(page, "ajustes");
 
-  await page.goto("/empezar?modo=unirme");
-  await expect(page.getByLabel("Código del grupo")).toBeVisible();
-  await check(page, "empezar");
+  await page.goto("/grupos");
+  await expect(page.getByRole("list", { name: "Tus grupos" })).toBeVisible();
+  await check(page, "grupos");
 });

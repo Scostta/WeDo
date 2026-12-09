@@ -2,10 +2,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { pocketbase } from "@/lib/pb/server";
 import { isLive, RENEW_BEFORE_SECONDS, SESSION_COOKIE, sessionCookie, tokenPayload } from "@/lib/pb/session";
 
-const PUBLIC_PATHS = ["/login", "/auth/"];
+// Open without an account: the welcome page, creating a group, the join link and device codes.
+const PUBLIC_PATHS = ["/bienvenida", "/grupos/nuevo", "/unirse/", "/dispositivo/", "/auth/"];
 
 /**
- * Keeps signed-out people on /login and renews the session token while it's
+ * Sends signed-out people to /bienvenida and renews the session token while it's
  * being used (it lasts 30 days; renewed when less than 20 are left). The token
  * is only read here; PocketBase checks it on every data request.
  */
@@ -31,15 +32,18 @@ export async function proxy(request: NextRequest) {
   }
 
   const signedIn = isLive(payload);
-  const { pathname, search } = request.nextUrl;
+  const { pathname } = request.nextUrl;
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p));
 
   let response: NextResponse;
-  if (!signedIn && !isPublic) {
-    const login = new URL("/login", request.url);
-    login.searchParams.set("next", pathname + search);
-    response = NextResponse.redirect(login);
-  } else if (signedIn && pathname === "/login") {
+  if (pathname === "/login" || pathname.startsWith("/empezar")) {
+    // Old addresses: the email login and the code form are gone.
+    const code = request.nextUrl.searchParams.get("codigo");
+    const to = code ? `/unirse/${encodeURIComponent(code)}` : signedIn ? "/grupos" : "/bienvenida";
+    response = NextResponse.redirect(new URL(to, request.url));
+  } else if (!signedIn && !isPublic) {
+    response = NextResponse.redirect(new URL("/bienvenida", request.url));
+  } else if (signedIn && pathname === "/bienvenida") {
     response = NextResponse.redirect(new URL("/tareas", request.url));
   } else {
     response = NextResponse.next({ request });

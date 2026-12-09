@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { DeviceLinkCard } from "@/components/settings/DeviceLinkCard";
 import { Help } from "@/components/settings/Help";
 import { PushCard } from "@/components/settings/PushCard";
 import { SettingsForm } from "@/components/settings/SettingsForm";
@@ -69,6 +70,13 @@ export default function AjustesPage() {
           AVISOS EN ESTE DISPOSITIVO
         </h2>
         <PushCard />
+      </section>
+
+      <section aria-labelledby="account" className="flex flex-col gap-2">
+        <h2 id="account" className={`${sheetLabelClass} px-1`}>
+          TU CUENTA
+        </h2>
+        <DeviceLinkCard />
       </section>
 
       <Suspense fallback={<div className="h-96 rounded-card bg-surface" />}>

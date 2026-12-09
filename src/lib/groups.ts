@@ -3,10 +3,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type PocketBase from "pocketbase";
 import { getUser } from "@/lib/auth";
-import { safeNextPath } from "@/lib/redirect";
 import { anyOf } from "@/lib/pb/filter";
 import { createClient } from "@/lib/pb/server";
-import { tokenPayload } from "@/lib/pb/session";
 import type { GroupRecord, MemberRecord, TaskRecord } from "@/lib/pb/types";
 
 export const ACTIVE_GROUP_COOKIE = "wedo_group";
@@ -37,10 +35,15 @@ export type MyGroup = {
 };
 
 export type Member = {
+  memberId: string;
   userId: string;
   displayName: string;
   role: Role;
+  /** Someone has taken this participant from a device (false: waiting for them to open the link). */
+  joined: boolean;
   pendingCount: number;
+  /** Tasks assigned to or created by them, done or not (a free participant without any can be removed). */
+  taskCount: number;
 };
 
 /** My memberships, oldest first, with each group. */
@@ -80,49 +83,47 @@ export const getMyGroups = cache(async (): Promise<MyGroup[]> => {
 
 /**
  * The group chosen in the switcher (cookie), checked against my memberships.
- * Falls back to my first group; with no groups at all, sends me to /empezar.
+ * Falls back to my first group; with no groups at all, sends me to /grupos.
  */
 export const getActiveGroup = cache(async () => {
   const groups = await getMyGroups();
   const chosen = (await cookies()).get(ACTIVE_GROUP_COOKIE)?.value;
   const active = groups.find((g) => g.id === chosen) ?? groups[0];
-  if (!active) redirect("/empezar");
+  if (!active) redirect("/grupos");
   return { active, groups };
 });
 
-/** Members of a group with how many pending tasks each one has. */
+/** Members of a group (free participants too) with how many tasks each one has. */
 export async function getMembers(groupId: string): Promise<Member[]> {
   const pb = await createClient();
   const inGroup = pb.filter("group = {:groupId}", { groupId });
-  const [members, pending] = await Promise.all([
+  const [members, tasks] = await Promise.all([
     pb.collection("group_members").getFullList<MemberRecord>({ filter: inGroup, sort: "created" }),
     pb
       .collection("tasks")
-      .getFullList<Pick<TaskRecord, "assignee">>({ filter: `${inGroup} && done_at = ""`, fields: "assignee" }),
+      .getFullList<Pick<TaskRecord, "assignee" | "created_by" | "done_at">>({
+        filter: inGroup,
+        fields: "assignee,created_by,done_at",
+      }),
   ]);
 
-  const counts = new Map<string, number>();
-  for (const t of pending) counts.set(t.assignee, (counts.get(t.assignee) ?? 0) + 1);
+  const pendingBy = new Map<string, number>();
+  const tasksBy = new Map<string, number>();
+  const add = (map: Map<string, number>, id: string) => map.set(id, (map.get(id) ?? 0) + 1);
+  for (const t of tasks) {
+    if (!t.done_at) add(pendingBy, t.assignee);
+    add(tasksBy, t.assignee);
+    if (t.created_by && t.created_by !== t.assignee) add(tasksBy, t.created_by);
+  }
 
   return members.map((m) => ({
+    memberId: m.id,
     userId: m.user,
     displayName: m.display_name,
     role: m.role,
-    pendingCount: counts.get(m.user) ?? 0,
+    joined: m.joined_at !== "",
+    pendingCount: pendingBy.get(m.user) ?? 0,
+    taskCount: tasksBy.get(m.user) ?? 0,
   }));
 }
 
-/**
- * Where to go right after signing in: `next`, except that someone without a
- * group goes straight to /empezar instead of bouncing through the tabs.
- * `pb` is the client just signed in (its cookie isn't readable yet).
- */
-export async function pathAfterLogin(next: unknown, pb: PocketBase): Promise<string> {
-  const path = safeNextPath(next);
-  if (path.startsWith("/empezar")) return path;
-  const userId = tokenPayload(pb.authStore.token)?.id ?? "";
-  const { totalItems } = await pb
-    .collection("group_members")
-    .getList(1, 1, { filter: pb.filter("user = {:userId}", { userId }), fields: "id" });
-  return totalItems > 0 ? path : "/empezar";
-}

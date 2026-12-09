@@ -53,10 +53,11 @@ export default defineConfig({
   ],
   webServer: {
     command: `pnpm build && pnpm start --port ${PORT}`,
-    url: `http://localhost:${PORT}/login`,
+    url: `http://localhost:${PORT}/bienvenida`,
     // Never reuse a server started by hand: it wouldn't have the e2e clock.
     reuseExistingServer: false,
-    env: { E2E_CLOCK_PRELOAD: "1", NODE_OPTIONS: `--require ${CLOCK}` },
+    // People created during the tests get an address that global-setup deletes.
+    env: { E2E_CLOCK_PRELOAD: "1", NODE_OPTIONS: `--require ${CLOCK}`, WEDO_GUEST_DOMAIN: "invitado.e2e.test" },
     timeout: 300_000,
   },
 });

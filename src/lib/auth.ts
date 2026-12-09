@@ -8,7 +8,7 @@ export type CurrentUser = { id: string; email: string };
 
 /**
  * The signed-in person, checked with PocketBase (a forged or revoked token is
- * rejected there). Redirects to /login if there's no valid session. A session
+ * rejected there). Redirects to /bienvenida if there's no valid session. A session
  * PocketBase rejects goes through /auth/salir, which deletes the cookie: the
  * proxy only reads the token, and would send a live-looking one back here.
  * If PocketBase can't answer, it throws (error screen with «Reintentar»).
@@ -16,7 +16,7 @@ export type CurrentUser = { id: string; email: string };
 export const getUser = cache(async (): Promise<CurrentUser> => {
   const pb = await createClient();
   const payload = tokenPayload(pb.authStore.token);
-  if (!isLive(payload)) redirect("/login");
+  if (!isLive(payload)) redirect("/bienvenida");
   let user: UserRecord;
   try {
     user = await pb.collection("users").getOne<UserRecord>(payload.id, { fields: "id,email" });
@@ -25,4 +25,21 @@ export const getUser = cache(async (): Promise<CurrentUser> => {
     throw error;
   }
   return { id: user.id, email: user.email };
+});
+
+/**
+ * Like getUser(), for public pages (join link, new group): null instead of
+ * redirecting when nobody is signed in or PocketBase rejects the session.
+ */
+export const optionalUser = cache(async (): Promise<CurrentUser | null> => {
+  const pb = await createClient();
+  const payload = tokenPayload(pb.authStore.token);
+  if (!isLive(payload)) return null;
+  try {
+    const user = await pb.collection("users").getOne<UserRecord>(payload.id, { fields: "id,email" });
+    return { id: user.id, email: user.email };
+  } catch (error) {
+    if (isNotFound(error) || (error as { status?: number }).status === 401) return null;
+    throw error;
+  }
 });

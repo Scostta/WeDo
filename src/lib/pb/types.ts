@@ -10,8 +10,12 @@ export type MemberRecord = Base & {
   user: string;
   role: "admin" | "member";
   display_name: string;
+  /** "" = a participant nobody has taken yet from a device. */
+  joined_at: string;
   created: string;
 };
+
+export type DeviceLinkRecord = Base & { user: string; code_hash: string; used_at: string; created: string };
 
 export type CategoryRecord = Base & { group: string; name: string; color: string; position: number; created: string };
 

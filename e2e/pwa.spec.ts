@@ -1,6 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./test";
-import { signInWithCode } from "./helpers";
 
 test("manifest and icons for installing the app", async ({ request }) => {
   const manifest = await (await request.get("/manifest.webmanifest")).json();
@@ -15,10 +14,11 @@ test.describe("a brand-new group", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test("shows the welcome steps and sets up suggested categories", async ({ page }) => {
-    await signInWithCode(page, `welcome-${Date.now()}@e2e.test`);
+    await page.goto("/grupos/nuevo");
     await page.getByLabel("Nombre del grupo").fill("Piso nuevo");
-    await page.getByLabel("Tu nombre en el grupo").fill("Eva");
+    await page.getByLabel("Tu nombre", { exact: true }).fill("Eva");
     await page.getByRole("button", { name: "Crear grupo" }).click();
+    await page.getByRole("link", { name: "Ir al grupo" }).click();
 
     const welcome = page.getByRole("region", { name: "Te damos la bienvenida a Piso nuevo" });
     await expect(welcome).toBeVisible();

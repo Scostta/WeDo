@@ -8,10 +8,13 @@ export function Avatar({
   name,
   size = 40,
   me = false,
+  pending = false,
 }: {
   name: string;
   size?: 20 | 24 | 30 | 36 | 40 | 44 | 48;
   me?: boolean;
+  /** A participant who hasn't opened the link yet: dashed outline. */
+  pending?: boolean;
 }) {
   const sizes = {
     20: "size-5 text-[10px]",
@@ -27,7 +30,7 @@ export function Avatar({
       aria-hidden
       data-initial={name.trim().charAt(0).toUpperCase() || "?"}
       className={`grid shrink-0 place-items-center rounded-full font-semibold before:content-[attr(data-initial)] ${sizes[size]} ${
-        me ? "bg-ink text-white" : "bg-avatar text-ink"
+        me ? "bg-ink text-white" : pending ? "border-[1.5px] border-dashed border-ink-3 bg-surface text-ink-2" : "bg-avatar text-ink"
       }`}
     />
   );

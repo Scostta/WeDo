@@ -1,121 +1,127 @@
-import { expect, newSignedOutPage, test } from "./test";
-import { formError, goToTab, groupButton, header, requestLogin, signInWithCode } from "./helpers";
+import { expect, newSignedOutPage, test, type Page } from "./test";
+import { deviceCode, formError, goToTab, groupButton, header, serviceClient, signInAs } from "./helpers";
 
 // The e2e copy of the seed group (see e2e/global-setup.ts).
 const SEED_CODE = "TEST-E2E2";
 
+/** Step 1 of /grupos/nuevo: group name, my name and the others. */
+async function fillNewGroup(page: Page, name: string, me: string | null, others: string[]) {
+  await page.getByLabel("Nombre del grupo").fill(name);
+  if (me !== null) await page.getByLabel("Tu nombre", { exact: true }).fill(me);
+  for (const [i, other] of others.entries()) {
+    if (i > 0) await page.getByRole("button", { name: "Añadir participante" }).click();
+    await page.getByLabel(`Participante ${i + 1}`, { exact: true }).fill(other);
+  }
+}
+
+/** The invite link shown on the share card. */
+async function inviteLink(page: Page) {
+  const share = page.getByRole("region", { name: "Invita a los demás" });
+  await expect(share.getByRole("img", { name: /^Código QR para unirse a / })).toBeVisible();
+  const text = await share.locator("p", { hasText: "/unirse/" }).textContent();
+  const path = text!.slice(text!.indexOf("/unirse/"));
+  expect(path).toMatch(/^\/unirse\/[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  return path;
+}
+
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("protected pages send you to login and back", async ({ page }) => {
+  test("protected pages send you to the welcome page", async ({ page }) => {
     await page.goto("/grupo");
-    await expect(page).toHaveURL(/\/login\?next=%2Fgrupo$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Entra en WeDo");
+    await expect(page).toHaveURL(/\/bienvenida$/);
+    await expect(page.getByRole("link", { name: "Crear un grupo" })).toBeVisible();
+    // Old addresses still lead somewhere useful.
+    await page.goto("/login");
+    await expect(page).toHaveURL(/\/bienvenida$/);
+    await page.goto(`/empezar?modo=unirme&codigo=${SEED_CODE}`);
+    await expect(page).toHaveURL(new RegExp(`/unirse/${SEED_CODE}$`));
   });
 
-  test("the link in the email signs you in", async ({ page }) => {
-    const { link } = await requestLogin(page, "andres@e2e.test");
-    // Opening the link alone doesn't use the code (mail scanners open links too).
-    await page.goto(link);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Entra en WeDo");
-    await page.getByRole("button", { name: "Entrar" }).click();
-    await expect(page).toHaveURL(/\/tareas$/);
-    await expect(groupButton(page)).toHaveAccessibleName(/Casa$/);
-  });
+  // New people and groups, so the seed group «Casa» is never touched.
+  test("create a group without an account, share it and join from the link", async ({ page, browser }) => {
+    test.slow(); // Three people and several navigations.
+    const trip = `Viaje ${Date.now()}`;
 
-  test("a wrong code shows an error", async ({ page }) => {
-    await requestLogin(page, "lucia@e2e.test");
-    await page.getByLabel("Código").fill("000000");
-    await page.getByRole("button", { name: "Entrar" }).click();
-    await expect(formError(page)).toHaveText("Código incorrecto o caducado.");
-  });
-
-  // Two new people, so the seed group "Casa" is never touched.
-  test("people create groups, join one with its code and switch between them", async ({ page, browser }) => {
-    test.slow(); // Two sign-ins and several navigations.
-    const run = Date.now();
-    const trip = `Viaje ${run}`;
-    const flat = `Piso ${run}`;
-
-    // Ana: no groups yet, so she lands on the start screen and creates one.
-    await signInWithCode(page, `ana-${run}@e2e.test`);
-    await expect(page).toHaveURL(/\/empezar$/);
-    await page.getByLabel("Nombre del grupo").fill(trip);
-    await page.getByLabel("Tu nombre en el grupo").fill("Ana");
-    await page.getByRole("button", { name: "Crear grupo" }).click();
+    // Ana: no account, creates a group with Bruno and Carla in it.
+    await page.goto("/bienvenida");
+    await page.getByRole("link", { name: "Crear un grupo" }).click();
+    await fillNewGroup(page, trip, "Ana", ["Bruno", "Carla"]);
+    await page.getByRole("button", { name: "Crear grupo de 3" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`«${trip}» está listo`);
+    const link = await inviteLink(page);
+    await expect(page.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
+    await page.getByRole("link", { name: "Ir al grupo" }).click();
     await expect(page).toHaveURL(/\/tareas$/);
     await expect(groupButton(page)).toHaveAccessibleName(`Cambiar de grupo. Grupo actual: ${trip}`);
 
-    await page.goto("/grupo");
-    const codeLabel = await page.getByLabel(/^Código del grupo: /).getAttribute("aria-label");
-    const code = codeLabel!.replace("Código del grupo: ", "");
-    expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-
-    // Bruno: creates his own group, then joins Ana's with the code typed sloppily.
+    // Bruno opens the link on his phone and picks his name.
     const bruno = await newSignedOutPage(browser);
-    await signInWithCode(bruno, `bruno-${run}@e2e.test`);
-    await bruno.getByLabel("Nombre del grupo").fill(flat);
-    await bruno.getByLabel("Tu nombre en el grupo").fill("Bruno");
-    await bruno.getByRole("button", { name: "Crear grupo" }).click();
-    await expect(groupButton(bruno)).toHaveAccessibleName(`Cambiar de grupo. Grupo actual: ${flat}`);
-
-    await groupButton(bruno).click();
-    const switcher = bruno.getByRole("dialog", { name: "Tus grupos" });
-    await switcher.getByRole("link", { name: "Unirme con un código" }).click();
-    await bruno.getByLabel("Código del grupo").fill(code.toLowerCase().replace("-", " "));
-    await expect(bruno.getByLabel("Tu nombre en el grupo")).toHaveValue("Bruno");
-    await bruno.getByRole("button", { name: "Unirme" }).click();
+    await bruno.goto(link);
+    await expect(bruno.getByRole("heading", { level: 1 })).toHaveText(`Únete a «${trip}»`);
+    const people = bruno.getByRole("list", { name: "Participantes" });
+    await expect(people).toContainText("AnaYa está dentro");
+    await people.getByRole("button", { name: "Soy Bruno" }).click();
     await expect(bruno).toHaveURL(/\/tareas$/);
     await expect(groupButton(bruno)).toHaveAccessibleName(`Cambiar de grupo. Grupo actual: ${trip}`);
 
-    // Visit Grupo and come back, so that tab is kept alive by the client router.
-    await goToTab(bruno, "Grupo");
-    await expect(bruno.getByRole("list", { name: "Miembros" })).toContainText("Ana");
-    await goToTab(bruno, "Tareas");
+    // Someone else can't be Bruno now; Dani isn't on the list and adds himself.
+    const dani = await newSignedOutPage(browser);
+    await dani.goto(link);
+    const list = dani.getByRole("list", { name: "Participantes" });
+    await expect(list.getByRole("button", { name: "Soy Bruno" })).toHaveCount(0);
+    await expect(list).toContainText("BrunoYa está dentro");
+    await dani.getByRole("button", { name: "No estoy en la lista" }).click();
+    await dani.getByLabel("No estoy en la lista. Me llamo…").fill("carla");
+    await dani.getByRole("button", { name: "Entrar en el grupo" }).click();
+    await expect(formError(dani)).toContainText("Ya hay alguien llamado carla. Si eres tú, elígelo en la lista.");
+    await dani.getByLabel("No estoy en la lista. Me llamo…").fill("Dani");
+    await dani.getByRole("button", { name: "Entrar en el grupo" }).click();
+    await expect(dani).toHaveURL(/\/tareas$/);
 
-    // Both groups in the switcher; go back to his own.
-    await groupButton(bruno).click();
-    await expect(switcher.getByRole("button", { name: new RegExp(trip) })).toHaveAttribute("aria-pressed", "true");
-    await expect(switcher.getByRole("button", { name: new RegExp(trip) })).toContainText("2 miembros");
-    await switcher.getByRole("button", { name: new RegExp(flat) }).click();
-    await expect(switcher).toBeHidden();
-    await expect(groupButton(bruno)).toHaveAccessibleName(`Cambiar de grupo. Grupo actual: ${flat}`);
-
-    // The other tabs show the new group too (no stale header in kept-alive tabs).
-    await goToTab(bruno, "Grupo");
-    await expect(groupButton(bruno)).toHaveAccessibleName(`Cambiar de grupo. Grupo actual: ${flat}`);
-    await expect(bruno.getByRole("list", { name: "Miembros" })).toHaveText(/Bruno \(tú\)/);
-    await expect(bruno.getByRole("list", { name: "Miembros" })).not.toContainText("Ana");
+    // Ana sees who is in and who hasn't opened the link yet.
+    await goToTab(page, "Grupo");
+    const members = page.getByRole("list", { name: "Miembros" });
+    await expect(members).toContainText("Ana (tú)Admin");
+    await expect(members).toContainText("BrunoMiembro");
+    await expect(members).toContainText("CarlaAún no ha entrado");
+    await expect(members).toContainText("DaniMiembro");
   });
 
-  test("an unknown code is rejected", async ({ page }) => {
-    await signInWithCode(page, `bad-${Date.now()}@e2e.test`);
-    await page.goto("/empezar?modo=unirme");
-    await page.getByLabel("Código del grupo").fill("ZZZZ-9999");
-    await page.getByLabel("Tu nombre en el grupo").fill("Ana");
-    await page.getByRole("button", { name: "Unirme" }).click();
-    await expect(formError(page)).toContainText("Ese código no existe");
+  test("a broken link says so", async ({ page }) => {
+    await page.goto("/unirse/ZZZZ-9999");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Este enlace no funciona");
   });
 
-  test("the invite link opens the join form with the code", async ({ page }) => {
-    await page.goto(`/empezar?modo=unirme&codigo=${SEED_CODE}`);
-    await expect(page).toHaveURL(/\/login\?next=/);
-    const { code } = await requestLogin(page, `link-${Date.now()}@e2e.test`, { open: false });
-    await page.getByLabel("Código").fill(code);
-    await page.getByRole("button", { name: "Entrar" }).click();
-    await expect(page).toHaveURL(/\/empezar\?modo=unirme&codigo=TEST-E2E2$/);
-    await expect(page.getByLabel("Código del grupo")).toHaveValue(SEED_CODE);
+  test("a device code opens the same account once", async ({ page, browser }) => {
+    const code = await deviceCode("andres@e2e.test");
+    // Opening the link alone doesn't use the code (link scanners open links too).
+    await page.goto(`/dispositivo/${code}`);
+    await page.reload();
+    await page.getByRole("button", { name: "Entrar como Andrés" }).click();
+    await expect(page).toHaveURL(/\/tareas$/);
+    await expect(groupButton(page)).toHaveAccessibleName(/Casa$/);
+
+    const other = await newSignedOutPage(browser);
+    await other.goto("/bienvenida");
+    await other.getByText("Ya uso WeDo en otro dispositivo").click();
+    await other.getByLabel("Código de acceso").fill(code.toLowerCase().replace("-", " "));
+    await other.getByRole("button", { name: "Entrar" }).click();
+    await expect(formError(other)).toContainText("Código incorrecto o caducado");
   });
 });
 
 test.describe("as Patricia", () => {
-  test("Grupo lists the members and the invite code", async ({ page }) => {
+  test("Grupo lists the members and the invite link", async ({ page }) => {
     await page.goto("/grupo");
     const members = page.getByRole("list", { name: "Miembros" });
     // The seed members (someone may have joined «Casa» by hand: don't count exactly).
     for (const name of ["Patricia (tú)", "Marcos", "Lucía", "Andrés"]) await expect(members).toContainText(name);
     await expect(members.getByRole("listitem").first()).toContainText("Admin");
-    await expect(page.getByLabel(`Código del grupo: ${SEED_CODE}`)).toBeVisible();
+    const share = page.getByRole("region", { name: "Invita a los demás" });
+    await expect(share).toContainText(`/unirse/${SEED_CODE}`);
+    await share.getByRole("button", { name: "QR" }).click();
+    await expect(share.getByRole("img", { name: "Código QR para unirse a Casa" })).toBeVisible();
   });
 
   test("Grupo tab switches to Categorías", async ({ page }) => {
@@ -127,19 +133,116 @@ test.describe("as Patricia", () => {
   });
 });
 
+test.describe("groups of someone signed in", () => {
+  // Own session: creates groups and joins as Patricia's copy without touching the shared one.
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("join another group from its link, switch in /grupos, add and remove participants", async ({ page, browser }) => {
+    test.slow();
+    const flat = `Piso ${Date.now()}`;
+
+    // Eva (new, no account) creates a group with «Patricia» in it and assigns her a task right away.
+    const eva = await newSignedOutPage(browser);
+    await eva.goto("/grupos/nuevo");
+    await fillNewGroup(eva, flat, "Eva", ["Patricia"]);
+    await eva.getByRole("button", { name: "Crear grupo de 2" }).click();
+    const link = await inviteLink(eva);
+    const pb = serviceClient();
+    const group = await pb.collection("groups").getFirstListItem(pb.filter("name = {:flat}", { flat }));
+    const placeholder = await pb
+      .collection("group_members")
+      .getFirstListItem(pb.filter("group = {:g} && display_name = 'Patricia'", { g: group.id }));
+    await pb.collection("tasks").create({
+      group: group.id,
+      title: "Comprar bombillas",
+      assignee: placeholder.user,
+      created_by: placeholder.user,
+      remind_minutes: -1,
+    });
+
+    // Patricia (already in «Casa») opens it: her account gets that place and its task.
+    await signInAs(page, "patricia@e2e.test");
+    await page.goto(link);
+    await page.getByRole("list", { name: "Participantes" }).getByRole("button", { name: "Soy Patricia" }).click();
+    await expect(groupButton(page)).toHaveAccessibleName(`Cambiar de grupo. Grupo actual: ${flat}`);
+    await expect(page.getByRole("link", { name: "Abrir «Comprar bombillas»" })).toBeVisible();
+
+    // Both groups in /grupos; back to «Casa».
+    await groupButton(page).click();
+    await expect(page).toHaveURL(/\/grupos$/);
+    const groups = page.getByRole("list", { name: "Tus grupos" });
+    await expect(groups.getByRole("link", { name: new RegExp(flat) })).toContainText("2 personas");
+    await groups.getByRole("link", { name: /^Casa / }).click();
+    await expect(page).toHaveURL(/\/tareas$/);
+    await expect(groupButton(page)).toHaveAccessibleName("Cambiar de grupo. Grupo actual: Casa");
+
+    // In the new group, Eva adds someone and removes them again.
+    await eva.goto("/grupo");
+    await eva.getByRole("button", { name: "Añadir participante" }).click();
+    await eva.getByLabel("Nombre del participante").fill("Gus");
+    await eva.getByRole("button", { name: "Añadir", exact: true }).click();
+    const members = eva.getByRole("list", { name: "Miembros" });
+    await expect(members).toContainText("GusAún no ha entrado");
+    await members.getByRole("button", { name: /^Gus/ }).click();
+    await eva.getByRole("dialog", { name: "Gus" }).getByRole("button", { name: "Quitar a Gus del grupo" }).click();
+    await expect(members).not.toContainText("Gus");
+    await expect(members).toContainText("PatriciaMiembro");
+  });
+
+  test("«Ha cambiado de móvil» frees someone to pick their name again", async ({ page, browser }) => {
+    const home = `Casa ${Date.now()}`;
+    await page.goto("/grupos/nuevo");
+    await fillNewGroup(page, home, "Hugo", ["Irene"]);
+    await page.getByRole("button", { name: "Crear grupo de 2" }).click();
+    const link = await inviteLink(page);
+
+    const irene = await newSignedOutPage(browser);
+    await irene.goto(link);
+    await irene.getByRole("button", { name: "Soy Irene" }).click();
+    await expect(irene).toHaveURL(/\/tareas$/);
+
+    await page.goto("/grupo");
+    const members = page.getByRole("list", { name: "Miembros" });
+    await members.getByRole("button", { name: /^Irene/ }).click();
+    await page.getByRole("dialog", { name: "Irene" }).getByRole("button", { name: "Irene ha cambiado de móvil" }).click();
+    await expect(members).toContainText("IreneAún no ha entrado");
+
+    const newPhone = await newSignedOutPage(browser);
+    await newPhone.goto(link);
+    await newPhone.getByRole("button", { name: "Soy Irene" }).click();
+    await expect(groupButton(newPhone)).toHaveAccessibleName(`Cambiar de grupo. Grupo actual: ${home}`);
+  });
+});
+
 test.describe("profile menu", () => {
   // Own session, so signing out doesn't touch the shared one.
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("shows the role and signs out", async ({ page }) => {
-    await signInWithCode(page, "patricia@e2e.test");
+  test("shows the role and signs out of this device", async ({ page }) => {
+    await signInAs(page, "patricia@e2e.test");
     await header(page).getByRole("button", { name: "Tu perfil y ajustes" }).click();
     const menu = page.getByRole("dialog", { name: "Perfil y ajustes" });
     await expect(menu).toContainText("Admin de Casa");
     await expect(menu.getByRole("link", { name: "Invitar a Casa" })).toBeVisible();
-    await menu.getByRole("button", { name: "Cerrar sesión" }).click();
-    await expect(page).toHaveURL(/\/login$/);
+    await menu.getByRole("button", { name: "Salir de este dispositivo" }).click();
+    await expect(page).toHaveURL(/\/bienvenida$/);
     await page.goto("/tareas");
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/bienvenida$/);
+  });
+
+  test("Ajustes makes a code to open the account on another device", async ({ page, browser }) => {
+    await signInAs(page, "lucia@e2e.test");
+    await page.goto("/ajustes");
+    await page.getByRole("button", { name: "Crear código" }).click();
+    await expect(page.getByRole("img", { name: /otro dispositivo/ })).toBeVisible();
+    const code = (await page.getByText(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/).textContent())!;
+
+    const laptop = await newSignedOutPage(browser);
+    await laptop.goto("/bienvenida");
+    await laptop.getByText("Ya uso WeDo en otro dispositivo").click();
+    await laptop.getByLabel("Código de acceso").fill(code);
+    await laptop.getByRole("button", { name: "Entrar" }).click();
+    await expect(laptop).toHaveURL(/\/tareas$/);
+    await expect(groupButton(laptop)).toHaveAccessibleName(/Casa$/);
   });
 });

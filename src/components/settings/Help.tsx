@@ -4,7 +4,7 @@ import { focusRing, sheetLabelClass } from "@/components/ui";
 const QUESTIONS: { q: string; a: string }[] = [
   {
     q: "¿Cómo instalo WeDo en el móvil?",
-    a: "En iPhone, abre WeDo en Safari, toca Compartir y elige «Añadir a pantalla de inicio». En Android, en Chrome toca el menú ⋮ y «Instalar aplicación». Instalada, entras con el código de 6 números del correo.",
+    a: "En iPhone, abre WeDo en Safari, toca Compartir y elige «Añadir a pantalla de inicio». En Android, en Chrome toca el menú ⋮ y «Instalar aplicación». En iPhone la app instalada no comparte la sesión de Safari: en Safari, ve a Ajustes › «Abrir en otro dispositivo» y escribe ese código en la app.",
   },
   {
     q: "¿Puedo añadir tareas hablando?",
@@ -16,7 +16,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: "¿Cómo invito a alguien?",
-    a: "En Grupo › Miembros, toca «Compartir»: se envía un enlace que abre WeDo con el código del grupo ya puesto.",
+    a: "En Grupo › Miembros, añádele como participante y toca «Compartir enlace» (o WhatsApp, Email, o enséñale el QR). Al abrirlo, elige su nombre y entra, sin cuenta ni correo.",
   },
   {
     q: "No me llegan los avisos",

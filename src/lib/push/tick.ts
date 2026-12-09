@@ -35,7 +35,10 @@ async function createDue(now: Date) {
 
   const groups = [...new Set(tasks.map((t) => t.group))];
   const [members, prefs, existing] = await Promise.all([
-    db.collection("group_members").getFullList<MemberRecord>({ filter: anyOf(db, groups), fields: "group,user" }),
+    // Only people who have taken their place: a free participant would find a pile of old reminders.
+    db
+      .collection("group_members")
+      .getFullList<MemberRecord>({ filter: `(${anyOf(db, groups)}) && joined_at != ""`, fields: "group,user" }),
     db.collection("notification_prefs").getFullList<PrefsRecord>({ filter: "daily_digest = false", fields: "user" }),
     db.collection("notifications").getFullList<Pick<NotificationRecord, "dedupe_key">>({
       filter: db.filter('dedupe_key != "" && created >= {:since}', { since: new Date(now.getTime() - 9 * DAY) }),

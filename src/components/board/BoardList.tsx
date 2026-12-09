@@ -177,7 +177,7 @@ export function BoardList() {
           <WelcomeCard
             groupName={group.name}
             inviteCode={group.inviteCode}
-            hasMembers={members.length > 1}
+            hasMembers={members.filter((m) => m.joined).length > 1}
             hasCategories={categories.length > 0}
           />
         ) : visible.length === 0 ? (

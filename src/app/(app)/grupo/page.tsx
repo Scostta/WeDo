@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Avatar } from "@/components/Avatar";
 import { CategoriesPanel } from "@/components/CategoriesPanel";
 import { Header } from "@/components/Header";
-import { InviteCard } from "@/components/InviteCard";
+import { MembersPanel } from "@/components/MembersPanel";
+import { ShareGroup } from "@/components/ShareGroup";
+import { getShareInfo } from "@/app/actions/groups";
 import { SegmentedLinks } from "@/components/segmented";
 import { getUser } from "@/lib/auth";
 import { countByCategory } from "@/lib/board";
@@ -46,31 +47,12 @@ async function Categories() {
 
 async function Members() {
   const [user, { active }] = await Promise.all([getUser(), getActiveGroup()]);
-  const members = await getMembers(active.id);
+  const [members, share] = await Promise.all([getMembers(active.id), getShareInfo()]);
 
   return (
     <>
-      <ul aria-label="Miembros" className="rounded-card border border-border bg-surface">
-        {members.map((m) => (
-          <li key={m.userId} className="flex items-center gap-3 border-divider px-3.5 py-3 not-first:border-t">
-            <Avatar name={m.displayName} />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="truncate text-[15px] font-medium">
-                {m.displayName}
-                {m.userId === user.id ? " (tú)" : ""}
-              </span>
-              <span className="text-xs text-ink-2">{m.role === "admin" ? "Admin" : "Miembro"}</span>
-            </div>
-            <div className="flex flex-col items-end gap-0.5">
-              <span className="text-[15px] font-semibold">{m.pendingCount}</span>
-              <span className="text-[11px] text-ink-2">
-                {m.pendingCount === 1 ? "pendiente" : "pendientes"}
-              </span>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <InviteCard groupName={active.name} code={active.inviteCode} />
+      <MembersPanel members={members} myId={user.id} />
+      <ShareGroup share={share} />
     </>
   );
 }

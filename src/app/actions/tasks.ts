@@ -155,7 +155,7 @@ export async function updateTask(taskId: string, patch: TaskPatch): Promise<Acti
   if (p.repeatRule !== undefined) body.repeat_rule = p.repeatRule ?? "";
   if (p.remindMinutes !== undefined) body.remind_minutes = toPbMinutes(p.remindMinutes);
 
-  // Outside the try: its redirect to /login must not become «no se ha podido guardar».
+  // Outside the try: its redirect to /bienvenida must not become «no se ha podido guardar».
   const [pb, user] = await Promise.all([createClient(), p.assigneeId !== undefined ? getUser() : null]);
   try {
     // Only a new assignee is notified, so the old state matters only then.

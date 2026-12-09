@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useState, useTransition, type ReactNode } from "react";
 import { Check, Plus } from "lucide-react";
 import { saveCategories } from "@/app/actions/categories";
-import { shareInvite } from "@/components/InviteCard";
+import { shareInvite } from "@/components/ShareGroup";
 import { focusRing, primaryButtonBase, textButtonBase } from "@/components/ui";
 import type { CategoryColor } from "@/lib/colors";
+import { inviteUrl } from "@/lib/links";
 
 const SUGGESTED: { name: string; color: CategoryColor }[] = [
   { name: "Casa", color: "teal" },
@@ -66,7 +67,7 @@ export function WelcomeCard({
           <button
             type="button"
             onClick={async () => {
-              if ((await shareInvite(groupName, inviteCode)) === "copied") setCopied(true);
+              if ((await shareInvite(groupName, inviteUrl(window.location.origin, inviteCode))) === "copied") setCopied(true);
             }}
             className={`${primaryButtonBase} h-11 self-start text-sm`}
           >

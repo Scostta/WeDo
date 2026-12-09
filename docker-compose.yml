@@ -1,5 +1,5 @@
-# Local development backend: the same PocketBase as the VPS (0.40.6) plus
-# Mailpit to read the login emails. `pnpm pb:start` / `pnpm pb:setup`.
+# Local development backend: the same PocketBase as the VPS (0.40.6).
+# `pnpm pb:start` / `pnpm pb:setup`.
 name: wedo
 
 volumes:
@@ -30,8 +30,3 @@ services:
       - ./pb/pb_hooks:/pb/pb_hooks
     ports:
       - '127.0.0.1:8099:8090'
-
-  mailpit:
-    image: axllent/mailpit:v1.27
-    ports:
-      - '127.0.0.1:8026:8025'

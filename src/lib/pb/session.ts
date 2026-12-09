@@ -1,9 +1,6 @@
 /** The session is the PocketBase auth token, in an httpOnly cookie. */
 export const SESSION_COOKIE = "wedo_session";
 
-/** Where to go after the link in the login email (set when the code is sent). */
-export const NEXT_COOKIE = "wedo_next";
-
 /** The token is renewed when it has less than this left (it lasts 30 days). */
 export const RENEW_BEFORE_SECONDS = 20 * 24 * 60 * 60;
 

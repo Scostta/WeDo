@@ -2,7 +2,7 @@
 // again: it never deletes data and never prints secret values.
 // - service account (superuser service@wedo.local) and its token in .env.local
 // - the rest of .env.local that's missing (CRON_SECRET, VAPID keys…)
-// - email through Mailpit, links to http://localhost:3000
+// - app URL http://localhost:3000 (no email: people come in with links and codes)
 // - the example group «Casa» (@wedo.test), only if it doesn't exist yet;
 //   `--reset-casa` puts back its example categories and tasks (asks nothing: use with care).
 // Usage: pnpm pb:setup [--reset-casa]
@@ -94,13 +94,12 @@ for (const [name, value] of Object.entries(defaults)) if (!env.has(name)) setEnv
 const removed = OBSOLETE.filter((name) => env.has(name));
 saveEnv();
 
-// --- settings: email through Mailpit, links to the dev server ---
+// --- settings: the dev server's URL (no email is sent any more) ---
 const pb = new PocketBase(PB_URL);
 pb.autoCancellation(false);
 pb.authStore.save(env.get("PB_SERVICE_TOKEN"), null);
 await pb.settings.update({
-  meta: { appName: "WeDo", appURL: APP_URL, senderName: "WeDo", senderAddress: "no-reply@wedo.local" },
-  smtp: { enabled: true, host: "mailpit", port: 1025, tls: false, username: "", password: "" },
+  meta: { appName: "WeDo", appURL: APP_URL },
 });
 
 // --- example group ---
@@ -117,5 +116,6 @@ console.log(
       ? "«Casa»: categorías y tareas de ejemplo repuestas."
       : "«Casa» ya existía: no se ha tocado.",
 );
-console.log(`Correos en Mailpit: http://127.0.0.1:8026 · Panel: ${PB_URL}/_/ (crea tu usuario con
+console.log(`Para entrar a mano como alguien de «Casa»: pnpm pb:entrar patricia (o marcos, lucia, andres).
+Panel: ${PB_URL}/_/ (crea tu usuario con
   docker compose exec pocketbase /pb/pocketbase superuser upsert TU_CORREO TU_CLAVE --dir=/pb/pb_data)`);

@@ -3,104 +3,345 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getUser } from "@/lib/auth";
-import { ACTIVE_GROUP_COOKIE, activeGroupCookie, getMyGroups } from "@/lib/groups";
-import { newInviteCode, normalizeInviteCode } from "@/lib/invite";
+import { getUser, optionalUser } from "@/lib/auth";
+import {
+  appOrigin,
+  createGuest,
+  deleteGuests,
+  isConflict,
+  qrSvg,
+  signInAs,
+  wedoRoute,
+} from "@/lib/guests";
+import { ACTIVE_GROUP_COOKIE, activeGroupCookie, getActiveGroup, getMembers, getMyGroups } from "@/lib/groups";
+import { DEVICE_CODE_MINUTES, hashAccessCode, newInviteCode, normalizeInviteCode } from "@/lib/invite";
+import { deviceUrl, inviteUrl } from "@/lib/links";
+import { checkParticipants, cleanName, MAX_PARTICIPANTS, nameError } from "@/lib/participants";
 import { pbId } from "@/lib/pb/ids";
 import { createServiceClient, isNotFound } from "@/lib/pb/server";
 import { SESSION_COOKIE } from "@/lib/pb/session";
 import type { GroupRecord, MemberRecord } from "@/lib/pb/types";
 import { refreshAllScreens } from "@/lib/revalidate";
 
-export type GroupFormState = { error?: string };
+export type FormState = { error?: string };
+
+/** The link and QR to share a group. */
+export type ShareInfo = { name: string; url: string; qr: string };
 
 const groupName = z.string().trim().min(1, "Ponle un nombre al grupo.").max(60, "Máximo 60 letras.");
-const displayName = z.string().trim().min(1, "Escribe tu nombre.").max(40, "Máximo 40 letras.");
 const inviteCode = z
   .string()
   .transform((s) => normalizeInviteCode(s) ?? "")
-  .refine((s) => s.length === 9, "El código tiene 8 letras o números, como CASA-4KQ7.");
+  .refine((s) => s.length === 9, "Código incorrecto.");
 
 async function setActiveGroup(groupId: string) {
   (await cookies()).set(activeGroupCookie(groupId));
 }
 
-function firstError(error: z.ZodError) {
-  return error.issues[0]?.message ?? "Revisa los datos.";
+const nowIso = () => new Date().toISOString();
+
+/** The group's link and its QR (built here: the URL depends on the host). */
+async function shareInfo(name: string, code: string): Promise<ShareInfo> {
+  const url = inviteUrl(await appOrigin(), code);
+  return { name, url, qr: await qrSvg(url) };
 }
 
-/** Creates a group with me as its admin. Groups are created by the service account, never directly. */
-export async function createGroup(_: GroupFormState, formData: FormData): Promise<GroupFormState> {
-  const parsed = z
-    .object({ name: groupName, displayName })
-    .safeParse({ name: formData.get("name"), displayName: formData.get("displayName") });
-  if (!parsed.success) return { error: firstError(parsed.error) };
+export async function getShareInfo(): Promise<ShareInfo> {
+  const { active } = await getActiveGroup();
+  return shareInfo(active.name, active.inviteCode);
+}
 
-  const user = await getUser();
+// ---------------------------------------------------------------------------
+// Create a group (no account needed: the first time, this device gets one)
+// ---------------------------------------------------------------------------
+
+const newGroup = z.object({
+  name: groupName,
+  myName: z.string(),
+  participants: z.array(z.string().max(200)).max(MAX_PARTICIPANTS + 10),
+});
+
+/**
+ * Creates the group with me as admin and a free participant for each other
+ * name. Without a session, I'm a new person and this device signs in as me.
+ */
+export async function createGroup(
+  input: z.input<typeof newGroup>,
+): Promise<{ error: string } | { groupId: string; share: ShareInfo }> {
+  const parsed = newGroup.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Revisa los datos." };
+  const people = checkParticipants(parsed.data.myName, parsed.data.participants);
+  if (!people.ok) return { error: people.error };
+
+  const me = await optionalUser();
   const service = createServiceClient();
-  let groupId: string | null = null;
+  const created: string[] = [];
+  let groupId = "";
+  let inviteCode = "";
   try {
+    let userId = me?.id ?? "";
+    if (!userId) {
+      userId = await createGuest(service);
+      created.push(userId);
+    }
     // A new code until it's free (31^8 codes: a clash is very unlikely).
     for (let attempt = 0; attempt < 5 && !groupId; attempt++) {
       try {
+        const code = newInviteCode();
         const group = await service
           .collection("groups")
-          .create<GroupRecord>({ name: parsed.data.name, invite_code: newInviteCode(), created_by: user.id });
+          .create<GroupRecord>({ name: parsed.data.name, invite_code: code, created_by: userId });
         groupId = group.id;
+        inviteCode = code;
       } catch (error) {
         if ((error as { status?: number }).status !== 400) throw error;
       }
     }
     if (!groupId) throw new Error("no free invite code");
+
     await service
       .collection("group_members")
-      .create({ group: groupId, user: user.id, role: "admin", display_name: parsed.data.displayName });
+      .create({ group: groupId, user: userId, role: "admin", display_name: people.myName, joined_at: nowIso() });
+    for (const name of people.others) {
+      const guest = await createGuest(service);
+      created.push(guest);
+      await service.collection("group_members").create({ group: groupId, user: guest, role: "member", display_name: name });
+    }
+    if (!me) await signInAs(service, userId);
   } catch {
     if (groupId) await service.collection("groups").delete(groupId).catch(() => {});
+    await deleteGuests(service, created);
     return { error: "No hemos podido crear el grupo. Vuelve a probar." };
   }
 
   await setActiveGroup(groupId);
   refreshAllScreens();
-  redirect("/tareas");
+  return { groupId, share: await shareInfo(parsed.data.name, inviteCode) };
 }
 
-/** Joins the group with that invite code (no-op if I'm already in it). */
-export async function joinGroup(_: GroupFormState, formData: FormData): Promise<GroupFormState> {
-  const parsed = z
-    .object({ code: inviteCode, displayName })
-    .safeParse({ code: formData.get("code") ?? "", displayName: formData.get("displayName") });
-  if (!parsed.success) return { error: firstError(parsed.error) };
+// ---------------------------------------------------------------------------
+// Join from the link: «¿Quién eres?»
+// ---------------------------------------------------------------------------
 
+async function groupByCode(code: string): Promise<GroupRecord | null> {
+  const service = createServiceClient();
+  try {
+    return await service
+      .collection("groups")
+      .getFirstListItem<GroupRecord>(service.filter("invite_code = {:code}", { code }));
+  } catch (error) {
+    if (isNotFound(error)) return null;
+    throw error;
+  }
+}
+
+/** Already in the group: just open it. */
+async function alreadyIn(groupId: string, userId: string): Promise<boolean> {
+  const service = createServiceClient();
+  const { totalItems } = await service.collection("group_members").getList(1, 1, {
+    filter: service.filter("group = {:group} && user = {:user}", { group: groupId, user: userId }),
+    fields: "id",
+  });
+  return totalItems > 0;
+}
+
+async function enter(groupId: string): Promise<never> {
+  await setActiveGroup(groupId);
+  refreshAllScreens();
+  redirect("/listo");
+}
+
+const LINK_BROKEN = "Este enlace ya no funciona. Pide uno nuevo a quien te lo pasó.";
+const FAILED = "No hemos podido unirte al grupo. Vuelve a probar.";
+
+/** «Soy Marcos»: takes a free participant (merged into me if this device is already someone). */
+export async function takeParticipant(_: FormState, formData: FormData): Promise<FormState> {
+  const parsed = z
+    .object({ code: inviteCode, member: pbId })
+    .safeParse({ code: formData.get("code") ?? "", member: formData.get("member") });
+  if (!parsed.success) return { error: LINK_BROKEN };
+
+  const group = await groupByCode(parsed.data.code);
+  if (!group) return { error: LINK_BROKEN };
+  const me = await optionalUser();
+  if (me && (await alreadyIn(group.id, me.id))) return enter(group.id);
+
+  const service = createServiceClient();
+  try {
+    const member = await service.collection("group_members").getOne<MemberRecord>(parsed.data.member);
+    if (member.group !== group.id) return { error: LINK_BROKEN };
+    if (me) {
+      await wedoRoute(service, "claim", { member: member.id, into: me.id });
+    } else {
+      const { user, token } = await wedoRoute<{ user: string; token: string }>(service, "claim", { member: member.id });
+      await signInAs(service, user, token);
+    }
+  } catch (error) {
+    if (isConflict(error)) return { error: "Alguien acaba de entrar con ese nombre. Elige el tuyo." };
+    if (isNotFound(error)) return { error: LINK_BROKEN };
+    return { error: FAILED };
+  }
+  return enter(group.id);
+}
+
+/** «No estoy en la lista»: joins with a new name. */
+export async function joinAsNew(_: FormState, formData: FormData): Promise<FormState> {
+  const parsed = z
+    .object({ code: inviteCode, name: z.string() })
+    .safeParse({ code: formData.get("code") ?? "", name: formData.get("name") ?? "" });
+  if (!parsed.success) return { error: LINK_BROKEN };
+
+  const group = await groupByCode(parsed.data.code);
+  if (!group) return { error: LINK_BROKEN };
+  const me = await optionalUser();
+  if (me && (await alreadyIn(group.id, me.id))) return enter(group.id);
+
+  const service = createServiceClient();
+  const names = await service.collection("group_members").getFullList<Pick<MemberRecord, "display_name">>({
+    filter: service.filter("group = {:group}", { group: group.id }),
+    fields: "display_name",
+  });
+  const error = nameError(parsed.data.name, names.map((n) => n.display_name));
+  if (error) {
+    return { error: error.startsWith("Ya hay") ? `${error} Si eres tú, elígelo en la lista.` : error };
+  }
+
+  const created: string[] = [];
+  try {
+    const userId = me?.id ?? (await createGuest(service));
+    if (!me) created.push(userId);
+    await service.collection("group_members").create({
+      group: group.id,
+      user: userId,
+      role: "member",
+      display_name: cleanName(parsed.data.name),
+      joined_at: nowIso(),
+    });
+    if (!me) await signInAs(service, userId);
+  } catch {
+    await deleteGuests(service, created);
+    return { error: FAILED };
+  }
+  return enter(group.id);
+}
+
+// ---------------------------------------------------------------------------
+// Grupo › Miembros: add, remove and free participants
+// ---------------------------------------------------------------------------
+
+/** A member of my active group, or null. */
+async function memberOfMyGroup(memberId: string) {
+  const id = pbId.safeParse(memberId);
+  if (!id.success) return null;
+  const [{ active }, user] = await Promise.all([getActiveGroup(), getUser()]);
+  const members = await getMembers(active.id);
+  const member = members.find((m) => m.memberId === id.data);
+  return member ? { member, me: user, group: active } : null;
+}
+
+export async function addParticipant(_: FormState, formData: FormData): Promise<FormState> {
+  const { active } = await getActiveGroup();
+  const members = await getMembers(active.id);
+  const name = String(formData.get("name") ?? "");
+  const error = nameError(name, members.map((m) => m.displayName));
+  if (error) return { error };
+
+  const service = createServiceClient();
+  let guest = "";
+  try {
+    guest = await createGuest(service);
+    await service
+      .collection("group_members")
+      .create({ group: active.id, user: guest, role: "member", display_name: cleanName(name) });
+  } catch {
+    if (guest) await deleteGuests(service, [guest]);
+    return { error: "No hemos podido añadirlo. Vuelve a probar." };
+  }
+  refreshAllScreens();
+  return {};
+}
+
+/** Only someone who hasn't joined and has no tasks (nothing would be lost). */
+export async function removeParticipant(memberId: string): Promise<FormState> {
+  const found = await memberOfMyGroup(memberId);
+  if (!found) return { error: "Esa persona ya no está en el grupo." };
+  const { member } = found;
+  if (member.joined) return { error: `${member.displayName} ya ha entrado en el grupo.` };
+  if (member.taskCount > 0) return { error: `${member.displayName} tiene tareas. Reasígnalas antes.` };
+
+  // Only in this group: deleting the person takes the membership with it.
+  await createServiceClient().collection("users").delete(member.userId);
+  refreshAllScreens();
+  return {};
+}
+
+/**
+ * «Ha cambiado de móvil»: the participant is free again in this group, with
+ * their tasks, so they can pick their name from the link on the new phone.
+ */
+export async function releaseParticipant(memberId: string): Promise<FormState> {
+  const found = await memberOfMyGroup(memberId);
+  if (!found) return { error: "Esa persona ya no está en el grupo." };
+  const { member, me } = found;
+  if (member.userId === me.id) return { error: "Para usar tu cuenta en otro móvil, usa «Abrir en otro dispositivo»." };
+  if (!member.joined) return {};
+
+  const service = createServiceClient();
+  const guest = await createGuest(service);
+  try {
+    await wedoRoute(service, "release", { member: member.memberId, guest });
+  } catch {
+    await deleteGuests(service, [guest]);
+    return { error: "No hemos podido hacerlo. Vuelve a probar." };
+  }
+  refreshAllScreens();
+  return {};
+}
+
+// ---------------------------------------------------------------------------
+// My account on another device
+// ---------------------------------------------------------------------------
+
+export type DeviceLink = { code: string; url: string; qr: string; expiresAt: string };
+
+/** A one-time code (10 minutes) to open my account on another device. Older unused ones stop working. */
+export async function createDeviceLink(): Promise<DeviceLink> {
   const user = await getUser();
   const service = createServiceClient();
-  let group: GroupRecord;
-  try {
-    group = await service
-      .collection("groups")
-      .getFirstListItem<GroupRecord>(service.filter("invite_code = {:code}", { code: parsed.data.code }));
-  } catch (error) {
-    if (isNotFound(error)) return { error: "Ese código no existe. Revísalo con quien te lo pasó." };
-    return { error: "No hemos podido unirte al grupo. Vuelve a probar." };
-  }
+  const old = await service
+    .collection("device_links")
+    .getFullList({ filter: service.filter("user = {:user}", { user: user.id }), fields: "id" });
+  for (const link of old) await service.collection("device_links").delete(link.id).catch(() => {});
 
+  const code = newInviteCode();
+  // PocketBase decides when it expires (10 minutes from `created`); this is only for the countdown.
+  const expiresAt = new Date(Date.now() + DEVICE_CODE_MINUTES * 60_000).toISOString();
+  await service.collection("device_links").create({ user: user.id, code_hash: hashAccessCode(code) });
+  const url = deviceUrl(await appOrigin(), code);
+  return { code, url, qr: await qrSvg(url), expiresAt };
+}
+
+/** Typed («Tengo un código») or from /dispositivo/<code>: this device becomes that person. */
+export async function enterWithCode(_: FormState, formData: FormData): Promise<FormState> {
+  const code = normalizeInviteCode(String(formData.get("code") ?? ""));
+  if (!code) return { error: "El código tiene 8 letras o números, como K7QM-3XPA." };
+
+  const service = createServiceClient();
   try {
-    const already = await service.collection("group_members").getList<MemberRecord>(1, 1, {
-      filter: service.filter("group = {:group} && user = {:user}", { group: group.id, user: user.id }),
+    const { user, token } = await wedoRoute<{ user: string; token: string }>(service, "device-link", {
+      codeHash: hashAccessCode(code),
     });
-    if (already.totalItems === 0) {
-      await service
-        .collection("group_members")
-        .create({ group: group.id, user: user.id, role: "member", display_name: parsed.data.displayName });
-    }
-  } catch {
-    return { error: "No hemos podido unirte al grupo. Vuelve a probar." };
+    await signInAs(service, user, token);
+  } catch (error) {
+    if (isNotFound(error)) return { error: "Código incorrecto o caducado. Crea otro en tu otro dispositivo." };
+    return { error: "No hemos podido entrar. Vuelve a probar." };
   }
-
-  await setActiveGroup(group.id);
+  (await cookies()).delete(ACTIVE_GROUP_COOKIE);
   refreshAllScreens();
   redirect("/tareas");
 }
+
+// ---------------------------------------------------------------------------
 
 export async function switchGroup(groupId: string): Promise<void> {
   const id = pbId.parse(groupId);
@@ -116,5 +357,5 @@ export async function signOut(): Promise<void> {
   store.delete(SESSION_COOKIE);
   store.delete(ACTIVE_GROUP_COOKIE);
   refreshAllScreens();
-  redirect("/login");
+  redirect("/bienvenida");
 }

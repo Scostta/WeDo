@@ -52,7 +52,10 @@ export async function seedGroup(pb, { prefix, domain, code }) {
   for (const [i, [, displayName, role]] of PEOPLE.entries()) {
     const id = seedId(prefix, "m", i + 1);
     if (await exists(pb, "group_members", id)) continue;
-    await pb.collection("group_members").create({ id, group, user: user(i), role, display_name: displayName });
+    // Everyone already took their place (as if they had opened the link).
+    await pb
+      .collection("group_members")
+      .create({ id, group, user: user(i), role, display_name: displayName, joined_at: new Date().toISOString() });
   }
   return { group, created };
 }

@@ -1,5 +1,5 @@
 import { e2eNow, expect, newSignedOutPage, test, type Locator, type Page } from "./test";
-import { signInWithCode } from "./helpers";
+import { signInAs } from "./helpers";
 
 // These tests change the seed group "Casa" and put it back as it was, so they
 // run one after another.
@@ -156,7 +156,7 @@ test("changes made by someone else appear without reloading", async ({ page, bro
   await expect(casa.getByRole("button", doneButton(title))).toBeVisible();
 
   const marcos = await newSignedOutPage(browser);
-  await signInWithCode(marcos, "marcos@e2e.test");
+  await signInAs(marcos, "marcos@e2e.test");
   const marcosCasa = section(marcos, "Casa");
   await marcosCasa.getByRole("button", doneButton(title)).click();
   await expect(marcosCasa.getByRole("button", { name: "1 hecha" })).toBeVisible();
@@ -508,7 +508,7 @@ test("avisos: an assignment shows up in the bell and can be reassigned", async (
 
   // Marcos gives Andrés' task to Patricia.
   const marcos = await newSignedOutPage(browser);
-  await signInWithCode(marcos, "marcos@e2e.test");
+  await signInAs(marcos, "marcos@e2e.test");
   await marcos.getByRole("link", { name: `Abrir «${title}»` }).click();
   await marcos.getByRole("dialog").first().getByRole("button", { name: /^Asignada a/ }).click();
   await marcos.getByRole("dialog", { name: "Asignada a" }).getByRole("button", { name: "Patricia", exact: true }).click();

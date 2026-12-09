@@ -9,7 +9,7 @@ import { registerServiceWorker } from "@/lib/sw";
 
 const noop = () => () => {};
 
-function detect(): PushSupport {
+export function detectPushSupport(): PushSupport {
   const standalone =
     window.matchMedia("(display-mode: standalone)").matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -63,7 +63,7 @@ const card = "flex flex-col gap-3 rounded-card border border-border bg-surface p
  * WeDo, explains how to install it (push only works installed).
  */
 export function PushCard() {
-  const support = useSyncExternalStore<PushSupport | "unknown">(noop, detect, () => "unknown");
+  const support = useSyncExternalStore<PushSupport | "unknown">(noop, detectPushSupport, () => "unknown");
   const [permission, setPermission] = useState<NotificationPermission | null>(null);
   const [subscribed, setSubscribed] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
