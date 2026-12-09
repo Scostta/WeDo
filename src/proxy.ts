@@ -7,7 +7,8 @@ import { isLive, RENEW_BEFORE_SECONDS, SESSION_COOKIE, sessionCookie, tokenPaylo
 const OLD_TABS = new Set(["/tareas", "/timeline", "/resumen", "/grupo"]);
 
 // Open without an account: the welcome page, creating a group, the join link and device codes.
-const PUBLIC_PATHS = ["/bienvenida", "/grupos/nuevo", "/unirse/", "/dispositivo/", "/auth/"];
+// The Claude connector: OAuth discovery and endpoints, and /api/mcp (its own Bearer token).
+const PUBLIC_PATHS = ["/bienvenida", "/grupos/nuevo", "/unirse/", "/dispositivo/", "/auth/", "/.well-known/", "/oauth/", "/api/mcp"];
 
 /**
  * Sends signed-out people to /bienvenida and renews the session token while it's
