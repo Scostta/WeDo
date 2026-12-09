@@ -92,3 +92,18 @@ for (const tab of TABS) {
     }
   });
 }
+
+test("the loading screen is in the first HTML and goes away once the screen is ready", async ({ page, request }) => {
+  const html = await (await request.get(`${CASA}/tareas`)).text();
+  expect(html).toContain('aria-label="Cargando WeDo"');
+
+  await page.goto(`${CASA}/tareas`, { waitUntil: "commit" });
+  await expect(page.getByRole("status", { name: "Cargando WeDo" })).toBeVisible();
+  await expect(page.getByRole("status", { name: "Cargando WeDo" })).toBeHidden({ timeout: 5000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Tareas" })).toBeVisible();
+
+  // Moving between tabs doesn't show it again.
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Timeline" }).click();
+  await expect(page).toHaveURL(/\/timeline$/);
+  await expect(page.getByRole("status", { name: "Cargando WeDo" })).toBeHidden();
+});
