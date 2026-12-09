@@ -14,7 +14,7 @@ Copia `pb/pb_migrations/*` y `pb/pb_hooks/*` a `/opt/pocketbase/instances/wedo/`
 
 ```bash
 scp pb/pb_migrations/*.js root@62.83.35.165:/opt/pocketbase/instances/wedo/pb_migrations/
-scp pb/pb_hooks/*.pb.js root@62.83.35.165:/opt/pocketbase/instances/wedo/pb_hooks/
+scp pb/pb_hooks/*.js root@62.83.35.165:/opt/pocketbase/instances/wedo/pb_hooks/
 ssh root@62.83.35.165 'cd /opt/pocketbase && docker compose restart wedo && docker compose logs --since 1m wedo'
 ```
 
