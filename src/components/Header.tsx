@@ -34,7 +34,7 @@ async function Balance({ params }: { params: GroupParams }) {
   const { grupo } = await params;
   const [{ active }, points] = await Promise.all([getActiveGroup(grupo), getBalance(grupo)]);
   return (
-    <Link href={`/${active.id}/grupo?vista=premios`} className={`grid h-11 place-items-center rounded-full ${focusRing}`}>
+    <Link href={`/${active.id}/grupo`} className={`grid h-11 place-items-center rounded-full ${focusRing}`}>
       <PointsPill points={points} size="md" spoken={`Tus puntos en ${active.name}: ${points}`} />
     </Link>
   );

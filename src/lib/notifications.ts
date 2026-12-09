@@ -46,7 +46,7 @@ export type AppNotification = {
 /** Where tapping a notification goes: the task in its group's list (without a group, the app's start). */
 export function notificationHref(n: Pick<AppNotification, "groupId" | "taskId"> & { type?: NotificationType }): string {
   if (!n.groupId) return "/";
-  if (n.type?.startsWith("reward_")) return `/${n.groupId}/grupo?vista=premios`;
+  if (n.type?.startsWith("reward_")) return `/${n.groupId}/grupo`;
   return `/${n.groupId}/tareas${n.taskId ? `?tarea=${n.taskId}` : ""}`;
 }
 

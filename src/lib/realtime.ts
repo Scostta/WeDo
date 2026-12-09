@@ -5,7 +5,15 @@ import { useEffect, useRef } from "react";
 import { realtimeToken } from "@/app/actions/realtime";
 import { createBrowserClient } from "@/lib/pb/client";
 
-type Collection = "tasks" | "categories" | "task_steps" | "task_comments" | "notifications";
+type Collection =
+  | "tasks"
+  | "categories"
+  | "task_steps"
+  | "task_comments"
+  | "notifications"
+  | "rewards"
+  | "reward_redemptions"
+  | "point_events";
 /** A PocketBase collection and, optionally, a filter such as `group = "…"` (creates, updates and deletes). */
 export type Watch = { collection: Collection; filter?: string };
 

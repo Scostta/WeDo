@@ -37,7 +37,7 @@ export async function ProfileMenu({ params }: { params: GroupParams }) {
         <SlidersVertical aria-hidden size={18} strokeWidth={2} />
         Ajustes y avisos
       </Link>
-      <Link href={groupPath(active.id, "/grupo")} className={menuItemClass}>
+      <Link href={groupPath(active.id, "/grupo?vista=miembros")} className={menuItemClass}>
         <UserPlus aria-hidden size={18} strokeWidth={2} />
         Invitar a {active.name}
       </Link>

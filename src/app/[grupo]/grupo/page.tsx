@@ -5,21 +5,24 @@ import { CategoriesPanel } from "@/components/CategoriesPanel";
 import { GroupSettingsButton } from "@/components/GroupSettings";
 import { Header } from "@/components/Header";
 import { MembersPanel } from "@/components/MembersPanel";
+import { RewardsPanel } from "@/components/rewards/RewardsPanel";
 import { SegmentedLinks } from "@/components/segmented";
 import { ShareGroup } from "@/components/ShareGroup";
 import { getUser } from "@/lib/auth";
 import { countByCategory } from "@/lib/board";
 import { groupPath } from "@/lib/group-path";
 import { getActiveGroup, getMembers } from "@/lib/groups";
+import { getRewardsData } from "@/lib/rewards-server";
 import { getBoardData } from "@/lib/tasks";
 
 export const metadata: Metadata = { title: "Grupo" };
 
 type Props = PageProps<"/[grupo]/grupo">;
-type View = "miembros" | "categorias";
+type View = "premios" | "miembros" | "categorias";
 
+/** Premios unless the URL says otherwise. */
 function viewFrom(value: string | string[] | undefined): View {
-  return value === "categorias" ? "categorias" : "miembros";
+  return value === "categorias" || value === "miembros" ? value : "premios";
 }
 
 async function Tabs({ params, searchParams }: Props) {
@@ -30,8 +33,9 @@ async function Tabs({ params, searchParams }: Props) {
       label="Secciones del grupo"
       selected={view}
       options={[
-        { value: "miembros", label: "Miembros", href: groupPath(grupo, "/grupo") },
+        { value: "miembros", label: "Miembros", href: groupPath(grupo, "/grupo?vista=miembros") },
         { value: "categorias", label: "Categorías", href: groupPath(grupo, "/grupo?vista=categorias") },
+        { value: "premios", label: "Premios", href: groupPath(grupo, "/grupo") },
       ]}
     />
   );
@@ -44,7 +48,10 @@ async function Settings({ params }: Pick<Props, "params">) {
 
 async function Content({ params, searchParams }: Props) {
   const [{ grupo }, search] = await Promise.all([params, searchParams]);
-  return viewFrom(search.vista) === "categorias" ? <Categories groupId={grupo} /> : <Members groupId={grupo} />;
+  const view = viewFrom(search.vista);
+  if (view === "categorias") return <Categories groupId={grupo} />;
+  if (view === "miembros") return <Members groupId={grupo} />;
+  return <Rewards groupId={grupo} />;
 }
 
 async function Categories({ groupId }: { groupId: string }) {
@@ -52,6 +59,11 @@ async function Categories({ groupId }: { groupId: string }) {
   const { tasks, categories } = await getBoardData(active.id);
   const { total, done } = countByCategory(tasks);
   return <CategoriesPanel categories={categories} total={total} done={done} />;
+}
+
+async function Rewards({ groupId }: { groupId: string }) {
+  const [data, members] = await Promise.all([getRewardsData(groupId), getMembers(groupId)]);
+  return <RewardsPanel data={data} members={members} groupId={groupId} />;
 }
 
 async function Members({ groupId }: { groupId: string }) {

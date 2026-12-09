@@ -6,7 +6,7 @@ import { getActiveGroup, getMembers } from "@/lib/groups";
 import { createClient, createServiceClient } from "@/lib/pb/server";
 import type { PointEventRecord, RedemptionRecord, RewardRecord } from "@/lib/pb/types";
 import { balanceOf } from "@/lib/points";
-import { groupWeeklyAverage, weekPoints, type Reward } from "@/lib/rewards";
+import { groupWeeklyAverage, isForMe, nearestReward, weekPoints, type Reward } from "@/lib/rewards";
 import { weekStart } from "@/lib/timeline";
 
 export type PendingRedemption = { id: string; title: string; cost: number; userId: string; createdAt: string };
@@ -52,6 +52,38 @@ async function groupPace(groupId: string, people: number): Promise<number | null
     fields: "delta",
   });
   return groupWeeklyAverage(balanceOf(events), people);
+}
+
+export type PointsSummary = {
+  /** Mine, from tasks, in the week shown. */
+  weekPoints: number;
+  /** The reward to aim for (current week only), or null. */
+  nearest: { title: string; missing: number } | null;
+  /** Something I could redeem right now (current week only). */
+  canRedeem: boolean;
+};
+
+/** Resumen › my points card: only my own points, never anyone else's. */
+export async function getPointsSummary(groupId: string, monday: string, isCurrentWeek: boolean): Promise<PointsSummary> {
+  const [user, pb] = await Promise.all([getUser(), createClient()]);
+  const inGroup = pb.filter("group = {:group}", { group: groupId });
+  const [mine, rewards] = await Promise.all([
+    pb.collection("point_events").getFullList<Pick<PointEventRecord, "delta" | "reason" | "created">>({
+      filter: inGroup,
+      fields: "delta,reason,created",
+    }),
+    isCurrentWeek
+      ? pb.collection("rewards").getFullList<RewardRecord>({ filter: `${inGroup} && archived = false` })
+      : Promise.resolve([]),
+  ]);
+  const balance = balanceOf(mine);
+  const forMe = rewards.map(toReward).filter((r) => isForMe(r, user.id));
+  const nearest = nearestReward(forMe, balance, user.id);
+  return {
+    weekPoints: weekPoints(mine, monday),
+    nearest: nearest ? { title: nearest.title, missing: nearest.cost - balance } : null,
+    canRedeem: forMe.some((r) => r.cost <= balance),
+  };
 }
 
 /** Everything Grupo › Premios shows, for one of my groups. */

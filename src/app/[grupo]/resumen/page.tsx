@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { getISOWeek, parseISO } from "date-fns";
 import { BadgeCheck, BellPlus, CalendarRange, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
+import { PointsStar } from "@/components/Points";
 import { Header } from "@/components/Header";
 import { RemindButton } from "@/components/summary/RemindButton";
 import { focusRing, primaryButtonBase } from "@/components/ui";
@@ -12,6 +13,7 @@ import { formatWhen, isOverdue, localDate } from "@/lib/dates";
 import { getActiveGroup } from "@/lib/groups";
 import { groupPath } from "@/lib/group-path";
 import { weeklyInsights, weeklyRecap, type Insight } from "@/lib/insights";
+import { getPointsSummary, type PointsSummary } from "@/lib/rewards-server";
 import { getSummaryData } from "@/lib/tasks";
 import { isDay, shiftDays, weekLabel, weekStart } from "@/lib/timeline";
 
@@ -21,6 +23,33 @@ const card = "flex flex-col rounded-card border border-border bg-surface";
 const heading = "text-base font-semibold text-title";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const arrow = `grid size-11 shrink-0 place-items-center rounded-full border border-border bg-surface ${focusRing}`;
+
+/** «+9 puntos esta semana · Te faltan 3 para «Desayuno en la cama»»: only my points. Opens Grupo › Premios. */
+function PointsCard({ groupId, summary, isCurrent }: { groupId: string; summary: PointsSummary; isCurrent: boolean }) {
+  const earned = `${summary.weekPoints > 0 ? "+" : ""}${plural(summary.weekPoints, "punto", "puntos")} ${isCurrent ? "esta semana" : "esa semana"}`;
+  const next = !isCurrent
+    ? null
+    : summary.nearest
+      ? `Te faltan ${summary.nearest.missing} para «${summary.nearest.title}»`
+      : summary.canRedeem
+        ? "Ya puedes canjear un premio"
+        : "Propón un premio en Grupo";
+  return (
+    <Link
+      href={groupPath(groupId, "/grupo")}
+      className={`flex items-center gap-3.5 rounded-card bg-cat-amber-bg p-4 text-cat-amber-fg ${focusRing}`}
+    >
+      <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-surface">
+        <PointsStar size={22} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[17px] font-bold">{earned}</span>
+        {next ? <span className="text-xs">{next}</span> : null}
+      </span>
+      <ChevronRight aria-hidden size={18} />
+    </Link>
+  );
+}
 
 function WeekNav({ groupId, monday, current }: { groupId: string; monday: string; current: string }) {
   const name =
@@ -96,7 +125,10 @@ async function Summary({ params: route, searchParams }: Props) {
   const now = new Date();
   const current = weekStart(localDate(now));
   const monday = weekStart(isDay(params.semana) ? params.semana : localDate(now));
-  const data = await getSummaryData(active.id, monday);
+  const [data, points] = await Promise.all([
+    getSummaryData(active.id, monday),
+    getPointsSummary(active.id, monday, monday === current),
+  ]);
   const recap = weeklyRecap(data.tasks, data.members, data.categories, monday, now);
   // Insights talk about «now»: only for the current week.
   const insights =
@@ -150,6 +182,8 @@ async function Summary({ params: route, searchParams }: Props) {
             <p className="text-[15px] text-white/85">No hay tareas con fecha esta semana.</p>
           )}
         </section>
+
+        <PointsCard groupId={active.id} summary={points} isCurrent={isCurrent} />
 
         {recap.total ? (
           <>

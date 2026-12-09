@@ -26,7 +26,7 @@ import { useGroupId } from "@/lib/use-group";
 type Draft = { key: string; id?: string; name: string; color: CategoryColor };
 
 /** The 12 colors as a radio group, 6 per row. */
-function ColorGrid({ label, value, onPick }: { label: string; value: CategoryColor; onPick: (c: CategoryColor) => void }) {
+export function ColorGrid({ label, value, onPick }: { label: string; value: CategoryColor; onPick: (c: CategoryColor) => void }) {
   return (
     <div role="radiogroup" aria-label={label} className="grid grid-cols-6 justify-items-center">
       {CATEGORY_COLORS.map((c) => (

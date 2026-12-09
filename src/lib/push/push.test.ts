@@ -216,7 +216,7 @@ describe("reward notifications", () => {
     expect(pushMessage(reward("reward_redeemed", { by: "Lucía", title: "Cine", cost: 10 }), now)).toMatchObject({
       title: "Lucía ha canjeado un premio",
       body: "Cine · 10 puntos. Cuando se lo des, márcalo como entregado.",
-      url: "/g/grupo?vista=premios",
+      url: "/g/grupo",
     });
     expect(pushMessage(reward("reward_price_changed", { by: "Marcos", title: "Cine", oldCost: 10, newCost: 15 }), now)).toMatchObject({
       title: "Nuevo precio: Cine",
