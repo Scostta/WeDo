@@ -23,7 +23,7 @@ function toSummaryTask(t: Pick<TaskRecord, "id" | "title" | "assignee" | "catego
   return {
     id: t.id,
     title: t.title,
-    assigneeId: t.assignee,
+    assigneeId: t.assignee || null,
     categoryId: t.category || null,
     dueAt: fromPbDate(t.due_at),
     allDay: t.all_day,
@@ -85,7 +85,8 @@ export const getBoardData = cache(async (groupId: string, client?: PocketBase): 
 export type TaskDetail = {
   id: string;
   title: string;
-  assigneeId: string;
+  /** null: unassigned. */
+  assigneeId: string | null;
   categoryId: string | null;
   dueAt: string | null;
   allDay: boolean;
@@ -120,7 +121,7 @@ export async function getTaskDetail(taskId: string, groupId: string, client?: Po
   return {
     id: task.id,
     title: task.title,
-    assigneeId: task.assignee,
+    assigneeId: task.assignee || null,
     categoryId: task.category || null,
     dueAt: fromPbDate(task.due_at),
     allDay: task.all_day,

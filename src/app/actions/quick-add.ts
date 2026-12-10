@@ -53,7 +53,7 @@ export async function loadQuickAdd(groupId: string): Promise<QuickAddContext> {
 
 const taskSchema = z.object({
   title: z.string().trim().min(1, "Escribe qué hay que hacer.").max(200),
-  assigneeId: pbId,
+  assigneeId: pbId.nullable(),
   categoryId: pbId.nullable(),
   dueAt: z.iso.datetime({ offset: true }).nullable(),
   allDay: z.boolean(),

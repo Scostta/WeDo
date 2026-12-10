@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { Avatar } from "@/components/Avatar";
+import { Avatar, UNASSIGNED_LABEL } from "@/components/Avatar";
 import { StretchedLink } from "@/components/StretchedLink";
 import { focusRing } from "@/components/ui";
 import { CATEGORY_DOT } from "@/lib/colors";
@@ -98,7 +98,7 @@ export function DayView() {
             const late = isOverdue(t, now);
             const category = categories.find((c) => c.id === t.categoryId);
             const note = cardNote(t, now);
-            const name = memberName(t.assigneeId);
+            const name = t.assigneeId ? memberName(t.assigneeId) : null;
             return (
               <li key={t.id} className="flex items-start gap-3.5">
                 <span className="w-11 shrink-0 pt-3.5 text-right text-xs leading-tight font-semibold text-ink-2">
@@ -120,7 +120,7 @@ export function DayView() {
                   />
                   <span className={`flex items-center gap-1.5 text-xs ${late ? "font-semibold text-danger" : "text-ink-2"}`}>
                     <Avatar name={name} size={20} />
-                    {name}
+                    {name ?? UNASSIGNED_LABEL}
                     {note ? ` · ${note}` : ""}
                   </span>
                   {t.stepsTotal > 0 && !t.doneAt ? (

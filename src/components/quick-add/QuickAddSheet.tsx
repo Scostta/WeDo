@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 import { Bell, CalendarDays, Info, Mic, Repeat, SquareCheckBig, X } from "lucide-react";
 import { createTask, loadQuickAdd, type QuickAddContext } from "@/app/actions/quick-add";
-import { Avatar } from "@/components/Avatar";
+import { Avatar, UNASSIGNED_LABEL } from "@/components/Avatar";
 import { CategoryPill } from "@/components/CategoryPill";
 import {
+  assigneeOptions,
   CategoryPickerSheet,
   OptionsSheet,
   REMIND_OPTIONS,
@@ -110,7 +111,7 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
   }, [source, ctx]);
 
   const fields: Fields | null = parsed ? { ...parsed, ...overrides } : null;
-  const person = ctx?.members.find((m) => m.userId === fields?.assigneeId);
+  const person = fields?.assigneeId ? (ctx?.members.find((m) => m.userId === fields.assigneeId)?.displayName ?? "Alguien") : null;
   const category = ctx?.categories.find((c) => c.id === fields?.categoryId) ?? null;
   const when = fields?.dueAt ? formatWhen(fields.dueAt, fields.allDay, new Date(), { separator: " · " }) : null;
   const set = (patch: Partial<Fields>) => setOverrides({ ...overrides, ...patch });
@@ -269,7 +270,7 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
               {(
                 [
                   [<SquareCheckBig key="i" aria-hidden size={18} />, parsed?.title || "Sin título", null],
-                  [<Avatar key="i" name={person?.displayName ?? "?"} size={30} />, person?.displayName ?? "Alguien", "person"],
+                  [<Avatar key="i" name={person} size={30} />, person ?? UNASSIGNED_LABEL, "person"],
                   [<CalendarDays key="i" aria-hidden size={18} />, when ?? "Sin fecha", "when"],
                   [
                     <span key="i" aria-hidden className={`size-2.5 rounded-full ${category ? CATEGORY_DOT[category.color] : "bg-ink-3"}`} />,
@@ -304,9 +305,9 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
           ) : (
             <>
               <div className="flex flex-wrap gap-x-2">
-                <Chip label={`Persona: ${person?.displayName ?? "Alguien"}. Cambiar`} onClick={() => setPicker("person")}>
-                  <Avatar name={person?.displayName ?? "?"} size={30} />
-                  {person?.displayName}
+                <Chip label={`Persona: ${person ?? UNASSIGNED_LABEL}. Cambiar`} onClick={() => setPicker("person")}>
+                  <Avatar name={person} size={30} />
+                  {person ?? UNASSIGNED_LABEL}
                 </Chip>
                 <Chip label={`Cuándo: ${when ?? "sin fecha"}. Cambiar`} empty={!when} onClick={() => setPicker("when")}>
                   <CalendarDays aria-hidden size={16} />
@@ -378,7 +379,7 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
         <OptionsSheet
           title="Asignada a"
           value={fields.assigneeId}
-          options={ctx.members.map((m) => ({ value: m.userId, label: m.displayName, leading: <Avatar name={m.displayName} size={30} /> }))}
+          options={assigneeOptions(ctx.members)}
           onPick={(assigneeId) => set({ assigneeId })}
           onClose={() => setPicker(null)}
         />

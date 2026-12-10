@@ -3,6 +3,7 @@
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { Check, Plus } from "lucide-react";
 import { createCategory } from "@/app/actions/categories";
+import { Avatar, UNASSIGNED_LABEL } from "@/components/Avatar";
 import { Sheet } from "@/components/Sheet";
 import { Switch } from "@/components/Switch";
 import { focusRing, inputBase, labelClass, primaryButtonBase, secondaryButtonClass } from "@/components/ui";
@@ -30,6 +31,14 @@ export function remindLabel(minutes: number | null): string {
 }
 
 type Option<T> = { value: T; label: string; leading?: ReactNode };
+
+/** «Asignada a»: the group's members, then «Sin asignar» (null). */
+export function assigneeOptions(members: { userId: string; displayName: string }[]): Option<string | null>[] {
+  return [
+    ...members.map((m) => ({ value: m.userId, label: m.displayName, leading: <Avatar name={m.displayName} size={30} /> })),
+    { value: null, label: UNASSIGNED_LABEL, leading: <Avatar name={null} size={30} /> },
+  ];
+}
 
 /** A sheet with a list of options; picking one saves it and closes. `children` go below the list. */
 export function OptionsSheet<T>({

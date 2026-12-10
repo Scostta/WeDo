@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ListFilter, X } from "lucide-react";
 import { CATEGORY_CHIP } from "@/lib/colors";
-import { activeFilterCount, countByCategory, DEFAULT_FILTERS, type Filters } from "@/lib/board";
+import { activeFilterCount, countByCategory, DEFAULT_FILTERS, UNASSIGNED, type Filters } from "@/lib/board";
+import { UNASSIGNED_LABEL } from "@/components/Avatar";
 import { segmentClass, segmentGroupClass } from "@/components/segmented";
 import { focusRing, textButtonBase } from "@/components/ui";
 import { CategorySheet } from "./CategorySheet";
@@ -23,7 +24,7 @@ export function BoardControls() {
   if (filters.person !== "all" && filters.person !== "me") {
     chips.push({
       key: "person",
-      label: memberName(filters.person),
+      label: filters.person === UNASSIGNED ? UNASSIGNED_LABEL : memberName(filters.person),
       className: "border border-border bg-surface text-ink",
       remove: () => set({ person: "all" }),
     });

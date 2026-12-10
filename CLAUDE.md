@@ -85,7 +85,7 @@ docs/
 - `group_members` (group, user, role: `admin` | `member`, display_name, joined_at: vacío = participante libre que aún no ha entrado; nombres únicos en el grupo sin tildes ni mayúsculas)
 - `device_links` (user, code_hash = sha256 del código, used_at, created): códigos de un uso para abrir la cuenta en otro dispositivo; caducan a los 10 min de `created` (reloj de PocketBase). Sin acceso por API.
 - `categories` (group, name, color: uno de los 12 de `CATEGORY_COLORS` en `lib/colors.ts`, position)
-- `tasks` (group, title, assignee, category vacía = sin categoría, due_at vacío, all_day, repeat_rule vacío, remind_minutes (-1 = sin aviso), done_at vacío, position, created_by, repeat_of, created)
+- `tasks` (group, title, assignee vacío = sin asignar, category vacía = sin categoría, due_at vacío, all_day, repeat_rule vacío, remind_minutes (-1 = sin aviso), done_at vacío, position, created_by, repeat_of, created)
 - `task_steps` (task, text, done, position)
 - `task_comments` (task, user, body, created)
 - `notifications` (user, group, type, task, payload json, read_at, responded_at, pushed_at, dedupe_key único si no está vacío, created)
@@ -97,6 +97,7 @@ docs/
 Reglas:
 - **Reglas de API**: solo los miembros de un grupo leen y escriben sus datos. Grupos y membresías los crea la cuenta de servicio. Cada usuario ve solo sus notificaciones, suscripciones y preferencias. El hook de `tasks` exige que la persona asignada sea del grupo y que la categoría sea del mismo grupo.
 - Si se borra una categoría, sus tareas quedan con `category` vacía ("Sin categoría").
+- Una tarea puede quedarse **sin asignar** (`assignee` vacío; en la app `assigneeId: null`): avatar discontinuo con icono de persona, opción «Sin asignar» al final de «Asignada a» y en Filtros › Persona. Quien la completa **se la queda** (hook de `tasks`) y se lleva sus puntos. No avisa a nadie al crearla; sus recordatorios van a quien la creó y no cuenta en el resumen diario de nadie.
 - Una tarea está **vencida** si no está hecha y `due_at` ya pasó; una de **todo el día** no vence hasta que acaba su día (Europe/Madrid). La regla vive en `isOverdue` (`lib/dates`): úsala, no la reescribas.
 - `repeat_rule`: solo `daily | weekly | monthly` (texto simple, sin RRULE). Al completar una tarea que se repite, se crea la siguiente.
 - **Premios y puntos**: especificación completa en `docs/premios.md` (colecciones `rewards`, `point_events`, `reward_redemptions`; `tasks.points`, `groups.confirm_points`). El saldo es la suma de `point_events` y solo lo escriben hooks y rutas.
@@ -146,7 +147,7 @@ Diseño de referencia: **`docs/design/`** (capturas de las 15 pantallas en `pant
 - El botón **+** abre una hoja con un campo de texto y un micro dentro. Mantener pulsado el **+** va directo a dictar.
 - **Voz**: Web Speech API (`webkitSpeechRecognition`, `lang="es-ES"`). Si no está disponible o falla (comprobarlo en un iPhone con la app instalada), el micro se oculta y queda el texto. No montar transcripción en servidor salvo que se pida.
 - **Parser** (`lib/parse`): funciones puras y deterministas, sin IA. De "Patricia pan y fruta mañana 19h" saca:
-  - **persona**: coincidencia con los `display_name` del grupo, sin tildes ni mayúsculas;
+  - **persona**: coincidencia con los `display_name` del grupo, sin tildes ni mayúsculas; «sin asignar», «quien pueda» o «cualquiera» la dejan sin nadie; si no nombra a nadie, para mí;
   - **fecha y hora**: hoy, mañana, pasado, días de la semana, "a las X", "Xh", "por la tarde"…;
   - **aviso**: "avísame media hora antes";
   - **categoría**: palabras clave por categoría + el último uso;

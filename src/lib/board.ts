@@ -4,7 +4,8 @@ import { isOverdue } from "@/lib/dates";
 export type BoardTask = {
   id: string;
   title: string;
-  assigneeId: string;
+  /** null: unassigned («Sin asignar»). */
+  assigneeId: string | null;
   categoryId: string | null;
   dueAt: string | null;
   allDay: boolean;
@@ -18,12 +19,15 @@ export type BoardTask = {
 export type BoardCategory = { id: string; name: string; color: CategoryColor };
 
 export type Filters = {
-  /** "all", "me", or another member's user id. */
+  /** "all", "me", UNASSIGNED («Sin asignar») or another member's user id. */
   person: string;
   /** "all" or a category id. */
   category: string;
   status: "all" | "pending" | "done";
 };
+
+/** Person filter value for unassigned tasks. */
+export const UNASSIGNED = "none";
 
 export const DEFAULT_FILTERS: Filters = { person: "all", category: "all", status: "all" };
 
@@ -48,7 +52,7 @@ function byDone(a: BoardTask, b: BoardTask) {
 }
 
 export function matchesFilters(task: BoardTask, filters: Filters, me: string): boolean {
-  const person = filters.person === "me" ? me : filters.person;
+  const person = filters.person === "me" ? me : filters.person === UNASSIGNED ? null : filters.person;
   if (person !== "all" && task.assigneeId !== person) return false;
   if (filters.category !== "all" && task.categoryId !== filters.category) return false;
   if (filters.status === "pending" && task.doneAt) return false;

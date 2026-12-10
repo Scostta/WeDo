@@ -54,7 +54,7 @@ async function createDue(now: Date) {
         id: t.id,
         group: t.group,
         title: t.title,
-        assignee: t.assignee,
+        assignee: t.assignee || null,
         createdBy: t.created_by || null,
         dueAt: fromPbDate(t.due_at),
         allDay: t.all_day,

@@ -2,7 +2,7 @@
 
 import { forwardRef, type HTMLAttributes } from "react";
 import { Check, Clock, GripVertical } from "lucide-react";
-import { Avatar } from "@/components/Avatar";
+import { Avatar, UNASSIGNED_LABEL } from "@/components/Avatar";
 import { CategoryPill } from "@/components/CategoryPill";
 import { StretchedLink } from "@/components/StretchedLink";
 import { focusRing } from "@/components/ui";
@@ -14,7 +14,8 @@ import type { CategoryColor } from "@/lib/colors";
 
 type Props = {
   task: BoardTask;
-  assigneeName: string;
+  /** null: unassigned. */
+  assigneeName: string | null;
   /** Shown in the «Vencidas» block, where tasks are out of their category. */
   category?: BoardCategory | null;
   late: boolean;
@@ -120,7 +121,7 @@ export const TaskCard = forwardRef<HTMLDivElement, Props>(function TaskCard(
           </span>
         }
       </div>
-      <span role="img" aria-label={`Asignada a ${assigneeName}`}>
+      <span role="img" aria-label={assigneeName ? `Asignada a ${assigneeName}` : UNASSIGNED_LABEL}>
         <Avatar name={assigneeName} size={30} />
       </span>
     </div>

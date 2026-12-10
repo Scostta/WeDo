@@ -40,7 +40,7 @@ export async function moveTask(taskId: string, categoryId: string | null): Promi
 const patchSchema = z
   .object({
     title: z.string().trim().min(1).max(200),
-    assigneeId: id,
+    assigneeId: id.nullable(),
     categoryId: id.nullable(),
     dueAt: z.iso.datetime({ offset: true }).nullable(),
     allDay: z.boolean(),

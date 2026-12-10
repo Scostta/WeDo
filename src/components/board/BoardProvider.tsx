@@ -12,7 +12,7 @@ import {
 } from "react";
 import { moveTask, setTaskDone, type ActionResult } from "@/app/actions/tasks";
 import { Toast, useFlash } from "@/components/Toast";
-import { DEFAULT_FILTERS, NO_CATEGORY, type BoardTask, type Filters } from "@/lib/board";
+import { DEFAULT_FILTERS, NO_CATEGORY, UNASSIGNED, type BoardTask, type Filters } from "@/lib/board";
 import type { Member } from "@/lib/groups";
 import { useRealtimeRefresh } from "@/lib/realtime";
 import type { BoardData } from "@/lib/tasks";
@@ -119,7 +119,7 @@ export function BoardProvider({
     const effective: Filters = {
       ...filters,
       category: categoryIds.has(filters.category) ? filters.category : "all",
-      person: filters.person === "all" || filters.person === "me" || names.has(filters.person) ? filters.person : "all",
+      person: ["all", "me", UNASSIGNED].includes(filters.person) || names.has(filters.person) ? filters.person : "all",
     };
 
     return {
@@ -134,9 +134,11 @@ export function BoardProvider({
       toggleDone: (task) => {
         const done = !task.doneAt;
         if (done) {
-          const points = completedToast(task.points, task.assigneeId, me, names.get(task.assigneeId) ?? "Alguien", group.confirmPoints);
+          // Nobody's task: it becomes mine (pb_hooks), and so do its points.
+          const taker = task.assigneeId ?? me;
+          const points = completedToast(task.points, taker, me, names.get(taker) ?? "Alguien", group.confirmPoints);
           // My last pending task: a bigger celebration.
-          const lastOfMine = task.assigneeId === me && !tasks.some((t) => !t.doneAt && t.assigneeId === me && t.id !== task.id);
+          const lastOfMine = taker === me && !tasks.some((t) => !t.doneAt && t.assigneeId === me && t.id !== task.id);
           setEarned(lastOfMine ? `¡Has terminado todas tus tareas! ${points}` : points);
           if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
             navigator.vibrate?.(12);
@@ -154,7 +156,8 @@ export function BoardProvider({
             }
           }
         }
-        run({ id: task.id, patch: { doneAt: done ? new Date().toISOString() : null } }, () =>
+        const patch = done ? { doneAt: new Date().toISOString(), assigneeId: task.assigneeId ?? me } : { doneAt: null };
+        run({ id: task.id, patch }, () =>
           setTaskDone(task.id, done),
         );
       },

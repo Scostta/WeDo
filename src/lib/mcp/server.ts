@@ -13,7 +13,7 @@ import { balanceOf, isPoints, pointsLabel, type Points } from "@/lib/points";
 import { isForMe, progress, weekPoints } from "@/lib/rewards";
 import { getBoardData, getSummaryData, getTaskDetail } from "@/lib/tasks";
 import { isDay, weekStart } from "@/lib/timeline";
-import { filterTasks, findByName, taskView, type TaskFilter } from "./format";
+import { filterTasks, findAssignee, findByName, isNobody, NOBODY, taskView, type TaskFilter } from "./format";
 
 /**
  * WeDo's MCP server for Claude: one per request (stateless), acting as the
@@ -77,7 +77,8 @@ async function pickGroup(ctx: Ctx, query: string | undefined) {
 }
 
 const people = (members: Member[]) => members.map((m) => ({ id: m.userId, name: m.displayName }));
-const nameOf = (members: Member[]) => (userId: string) => members.find((m) => m.userId === userId)?.displayName ?? "Someone";
+const nameOf = (members: Member[]) => (userId: string | null) =>
+  userId ? (members.find((m) => m.userId === userId)?.displayName ?? "Someone") : `${NOBODY} (unassigned: whoever completes it takes it)`;
 
 async function myBalance(pb: PocketBase, groupId: string) {
   const events = await pb.collection("point_events").getFullList<Pick<PointEventRecord, "delta" | "reason" | "created">>({
@@ -99,7 +100,7 @@ const view = (t: TaskRecord, board: Awaited<ReturnType<typeof getBoardData>>, ct
     {
       id: t.id,
       title: t.title,
-      assigneeId: t.assignee,
+      assigneeId: t.assignee || null,
       categoryId: t.category || null,
       dueAt: fromPbDate(t.due_at),
       allDay: t.all_day,
@@ -154,7 +155,11 @@ export function createWedoServer(ctx: Ctx): McpServer {
       inputSchema: {
         group: groupArg,
         status: z.enum(["pending", "done", "overdue", "all"]).default("pending"),
-        assignee: z.string().max(60).optional().describe('"me", a person\'s name, or omit for everyone.'),
+        assignee: z
+          .string()
+          .max(60)
+          .optional()
+          .describe('"me", a person\'s name, "nobody" for unassigned tasks, or omit for everyone.'),
         when: z.enum(["any", "today", "tomorrow", "this_week", "no_date"]).default("any"),
         category: z.string().max(60).optional().describe("Category name."),
         limit: z.number().int().min(1).max(100).default(50),
@@ -166,7 +171,8 @@ export function createWedoServer(ctx: Ctx): McpServer {
       if (!g.ok) return fail(g.error);
       const board = await getBoardData(g.item.id, ctx.pb);
       let assigneeId: string | null = null;
-      if (assignee && assignee.toLowerCase() !== "me") {
+      if (assignee && isNobody(assignee)) assigneeId = NOBODY;
+      else if (assignee && assignee.toLowerCase() !== "me") {
         const who = findByName(people(board.members), assignee, "people");
         if (!who.ok) return fail(who.error);
         assigneeId = who.item.id;
@@ -301,7 +307,13 @@ export function createWedoServer(ctx: Ctx): McpServer {
       inputSchema: {
         group: groupArg,
         text: z.string().trim().min(1).max(300).describe("The task in the person's words."),
-        assignee: z.string().max(60).optional().describe("A person's name (overrides the text). Default: whoever the text names, else me."),
+        assignee: z
+          .string()
+          .max(60)
+          .optional()
+          .describe(
+            'A person\'s name, or "nobody" to leave it unassigned (overrides the text; «sin asignar» in the text works too). Default: whoever the text names, else me.',
+          ),
         due_at: z.string().datetime({ offset: true }).optional().describe("ISO date-time (overrides the text)."),
         all_day: z.boolean().optional(),
         category: z.string().max(60).optional().describe("An existing category name (overrides the text)."),
@@ -345,9 +357,9 @@ export function createWedoServer(ctx: Ctx): McpServer {
         points: parsed.points,
       };
       if (assignee) {
-        const who = findByName(people(board.members), assignee, "people");
+        const who = findAssignee(people(board.members), assignee);
         if (!who.ok) return fail(who.error);
-        fields.assigneeId = who.item.id;
+        fields.assigneeId = who.item?.id ?? null;
       }
       if (category) {
         const c = findByName(board.categories, category, "categories");
@@ -373,7 +385,8 @@ export function createWedoServer(ctx: Ctx): McpServer {
       const after = await setTaskDoneAs(ctx, task.id, done);
       const groups = await myGroups(ctx.pb, ctx.userId);
       const confirm = groups.find((gr) => gr.id === task.group)?.confirmPoints ?? false;
-      const who = nameOf(board.members)(task.assignee);
+      // Completing an unassigned task takes it: the points go to whoever has it now.
+      const who = nameOf(board.members)(after.assignee || null);
       const points = pointsLabel(task.points || 1);
       return ok({
         task: view(after, board, ctx),
@@ -392,7 +405,8 @@ export function createWedoServer(ctx: Ctx): McpServer {
     "complete_task",
     {
       title: "Completar tarea",
-      description: "Marks a task as done: its points go to its assignee (if the group confirms tasks, once someone else confirms). A repeating task creates its next occurrence.",
+      description:
+        "Marks a task as done: its points go to its assignee (an unassigned task becomes the person's own; if the group confirms tasks, once someone else confirms). A repeating task creates its next occurrence.",
       inputSchema: { task_id: taskIdArg },
       annotations: { ...WRITE, idempotentHint: true },
     },
@@ -418,7 +432,7 @@ export function createWedoServer(ctx: Ctx): McpServer {
       inputSchema: {
         task_id: taskIdArg,
         title: z.string().trim().min(1).max(200).optional(),
-        assignee: z.string().max(60).optional().describe("A person's name."),
+        assignee: z.string().max(60).optional().describe('A person\'s name, or "nobody" to unassign it.'),
         due_at: z.union([z.string().datetime({ offset: true }), z.literal("none")]).optional().describe('ISO date-time, or "none" to remove the date.'),
         all_day: z.boolean().optional(),
         category: z.string().max(60).optional().describe('A category name, or "none".'),
@@ -433,9 +447,9 @@ export function createWedoServer(ctx: Ctx): McpServer {
         const patch: Partial<TaskFields> = {};
         if (title) patch.title = title;
         if (assignee) {
-          const who = findByName(people(board.members), assignee, "people");
+          const who = findAssignee(people(board.members), assignee);
           if (!who.ok) return fail(who.error);
-          patch.assigneeId = who.item.id;
+          patch.assigneeId = who.item?.id ?? null;
         }
         if (due_at) patch.dueAt = due_at === "none" ? null : new Date(due_at).toISOString();
         if (all_day !== undefined) patch.allDay = all_day;

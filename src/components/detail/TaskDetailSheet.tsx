@@ -15,7 +15,7 @@ import {
   type ActionResult,
   type TaskPatch,
 } from "@/app/actions/tasks";
-import { Avatar } from "@/components/Avatar";
+import { Avatar, UNASSIGNED_LABEL } from "@/components/Avatar";
 import { CategoryPill } from "@/components/CategoryPill";
 import { Sheet } from "@/components/Sheet";
 import { focusRing, inputBase, sheetLabelClass } from "@/components/ui";
@@ -25,7 +25,7 @@ import type { Member } from "@/lib/groups";
 import { useRealtimeRefresh } from "@/lib/realtime";
 import type { RepeatRule } from "@/lib/recurrence";
 import type { TaskDetail } from "@/lib/tasks";
-import { CategoryPickerSheet, OptionsSheet, REMIND_OPTIONS, remindLabel, REPEAT_LABEL, WhenSheet } from "./pickers";
+import { assigneeOptions, CategoryPickerSheet, OptionsSheet, REMIND_OPTIONS, remindLabel, REPEAT_LABEL, WhenSheet } from "./pickers";
 import { PointsStar } from "@/components/Points";
 import { completedToast, POINTS, POINTS_NAME, pointsLabel, type Points } from "@/lib/points";
 import { Burst } from "@/components/Celebration";
@@ -163,7 +163,7 @@ export function TaskDetailSheet({
 
   const save = (patch: Partial<TaskDetail>, server: TaskPatch) => run(patch, () => updateTask(task.id, server));
 
-  const assignee = members.find((m) => m.userId === task.assigneeId);
+  const assignee = task.assigneeId ? (members.find((m) => m.userId === task.assigneeId)?.displayName ?? "Alguien") : null;
   // Categories created from «Mover a…» show up before the screen refreshes.
   const allCategories = [...categories, ...created.filter((c) => !categories.some((x) => x.id === c.id))];
   const category = allCategories.find((c) => c.id === task.categoryId) ?? null;
@@ -215,14 +215,19 @@ export function TaskDetailSheet({
         aria-pressed={done}
         onClick={() => {
           if (!done) {
-            setEarned(completedToast(task.points, task.assigneeId, me, name(task.assigneeId), confirmPoints));
+            // Nobody's task: it becomes mine (pb_hooks), and so do its points.
+            const taker = task.assigneeId ?? me;
+            setEarned(completedToast(task.points, taker, me, name(taker), confirmPoints));
             if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
               navigator.vibrate?.(12);
               setCelebrating(true);
               setTimeout(() => setCelebrating(false), 900);
             }
           }
-          run({ doneAt: done ? null : new Date().toISOString() }, () => setTaskDone(task.id, !done));
+          run(
+            done ? { doneAt: null } : { doneAt: new Date().toISOString(), assigneeId: task.assigneeId ?? me },
+            () => setTaskDone(task.id, !done),
+          );
         }}
         className={`flex h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors duration-200 ${
           done ? "border-primary bg-primary text-white" : "border-border bg-surface text-ink"
@@ -267,8 +272,8 @@ export function TaskDetailSheet({
 
         <div className={card}>
           <Row label="Asignada a" disabled={done} onClick={() => setPicker("assignee")}>
-            <Avatar name={assignee?.displayName ?? "?"} size={30} />
-            <span className="truncate">{assignee?.displayName ?? "Alguien"}</span>
+            <Avatar name={assignee} size={30} />
+            <span className="truncate">{assignee ?? UNASSIGNED_LABEL}</span>
           </Row>
           <Row label="Cuándo" onClick={() => setPicker("when")}>
             <span className={late ? "font-semibold text-danger" : ""}>{when ?? "Sin fecha"}</span>
@@ -458,7 +463,7 @@ export function TaskDetailSheet({
         <OptionsSheet
           title="Asignada a"
           value={task.assigneeId}
-          options={members.map((m) => ({ value: m.userId, label: m.displayName, leading: <Avatar name={m.displayName} size={30} /> }))}
+          options={assigneeOptions(members)}
           onPick={(assigneeId) => save({ assigneeId }, { assigneeId })}
           onClose={() => setPicker(null)}
         />

@@ -26,7 +26,8 @@ export type Span = { start: number; end: number; kind: SpanKind };
 
 export type ParsedTask = {
   title: string;
-  assigneeId: string;
+  /** null: unassigned («sin asignar», «quien pueda», «cualquiera»); nobody named: me. */
+  assigneeId: string | null;
   dueAt: string | null;
   allDay: boolean;
   categoryId: string | null;
@@ -282,7 +283,8 @@ function parseDate(c: Cursor, today: string, todayIso: number): string | null {
 
 const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-function parsePerson(c: Cursor, members: ParseMember[], me: string): string | null {
+/** A member's id, null for «sin asignar» / «quien pueda» / «cualquiera», undefined if nobody is named. */
+function parsePerson(c: Cursor, members: ParseMember[], me: string): string | null | undefined {
   const candidates = members
     .flatMap((m) => {
       // Names go into a regex: «Pepe :)» must not break quick add for the whole group.
@@ -310,7 +312,8 @@ function parsePerson(c: Cursor, members: ParseMember[], me: string): string | nu
     }
   }
   if (c.take(words(`para\\s+mi|me\\s+toca|yo`), "person")) return me;
-  return null;
+  if (c.take(words(`sin\\s+asignar|(?:para\\s+)?quien\\s+pueda|(?:para\\s+)?cualquiera`), "person")) return null;
+  return undefined;
 }
 
 const LEADING = new RegExp(
@@ -393,7 +396,7 @@ export function parseQuickAdd(text: string, ctx: ParseContext): ParsedTask {
 
   return {
     title,
-    assigneeId: person ?? ctx.me,
+    assigneeId: person === undefined ? ctx.me : person,
     dueAt,
     allDay,
     categoryId: guessCategory(title, ctx.categories, ctx.history ?? []),

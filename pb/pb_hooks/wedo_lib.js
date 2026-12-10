@@ -192,6 +192,8 @@ function othersInGroup(app, groupId, userId) {
 function awardTask(app, task) {
   const group = app.findRecordById("groups", task.getString("group"));
   const assignee = task.getString("assignee");
+  // Only the service account can complete a task nobody has: no one to give points to.
+  if (!assignee) return;
   if (group.getBool("confirm_points")) {
     notify(
       app,

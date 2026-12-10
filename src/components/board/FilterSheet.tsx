@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { Check, Pencil, Users } from "lucide-react";
-import { Avatar } from "@/components/Avatar";
+import { Avatar, UNASSIGNED_LABEL } from "@/components/Avatar";
 import { Sheet } from "@/components/Sheet";
 import { segmentClass, segmentGroupClass } from "@/components/segmented";
 import { focusRing, primaryButtonBase, secondaryButtonClass, sheetLabelClass, textButtonBase, textButtonClass } from "@/components/ui";
-import { DEFAULT_FILTERS, type Filters } from "@/lib/board";
+import { DEFAULT_FILTERS, UNASSIGNED, type Filters } from "@/lib/board";
 import { CATEGORY_CHIP, CATEGORY_DOT } from "@/lib/colors";
 import { useBoard } from "./BoardProvider";
 
@@ -81,6 +81,15 @@ export function FilterSheet({ onClose, onEditCategories }: { onClose: () => void
                 <span className="max-w-full truncate px-1">{m.displayName}</span>
               </button>
             ))}
+            <button
+              type="button"
+              aria-pressed={draft.person === UNASSIGNED}
+              onClick={() => set({ person: UNASSIGNED })}
+              className={tile(draft.person === UNASSIGNED)}
+            >
+              <Avatar name={null} size={36} />
+              <span className="max-w-full truncate px-1">{UNASSIGNED_LABEL}</span>
+            </button>
           </div>
         </fieldset>
 

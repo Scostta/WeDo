@@ -39,6 +39,23 @@ describe("notifications when a task changes", () => {
     expect(taskChangeDrafts({ before: task(), after: task({ title: "Otra" }), actor: ana, members })).toEqual([]);
   });
 
+  it("an unassigned task tells nobody; completing it tells its creator, not who took it", () => {
+    expect(taskChangeDrafts({ before: null, after: task({ assignee: null }), actor: ana, members })).toEqual([]);
+    // pb_hooks gives it to whoever completes it (Carlos).
+    const drafts = taskChangeDrafts({
+      before: task({ assignee: null }),
+      after: task({ assignee: "carlos", doneAt: "2026-12-04T10:00:00.000Z" }),
+      actor: carlos,
+      members,
+    });
+    expect(who(drafts, "assigned")).toEqual([]);
+    expect(who(drafts, "done")).toEqual(["ana"]);
+  });
+
+  it("unassigning a task tells nobody", () => {
+    expect(taskChangeDrafts({ before: task(), after: task({ assignee: null }), actor: ana, members })).toEqual([]);
+  });
+
   it("the next occurrence of a repeating task is not a new assignment", () => {
     expect(taskChangeDrafts({ before: null, after: task({ repeatOf: "t0" }), actor: ana, members })).toEqual([]);
   });
@@ -75,6 +92,11 @@ describe("notifications for a comment", () => {
     const drafts = commentDrafts({ task: task({ assignee: "carlos" }), actor: bea, body: "Ya voy yo", members });
     expect(who(drafts, "comment")).toEqual(["ana", "carlos"]);
     expect(drafts[0]?.payload.comment).toBe("Ya voy yo");
+  });
+
+  it("a comment on an unassigned task tells its creator", () => {
+    const drafts = commentDrafts({ task: task({ assignee: null }), actor: bea, body: "Lo hago yo", members });
+    expect(who(drafts, "comment")).toEqual(["ana"]);
   });
 
   it("shortens long comments to 140 characters", () => {

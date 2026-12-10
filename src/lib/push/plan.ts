@@ -12,7 +12,8 @@ export type TickTask = {
   id: string;
   group: string;
   title: string;
-  assignee: string;
+  /** null: unassigned (its reminders go to whoever created it). */
+  assignee: string | null;
   createdBy: string | null;
   dueAt: string | null;
   allDay: boolean;
@@ -73,7 +74,7 @@ export function plannedDigests(now: Date, tasks: TickTask[], digestOff: Set<stri
 
   const counts = new Map<string, { today: number; overdue: number }>();
   for (const t of tasks) {
-    if (t.doneAt || !t.dueAt) continue;
+    if (t.doneAt || !t.dueAt || !t.assignee) continue;
     const c = counts.get(t.assignee) ?? { today: 0, overdue: 0 };
     // Each task counts once: one due earlier today is already overdue.
     if (isOverdue(t, now)) c.overdue++;

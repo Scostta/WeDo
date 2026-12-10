@@ -71,6 +71,12 @@ describe("the every-minute clock", () => {
     expect(plan(new Date("2026-12-05T07:59:00Z")).filter((n) => n.type === "daily_digest")).toEqual([]);
   });
 
+  it("an unassigned task reminds its creator and counts in nobody's digest", () => {
+    const nobodys = task("de-nadie", { assignee: null, createdBy: "ana", dueAt: "2026-12-04T09:20:00Z", remindMinutes: 30 });
+    const planned = planTick({ now: NOW, tasks: [nobodys], isMember, digestOff: new Set(), existing: new Set() });
+    expect(planned.map((n) => `${n.type}:${n.user}`)).toEqual(["reminder:ana"]);
+  });
+
   it("counts overdue tasks in the digest", () => {
     const digests = plan(NOW, new Set(), new Set()).filter((n) => n.type === "daily_digest");
     expect(digests.find((n) => n.user === "carlos")?.payload).toMatchObject({ today: 0, overdue: 1 });

@@ -17,7 +17,8 @@ export type Actor = { pb: PocketBase; userId: string };
 
 export type TaskFields = {
   title: string;
-  assigneeId: string;
+  /** null: unassigned («Sin asignar»). */
+  assigneeId: string | null;
   categoryId: string | null;
   dueAt: string | null;
   allDay: boolean;
@@ -35,12 +36,12 @@ async function notifySafely(work: () => Promise<void>, what: string) {
   }
 }
 
-/** A new task in a group; its assignee (if not me) is told. */
+/** A new task in a group; its assignee (if any, and not me) is told. */
 export async function createTaskAs({ pb, userId }: Actor, groupId: string, t: TaskFields): Promise<TaskRecord> {
   const created = await pb.collection("tasks").create<TaskRecord>({
     group: groupId,
     title: t.title,
-    assignee: t.assigneeId,
+    assignee: t.assigneeId ?? "",
     category: t.categoryId ?? "",
     due_at: toPbDate(t.dueAt),
     all_day: t.allDay,
@@ -49,7 +50,7 @@ export async function createTaskAs({ pb, userId }: Actor, groupId: string, t: Ta
     points: t.points,
     created_by: userId,
   });
-  if (created.assignee !== userId) {
+  if (created.assignee && created.assignee !== userId) {
     await notifySafely(async () => {
       const { members, actorName } = await groupContext(pb, groupId, userId);
       await saveDrafts(
@@ -121,7 +122,8 @@ async function createNextOccurrence(pb: PocketBase, task: TaskRecord, userId: st
 
 /**
  * Marks a task done (now) or pending again. A repeating task spawns its next
- * occurrence; completing it tells whoever takes part. Points: pb_hooks.
+ * occurrence; completing it tells whoever takes part. Points: pb_hooks
+ * (an unassigned task becomes mine when I complete it).
  */
 export async function setTaskDoneAs({ pb, userId }: Actor, taskId: string, done: boolean): Promise<TaskRecord> {
   const before = await pb.collection("tasks").getOne<TaskRecord>(taskId);
@@ -151,7 +153,7 @@ export async function setTaskDoneAs({ pb, userId }: Actor, taskId: string, done:
 export async function updateTaskAs({ pb, userId }: Actor, taskId: string, p: Partial<TaskFields>): Promise<TaskRecord> {
   const body: Record<string, unknown> = {};
   if (p.title !== undefined) body.title = p.title;
-  if (p.assigneeId !== undefined) body.assignee = p.assigneeId;
+  if (p.assigneeId !== undefined) body.assignee = p.assigneeId ?? "";
   if (p.categoryId !== undefined) body.category = p.categoryId ?? "";
   if (p.dueAt !== undefined) body.due_at = toPbDate(p.dueAt);
   if (p.allDay !== undefined) body.all_day = p.allDay;

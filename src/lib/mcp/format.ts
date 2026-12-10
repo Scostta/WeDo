@@ -32,9 +32,25 @@ export function findByName<T extends Named>(list: T[], query: string, what: stri
   };
 }
 
+/** How Claude says «nobody» (an unassigned task), in either language. */
+export const NOBODY = "nobody";
+
+export function isNobody(query: string): boolean {
+  return ["nobody", "no one", "none", "unassigned", "nadie", "sin asignar", "ninguno"].includes(fold(query).trim());
+}
+
+/**
+ * The assignee a tool was given: a member (by name or id), null for «nobody»,
+ * or the error to explain.
+ */
+export function findAssignee<T extends Named>(people: T[], query: string): Match<T | null> {
+  if (isNobody(query)) return { ok: true, item: null };
+  return findByName(people, query, "people");
+}
+
 export type TaskFilter = {
   status: "pending" | "done" | "overdue" | "all";
-  /** A user id, or null for anyone. */
+  /** A user id, NOBODY for unassigned tasks, or null for anyone. */
   assigneeId: string | null;
   when: "any" | "today" | "tomorrow" | "this_week" | "no_date";
   categoryId: string | null;
@@ -57,7 +73,7 @@ export function filterTasks<T extends Pick<BoardTask, "doneAt" | "dueAt" | "allD
       if (f.status === "pending" && t.doneAt) return false;
       if (f.status === "done" && !t.doneAt) return false;
       if (f.status === "overdue" && !isOverdue(t, now)) return false;
-      if (f.assigneeId && t.assigneeId !== f.assigneeId) return false;
+      if (f.assigneeId === NOBODY ? t.assigneeId !== null : f.assigneeId && t.assigneeId !== f.assigneeId) return false;
       if (f.categoryId && t.categoryId !== f.categoryId) return false;
       const d = day(t);
       if (f.when === "today" && d !== today) return false;
@@ -73,7 +89,7 @@ export function filterTasks<T extends Pick<BoardTask, "doneAt" | "dueAt" | "allD
 export function taskView(
   t: Pick<BoardTask, "id" | "title" | "assigneeId" | "categoryId" | "dueAt" | "allDay" | "doneAt" | "points"> &
     Partial<Pick<BoardTask, "stepsDone" | "stepsTotal">>,
-  ctx: { name: (userId: string) => string; categories: BoardCategory[]; me: string; now: Date },
+  ctx: { name: (userId: string | null) => string; categories: BoardCategory[]; me: string; now: Date },
 ) {
   return {
     id: t.id,

@@ -341,6 +341,41 @@ test("quick add: a typed phrase becomes editable chips and a task", async ({ pag
   await deleteTask(page, title);
 });
 
+test("unassigned: created with «sin asignar», filtered, and whoever completes it takes it", async ({ page }) => {
+  const title = "Regar el huerto";
+  const start = await myPoints(page);
+  await page.getByRole("button", { name: /^Añadir tarea/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Nueva tarea" });
+  await sheet.getByLabel("Qué hay que hacer").fill("Regar el huerto sin asignar");
+  await expect(sheet.getByRole("button", { name: "Persona: Sin asignar. Cambiar" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Crear tarea" }).click();
+  await expect(sheet).toBeHidden();
+
+  const none = section(page, "Sin categoría");
+  const card = none.getByRole("listitem").filter({ has: taskLink(page, title) });
+  await expect(card.getByRole("img", { name: "Sin asignar" })).toBeVisible();
+
+  // Filtros › Persona › Sin asignar: only tasks nobody has.
+  await page.getByRole("button", { name: "Filtros", exact: true }).click();
+  const filters = page.getByRole("dialog", { name: "Filtros" });
+  await filters.getByRole("button", { name: "Sin asignar" }).click();
+  await filters.getByRole("button", { name: "Aplicar filtros" }).click();
+  await expect(taskLink(page, title)).toBeVisible();
+  await expect(taskLink(page, "Llamar al fontanero")).toHaveCount(0);
+  await page.getByRole("button", { name: "Quitar filtro Sin asignar" }).click();
+
+  // Completing it makes it mine, with its point.
+  await none.getByRole("button", doneButton(title)).click();
+  await expect(pointsToast(page, "+1 para ti")).toBeVisible();
+  await expect(balancePill(page)).toHaveAccessibleName(`Tus puntos en Casa: ${start + 1}`);
+  await none.getByRole("button", { name: /^\d+ hechas?$/ }).click();
+  await none.getByRole("button", pendingButton(title)).click();
+  await expect(balancePill(page)).toHaveAccessibleName(`Tus puntos en Casa: ${start}`);
+  await expect(card.getByRole("img", { name: /^Asignada a / })).toBeVisible();
+
+  await deleteTask(page, title);
+});
+
 /** My points in «Casa», as the header pill says them. */
 const balancePill = (page: Page) => page.getByRole("banner").getByRole("link", { name: /^Tus puntos en Casa: -?\d+$/ });
 async function myPoints(page: Page) {

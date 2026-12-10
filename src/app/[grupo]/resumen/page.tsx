@@ -237,7 +237,7 @@ async function Summary({ params: route, searchParams }: Props) {
               {recap.missing.map((t) => (
                 <li key={t.id} className="border-divider not-first:border-t">
                   <Link href={groupPath(active.id, `/tareas?tarea=${t.id}`)} className={`flex min-h-12 items-center gap-2.5 px-3.5 py-2 ${focusRing}`}>
-                    <Avatar name={name(t.assigneeId)} size={24} />
+                    <Avatar name={t.assigneeId ? name(t.assigneeId) : null} size={24} />
                     <span className="flex-1 text-sm text-ink">{t.title}</span>
                     {isOverdue(t, now) ? (
                       <span className="rounded-full bg-danger-bg px-2 py-0.5 text-xs font-semibold text-danger">Vencida</span>

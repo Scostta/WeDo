@@ -100,6 +100,29 @@ describe("parseQuickAdd — people", () => {
     expect(r.assigneeId).toBe(M);
     expect(r.title).toContain("limpiar el baño");
   });
+
+  it("«sin asignar», «quien pueda» or «cualquiera» leave it for nobody", () => {
+    expect(parse("Regar las plantas mañana sin asignar")).toMatchObject({
+      assigneeId: null,
+      title: "Regar las plantas",
+      dueAt: "2026-12-03T23:00:00.000Z",
+      allDay: true,
+    });
+    expect(parse("Sacar la basura esta noche, quien pueda")).toMatchObject({ assigneeId: null, title: "Sacar la basura" });
+    expect(parse("cualquiera: comprar leche")).toMatchObject({ assigneeId: null, title: "Comprar leche" });
+    expect(parse("Que lo haga cualquiera, fregar los platos").assigneeId).toBeNull();
+  });
+
+  it("a name wins over «cualquiera»", () => {
+    expect(parse("Marcos o cualquiera bajar la basura").assigneeId).toBe(M);
+  });
+
+  it("marks «sin asignar» as the person part", () => {
+    const text = "Regar las plantas sin asignar";
+    const r = parse(text);
+    const span = r.spans.find((s) => s.kind === "person")!;
+    expect(text.slice(span.start, span.end)).toBe("sin asignar");
+  });
 });
 
 describe("parseQuickAdd — dates", () => {

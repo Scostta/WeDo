@@ -31,7 +31,7 @@ Colecciones nuevas:
 
 ## Reglas de negocio (hooks y rutas en `pb/pb_hooks`)
 
-- **Tarea completada** (`done_at` pasa de vacío a fecha): si `confirm_points` está apagado, crea `point_events` +points para la persona asignada (o quien la marca). Si está encendido, no suma nada y avisa al resto para confirmar (ver abajo).
+- **Tarea completada** (`done_at` pasa de vacío a fecha): si `confirm_points` está apagado, crea `point_events` +points para la persona asignada. Una tarea sin asignar pasa a ser de quien la marca (el hook rellena `assignee`) y los puntos son suyos. Si está encendido, no suma nada y avisa al resto para confirmar (ver abajo).
 - **Tarea desmarcada**: crea un movimiento negativo que compense **exactamente** lo que sumó esa tarea (suma de sus eventos), nunca más.
 - Con la tarea hecha **no se pueden cambiar** `points` ni `assignee` (el hook lo rechaza; para cambiarlos, desmárcala).
 - Cada repetición de una tarea recurrente es su propio registro: suma por separado.

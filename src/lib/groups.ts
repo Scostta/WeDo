@@ -103,8 +103,10 @@ export async function getMembers(groupId: string, client?: PocketBase): Promise<
   const tasksBy = new Map<string, number>();
   const add = (map: Map<string, number>, id: string) => map.set(id, (map.get(id) ?? 0) + 1);
   for (const t of tasks) {
-    if (!t.done_at) add(pendingBy, t.assignee);
-    add(tasksBy, t.assignee);
+    if (t.assignee) {
+      if (!t.done_at) add(pendingBy, t.assignee);
+      add(tasksBy, t.assignee);
+    }
     if (t.created_by && t.created_by !== t.assignee) add(tasksBy, t.created_by);
   }
 

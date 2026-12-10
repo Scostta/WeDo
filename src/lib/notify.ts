@@ -10,7 +10,8 @@ export type TaskSnapshot = {
   id: string;
   group: string;
   title: string;
-  assignee: string;
+  /** null: unassigned. */
+  assignee: string | null;
   createdBy: string | null;
   dueAt: string | null;
   allDay: boolean;
@@ -51,7 +52,7 @@ export function taskChangeDrafts(input: {
   const to = (user: string | null) => user !== null && user !== actor.id && members.has(user);
 
   const newlyAssigned = before === null ? after.repeatOf === null : before.assignee !== after.assignee;
-  if (newlyAssigned && to(after.assignee)) {
+  if (newlyAssigned && after.assignee && to(after.assignee)) {
     drafts.push({ user: after.assignee, group: after.group, type: "assigned", task: after.id, payload: base(after, actor) });
   }
 

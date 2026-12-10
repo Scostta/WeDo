@@ -174,6 +174,23 @@ describe("points for tasks", () => {
     await carla.pb.collection("tasks").update(t.id, { points: 5 });
   });
 
+  it("an unassigned task becomes whoever completes it, with its points", async () => {
+    // Anyone in the group creates it, or leaves one of theirs unassigned.
+    const t = await bea.pb
+      .collection("tasks")
+      .create({ group: g, title: "Para quien pueda", created_by: bea.id, points: 3, remind_minutes: -1 });
+    expect(t.assignee).toBe("");
+    const other = await task(bea);
+    expect((await bea.pb.collection("tasks").update(other.id, { assignee: "" })).assignee).toBe("");
+
+    const start = await balance(carla);
+    expect((await done(carla, t.id)).assignee).toBe(carla.id);
+    expect(await balance(carla)).toBe(start + 3);
+    // Undoing takes the points back; it stays Carla's.
+    expect((await done(carla, t.id, false)).assignee).toBe(carla.id);
+    expect(await balance(carla)).toBe(start);
+  });
+
   it("deleting a done task keeps its points", async () => {
     const start = await balance(carla);
     const t = await task(carla, 5);

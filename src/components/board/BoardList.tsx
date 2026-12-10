@@ -60,7 +60,7 @@ function DraggableTask({ task, inOverdue }: { task: BoardTask; inOverdue: boolea
         ref={setNodeRef}
         {...listeners}
         task={task}
-        assigneeName={memberName(task.assigneeId)}
+        assigneeName={task.assigneeId ? memberName(task.assigneeId) : null}
         category={category}
         late={isOverdue(task, now)}
         now={now}
@@ -215,7 +215,7 @@ export function BoardList() {
         {active ? (
           <TaskCard
             task={active}
-            assigneeName={memberName(active.assigneeId)}
+            assigneeName={active.assigneeId ? memberName(active.assigneeId) : null}
             late={isOverdue(active, now)}
             now={now}
             overlay

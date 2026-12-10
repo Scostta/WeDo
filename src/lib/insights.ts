@@ -7,7 +7,8 @@ import { DAY_NAMES, localDay, shiftDays, weekDays } from "@/lib/timeline";
 export type SummaryTask = {
   id: string;
   title: string;
-  assigneeId: string;
+  /** null: unassigned. */
+  assigneeId: string | null;
   categoryId: string | null;
   dueAt: string | null;
   allDay: boolean;

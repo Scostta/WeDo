@@ -42,7 +42,7 @@ const Row = forwardRef<HTMLDivElement, RowProps>(function Row({ task, href, drag
       </span>
       <span aria-hidden className={`size-2 shrink-0 rounded-full ${late ? "bg-danger" : category ? CATEGORY_DOT[category.color] : "bg-ink-3"}`} />
       {href ? <StretchedLink href={href} title={task.title} className={titleClass} /> : <span className={titleClass}>{task.title}</span>}
-      <Avatar name={memberName(task.assigneeId)} size={24} />
+      <Avatar name={task.assigneeId ? memberName(task.assigneeId) : null} size={24} />
     </div>
   );
 });

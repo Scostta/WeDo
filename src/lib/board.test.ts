@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeFilterCount, buildSections, DEFAULT_FILTERS, type BoardCategory, type BoardTask } from "@/lib/board";
+import { activeFilterCount, buildSections, DEFAULT_FILTERS, UNASSIGNED, type BoardCategory, type BoardTask } from "@/lib/board";
 
 const now = new Date("2026-12-03T11:00:00Z");
 const ME = "me-id";
@@ -87,6 +87,16 @@ describe("buildSections", () => {
     const theirs = task({ assigneeId: OTHER });
     const [casa] = buildSections([mine, theirs], categories, { ...DEFAULT_FILTERS, person: OTHER }, ME, now);
     expect(ids(casa!.pending)).toEqual([theirs.id]);
+  });
+
+  it("filters unassigned tasks; «Mías» doesn't include them, «Todos» does", () => {
+    const mine = task({});
+    const nobodys = task({ assigneeId: null });
+    const only = (person: string) =>
+      ids(buildSections([mine, nobodys], categories, { ...DEFAULT_FILTERS, person }, ME, now)[0]!.pending);
+    expect(only(UNASSIGNED)).toEqual([nobodys.id]);
+    expect(only("me")).toEqual([mine.id]);
+    expect(only("all").sort()).toEqual([mine.id, nobodys.id].sort());
   });
 
   it("filters by category and hides the other sections and «Sin categoría»", () => {

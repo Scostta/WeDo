@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterTasks, findByName, taskView } from "./format";
+import { filterTasks, findAssignee, findByName, NOBODY, taskView } from "./format";
 
 // Thursday 3 December 2026, 12:00 in Madrid.
 const NOW = new Date("2026-12-03T11:00:00Z");
@@ -27,6 +27,11 @@ describe("finding by name", () => {
       error: "No people called «Marcos». Options: Patricia, Pablo, Lucía.",
     });
   });
+
+  it("an assignee can also be nobody, in English or Spanish", () => {
+    for (const q of ["nobody", "Nadie", "sin asignar", "unassigned"]) expect(findAssignee(people, q)).toEqual({ ok: true, item: null });
+    expect(findAssignee(people, "pablo")).toMatchObject({ ok: true, item: { id: "u-pab" } });
+  });
 });
 
 const task = (id: string, extra: Record<string, unknown>) => ({
@@ -50,18 +55,20 @@ describe("filtering tasks", () => {
     task("next-week", { dueAt: "2026-12-08T10:00:00Z" }),
     task("undated", {}),
     task("done", { dueAt: "2026-12-03T09:00:00Z", doneAt: "2026-12-03T09:30:00Z" }),
+    task("nobodys", { dueAt: "2026-12-10T10:00:00Z", assigneeId: null }),
   ];
   const ids = (f: Partial<Parameters<typeof filterTasks>[1]>) =>
     filterTasks(tasks, { status: "pending", assigneeId: null, when: "any", categoryId: null, ...f }, NOW).map((t) => t.id);
 
   it("pending, soonest first, undated last", () => {
-    expect(ids({})).toEqual(["yesterday", "today", "tomorrow", "sunday", "next-week", "undated"]);
+    expect(ids({})).toEqual(["yesterday", "today", "tomorrow", "sunday", "next-week", "nobodys", "undated"]);
   });
 
   it("by status, person, category and day", () => {
     expect(ids({ status: "done" })).toEqual(["done"]);
     expect(ids({ status: "overdue" })).toEqual(["yesterday"]);
     expect(ids({ assigneeId: "l" })).toEqual(["today"]);
+    expect(ids({ assigneeId: NOBODY })).toEqual(["nobodys"]);
     expect(ids({ categoryId: "casa" })).toEqual(["tomorrow"]);
     expect(ids({ when: "today" })).toEqual(["today"]);
     expect(ids({ when: "tomorrow" })).toEqual(["tomorrow"]);

@@ -30,6 +30,7 @@ export type CategoryRecord = Base & { group: string; name: string; color: string
 export type TaskRecord = Base & {
   group: string;
   title: string;
+  /** "" = unassigned («Sin asignar»). */
   assignee: string;
   category: string;
   due_at: string;

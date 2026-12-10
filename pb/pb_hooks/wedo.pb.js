@@ -8,8 +8,9 @@
  * Note: each handler runs in its own scope; nothing outside it is visible.
  */
 
-// A task's assignee is a member of its group, and its category belongs to the
-// same group (the old foreign keys). Runs on every save, from any client.
+// A task's assignee (if any: empty is «Sin asignar») is a member of its group,
+// and its category belongs to the same group (the old foreign keys). Runs on
+// every save, from any client.
 onRecordValidate((e) => {
   const task = e.record;
   const group = task.getString("group");
@@ -19,13 +20,13 @@ onRecordValidate((e) => {
   if (!points) task.set("points", 1);
   else if ([1, 3, 5].indexOf(points) < 0) throw new BadRequestError("Points must be 1, 3 or 5.");
 
-  try {
-    e.app.findFirstRecordByFilter("group_members", "group = {:group} && user = {:user}", {
-      group,
-      user: task.getString("assignee"),
-    });
-  } catch (_) {
-    throw new BadRequestError("The assignee isn't a member of the task's group.");
+  const assignee = task.getString("assignee");
+  if (assignee) {
+    try {
+      e.app.findFirstRecordByFilter("group_members", "group = {:group} && user = {:user}", { group, user: assignee });
+    } catch (_) {
+      throw new BadRequestError("The assignee isn't a member of the task's group.");
+    }
   }
 
   const categoryId = task.getString("category");
@@ -172,9 +173,13 @@ routerAdd(
 // ---------------------------------------------------------------------------
 
 // A done task keeps its points and assignee (to change them, mark it pending first).
+// Completing an unassigned task takes it: it's yours, and so are its points.
 onRecordUpdateRequest((e) => {
   if (e.hasSuperuserAuth()) return e.next();
   const before = e.record.original();
+  if (!before.getString("done_at") && e.record.getString("done_at") && !e.record.getString("assignee") && e.auth) {
+    e.record.set("assignee", e.auth.id);
+  }
   const stillDone = before.getString("done_at") && e.record.getString("done_at");
   if (
     stillDone &&
@@ -300,7 +305,7 @@ routerAdd(
       if (!txApp.findRecordById("groups", groupId).getBool("confirm_points")) {
         throw new ApiError(409, "This group doesn't confirm tasks.", {});
       }
-      if (!task.getString("done_at")) throw new ApiError(409, "The task isn't done.", {});
+      if (!task.getString("done_at") || !assignee) throw new ApiError(409, "The task isn't done.", {});
 
       const row = new DynamicModel({ total: 0 });
       txApp
