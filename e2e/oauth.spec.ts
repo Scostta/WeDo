@@ -110,7 +110,7 @@ test("without a session in that browser: sign in with a device code, then consen
   await expect(page).toHaveURL(/\/oauth\/authorize\?.*state=fresh/);
 });
 
-test("Ajustes › Conexiones lists the app and «Desconectar» cuts it off", async ({ page, request, baseURL }) => {
+test("Cuenta › Conexiones lists the app and «Desconectar» cuts it off", async ({ page, request, baseURL }) => {
   const { access } = await connect(page, request, "App de Ajustes");
   const ping = () =>
     request.post("/api/mcp", {
@@ -119,7 +119,7 @@ test("Ajustes › Conexiones lists the app and «Desconectar» cuts it off", asy
     });
   expect((await ping()).status()).toBe(200);
 
-  await page.goto("/ajustes");
+  await page.goto("/cuenta");
   await expect(page.getByText(`${new URL(baseURL!).origin}/api/mcp`)).toBeVisible();
   const apps = page.getByRole("list", { name: "Apps conectadas" });
   const row = apps.getByRole("listitem").filter({ hasText: "App de Ajustes" });

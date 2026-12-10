@@ -11,7 +11,7 @@ function minutesLeft(expiresAt: string, now: number) {
 }
 
 /**
- * Ajustes › «Abrir en otro dispositivo»: a QR, link and code (one use, 10
+ * Cuenta › «Abrir en otro dispositivo»: a QR, link and code (one use, 10
  * minutes) to use this same account on another phone or computer.
  */
 export function DeviceLinkCard() {

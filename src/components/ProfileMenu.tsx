@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CircleHelp, SlidersVertical, UserPlus } from "lucide-react";
+import { CircleHelp, CircleUserRound, SlidersVertical, UserPlus } from "lucide-react";
 import { getUser } from "@/lib/auth";
 import { getActiveGroup } from "@/lib/groups";
 import { groupPath } from "@/lib/group-path";
@@ -34,6 +34,10 @@ export async function ProfileMenu({ params }: { params: GroupParams }) {
         </div>
       </div>
       <div className="mx-1.5 h-px bg-divider" />
+      <Link href="/cuenta" className={menuItemClass}>
+        <CircleUserRound aria-hidden size={18} strokeWidth={2} />
+        Tu cuenta
+      </Link>
       <Link href="/ajustes" className={menuItemClass}>
         <SlidersVertical aria-hidden size={18} strokeWidth={2} />
         Ajustes y avisos

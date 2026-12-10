@@ -12,7 +12,7 @@ export function serviceClient() {
 
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
-/** A one-time device code for that person, as Ajustes › «Abrir en otro dispositivo» makes it. */
+/** A one-time device code for that person, as Cuenta › «Abrir en otro dispositivo» makes it. */
 export async function deviceCode(email: string): Promise<string> {
   const pb = serviceClient();
   const user = await pb.collection("users").getFirstListItem(pb.filter("email = {:email}", { email }), { fields: "id" });

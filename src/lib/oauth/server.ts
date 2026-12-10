@@ -289,7 +289,7 @@ export async function verifyAccessToken(token: string | null | undefined): Promi
     });
   const row = found.items[0];
   if (!row) return null;
-  // «Último uso» in Ajustes › Conexiones: written at most every 10 minutes.
+  // «Último uso» in Cuenta › Conexiones: written at most every 10 minutes.
   const last = Date.parse(fromPbDate(row.last_used_at) ?? "") || 0;
   if (Date.now() - last > 10 * 60_000) {
     await service

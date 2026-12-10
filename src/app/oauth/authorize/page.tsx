@@ -55,7 +55,7 @@ async function Authorize({ searchParams }: Pick<Props, "searchParams">) {
         <div className="flex flex-col gap-2">
           <h1 className="text-[26px] leading-tight font-bold tracking-[-0.3px] text-title">Conectar {client.name} con WeDo</h1>
           <p className="text-[15px] text-ink-2">
-            Primero entra en WeDo en este navegador con un código: en la app, ve a Ajustes › «Abrir en otro dispositivo» y
+            Primero entra en WeDo en este navegador con un código: en la app, ve a Cuenta › «Abrir en otro dispositivo» y
             escríbelo aquí.
           </p>
         </div>
@@ -100,7 +100,7 @@ async function Authorize({ searchParams }: Pick<Props, "searchParams">) {
           ))}
         </ul>
       </section>
-      <p className="text-xs text-ink-2">Puedes desconectarlo cuando quieras en Ajustes de WeDo.</p>
+      <p className="text-xs text-ink-2">Puedes desconectarlo cuando quieras en Cuenta, en WeDo.</p>
       <div className="flex gap-3">
         <button type="submit" formAction={denyAuthorization} className={`${secondaryButtonClass} flex-1`}>
           Cancelar

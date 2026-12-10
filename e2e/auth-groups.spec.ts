@@ -323,6 +323,11 @@ test.describe("profile menu", () => {
     await page.goto("/ajustes");
     await expect(page.getByRole("heading", { level: 1, name: "Ajustes" })).toBeVisible();
     await expect(page.getByText("¿Puedo añadir tareas hablando?")).toHaveCount(0);
+    // Ajustes is only notifications now; the account lives in Cuenta.
+    await expect(page.getByText("Tu foto")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Crear código" })).toHaveCount(0);
+    await page.getByRole("link", { name: /^Tu cuenta/ }).click();
+    await expect(page).toHaveURL(/\/cuenta$/);
 
     await page.goto(`${CASA}/tareas`);
     await header(page).getByRole("button", { name: "Tu perfil y ajustes" }).click();
@@ -334,7 +339,12 @@ test.describe("profile menu", () => {
 
   test("a profile photo from the gallery shows for the group, and can be removed", async ({ page }) => {
     await signInAs(page, "andres@e2e.test");
-    await page.goto("/ajustes");
+    // From the profile menu's «Tu cuenta», not Ajustes.
+    await page.goto(`${CASA}/tareas`);
+    await header(page).getByRole("button", { name: "Tu perfil y ajustes" }).click();
+    await page.getByRole("dialog", { name: "Perfil y ajustes" }).getByRole("link", { name: "Tu cuenta" }).click();
+    await expect(page).toHaveURL(/\/cuenta$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Cuenta" })).toBeVisible();
     const card = page.getByText("Tu foto").locator("xpath=ancestor::div[contains(@class,'rounded-card')][1]");
     await expect(card.getByRole("img")).toHaveCount(0);
 
@@ -355,7 +365,7 @@ test.describe("profile menu", () => {
     await expect(header(page).getByRole("button", { name: "Tu perfil y ajustes" }).locator("img")).toBeVisible();
     await expect(page.getByRole("listitem").filter({ hasText: "Andrés" }).locator("img")).toBeVisible();
 
-    await page.goto("/ajustes");
+    await page.goto("/cuenta");
     await card.getByRole("button", { name: "Quitar" }).click();
     await expect(card.getByRole("button", { name: "Poner foto" })).toBeVisible();
     await expect(card.locator("img")).toHaveCount(0);
@@ -363,7 +373,7 @@ test.describe("profile menu", () => {
 
   test("Ajustes makes a code to open the account on another device", async ({ page, browser }) => {
     await signInAs(page, "lucia@e2e.test");
-    await page.goto("/ajustes");
+    await page.goto("/cuenta");
     await page.getByRole("button", { name: "Crear código" }).click();
     await expect(page.getByRole("img", { name: /otro dispositivo/ })).toBeVisible();
     const code = (await page.getByText(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/).textContent())!;

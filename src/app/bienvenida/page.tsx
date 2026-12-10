@@ -31,7 +31,7 @@ export default function BienvenidaPage() {
           </summary>
           <div className="flex flex-col gap-3 px-4 pb-4">
             <p className="text-sm text-ink-2">
-              En el otro dispositivo, abre Ajustes › «Abrir en otro dispositivo» y escribe aquí el código.
+              En el otro dispositivo, abre Cuenta › «Abrir en otro dispositivo» y escribe aquí el código.
             </p>
             <AccessCodeForm />
           </div>

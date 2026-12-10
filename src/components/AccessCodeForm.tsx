@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { enterWithCode } from "@/app/actions/groups";
 import { inputClass, labelClass, primaryButtonClass } from "./ui";
 
-/** «Tengo un código de acceso»: the code made in Ajustes › Abrir en otro dispositivo. */
+/** «Tengo un código de acceso»: the code made in Cuenta › Abrir en otro dispositivo. */
 export function AccessCodeForm({
   code,
   hidden = false,

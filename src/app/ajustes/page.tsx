@@ -1,27 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronLeft } from "lucide-react";
-import { Connections } from "@/components/settings/Connections";
-import { DeviceLinkCard } from "@/components/settings/DeviceLinkCard";
-import { PhotoCard } from "@/components/settings/PhotoCard";
+import { ChevronLeft, ChevronRight, CircleUserRound } from "lucide-react";
 import { PushCard } from "@/components/settings/PushCard";
 import { SettingsForm } from "@/components/settings/SettingsForm";
 import { focusRing, sheetLabelClass } from "@/components/ui";
-import { getUser } from "@/lib/auth";
-import { getMyGroups } from "@/lib/groups";
 import { getPrefs } from "@/lib/inbox";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
 async function Settings() {
   return <SettingsForm initial={await getPrefs()} />;
-}
-
-/** My photo; without one, the initial of my name in my first group. */
-async function Photo() {
-  const [user, groups] = await Promise.all([getUser(), getMyGroups()]);
-  return <PhotoCard name={groups[0]?.displayName ?? "?"} photo={user.photo} />;
 }
 
 export default function AjustesPage() {
@@ -45,22 +34,19 @@ export default function AjustesPage() {
         <PushCard />
       </section>
 
-      <section aria-labelledby="account" className="flex flex-col gap-2">
-        <h2 id="account" className={`${sheetLabelClass} px-1`}>
-          TU CUENTA
-        </h2>
-        <Suspense fallback={<div className="h-36 rounded-card bg-surface" />}>
-          <Photo />
-        </Suspense>
-        <DeviceLinkCard />
-        <Suspense fallback={<div className="h-40 rounded-card bg-surface" />}>
-          <Connections />
-        </Suspense>
-      </section>
-
       <Suspense fallback={<div className="h-96 rounded-card bg-surface" />}>
         <Settings />
       </Suspense>
+
+      {/* Your photo, other devices and Claude live in Cuenta (also reachable from /grupos, without profile menu). */}
+      <Link
+        href="/cuenta"
+        className={`flex min-h-14 items-center gap-3 rounded-card border border-border bg-surface px-4 text-[15px] font-medium text-ink ${focusRing}`}
+      >
+        <CircleUserRound aria-hidden size={20} className="text-ink-2" />
+        <span className="flex-1">Tu cuenta: foto, otros dispositivos y Claude</span>
+        <ChevronRight aria-hidden size={18} className="text-ink-2" />
+      </Link>
     </main>
   );
 }

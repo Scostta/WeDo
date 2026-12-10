@@ -37,7 +37,7 @@ async function Content({ params }: Pick<PageProps<"/dispositivo/[code]">, "param
     return (
       <div className="flex flex-col gap-4">
         <p className="text-[15px] text-ink-2">
-          Este código ha caducado o ya se ha usado. Crea otro en tu otro dispositivo, en Ajustes › «Abrir en otro
+          Este código ha caducado o ya se ha usado. Crea otro en tu otro dispositivo, en Cuenta › «Abrir en otro
           dispositivo». Dura 10 minutos.
         </p>
         <Link href={me ? "/" : "/bienvenida"} className={primaryButtonClass}>

@@ -58,12 +58,12 @@ export function Ready({ next }: { next: string }) {
           {link ? (
             <span className="inline-block rounded-xl bg-bg px-4 py-2 text-2xl font-bold tracking-[4px]">{link.code}</span>
           ) : failed ? (
-            <span className="text-sm text-danger">No hemos podido crear el código. Créalo luego en Ajustes.</span>
+            <span className="text-sm text-danger">No hemos podido crear el código. Créalo luego en Cuenta.</span>
           ) : (
             <span className="text-sm text-ink-2">Creando código…</span>
           )}
         </li>
-        <li className="text-center text-[13px] text-ink-2">Vale 10 minutos. Si caduca, créalo otra vez en Ajustes.</li>
+        <li className="text-center text-[13px] text-ink-2">Vale 10 minutos. Si caduca, créalo otra vez en Cuenta.</li>
       </ol>
       <a href={next} className={primaryButtonClass}>
         Seguir en Safari

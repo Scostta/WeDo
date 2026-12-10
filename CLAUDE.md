@@ -8,7 +8,7 @@
 
 - **Next.js (App Router) + TypeScript estricto + Tailwind CSS.**
 - **PocketBase** (0.40.6, en el VPS; ver `../backend-vps/proyectos/wedo.md`): colecciones con **reglas de API** (lo que antes era RLS). Realtime (SSE) para refrescar pantallas. El esquema vive en `pb/pb_migrations/` y los hooks en `pb/pb_hooks/`. La sesión es el token de PocketBase en una cookie httpOnly.
-- **Sin email ni contraseñas (como Tricount)**: cada participante es un usuario de PocketBase desde que alguien lo añade (email inventado `…@invitado.wedo.invalid`, nunca se usa). Se entra **creando un grupo**, con el **enlace del grupo** (`/unirse/CASA-4KQ7`: «¿Quién eres?», solo participantes libres, `joined_at` vacío) o con un **código de dispositivo** (Ajustes › «Abrir en otro dispositivo»: QR/enlace/código de 8 caracteres, un uso, 10 min). Si alguien que ya tiene sesión elige un participante, se **fusiona** con él dentro de ese grupo. «Ha cambiado de móvil» (Grupo › Miembros) libera a alguien **solo en ese grupo**. En iOS la PWA instalada no comparte sesión con Safari: tras unirse en Safari, `/listo` enseña a instalar y da un código para la app. Todo esto lo hacen las rutas `/api/wedo/*` de `pb/pb_hooks` (en transacción, solo superusuario).
+- **Sin email ni contraseñas (como Tricount)**: cada participante es un usuario de PocketBase desde que alguien lo añade (email inventado `…@invitado.wedo.invalid`, nunca se usa). Se entra **creando un grupo**, con el **enlace del grupo** (`/unirse/CASA-4KQ7`: «¿Quién eres?», solo participantes libres, `joined_at` vacío) o con un **código de dispositivo** (Cuenta › «Abrir en otro dispositivo»: QR/enlace/código de 8 caracteres, un uso, 10 min). Si alguien que ya tiene sesión elige un participante, se **fusiona** con él dentro de ese grupo. «Ha cambiado de móvil» (Grupo › Miembros) libera a alguien **solo en ese grupo**. En iOS la PWA instalada no comparte sesión con Safari: tras unirse en Safari, `/listo` enseña a instalar y da un código para la app. Todo esto lo hacen las rutas `/api/wedo/*` de `pb/pb_hooks` (en transacción, solo superusuario).
 - **Cuenta de servicio** (`PB_SERVICE_TOKEN`, un superusuario de PocketBase, solo en servidor): solo para lo que una persona no puede hacer con sus permisos (crear grupo y participantes, unirse por enlace, sesiones, códigos de dispositivo, escribir notificaciones, el reloj de cada minuto), y siempre después de comprobar quién es con `getUser()` / `optionalUser()` (o con el enlace del grupo, que da acceso por sí mismo).
 - **PWA instalable** (manifest + service worker). No hay app nativa. Debe funcionar instalada en Android (Chrome) e iPhone (Safari → Añadir a pantalla de inicio).
 - **Web Push** con VAPID (`web-push` en servidor). En iOS solo funciona con la PWA instalada y el permiso se pide tras un toque del usuario.
@@ -49,7 +49,8 @@ src/
     [grupo]/timeline/  # vista día / semana
     [grupo]/resumen/   # recap semanal + insights
     [grupo]/grupo/     # nombre e icono, miembros + categorías
-    ajustes/           # ajustes y preferencias de avisos
+    ajustes/           # avisos: los de este dispositivo y qué me avisa
+    cuenta/            # «Tu cuenta» del menú de perfil: foto, abrir en otro dispositivo, conectar con Claude
     ayuda/             # preguntas frecuentes (su propia página, desde el menú de perfil)
     api/push/          # suscripción y envío de push
     api/cron/          # recordatorios y resumen diario
@@ -115,7 +116,7 @@ Diseño de referencia: **`docs/design/`** (capturas de las 15 pantallas en `pant
 - **Cabecera común** en las 4 pestañas: a la izquierda «‹ [icono] Nombre del grupo» (vuelve a `/grupos`) y el título; a la derecha la píldora ⭐ con tu saldo de puntos (lleva a Grupo › Premios), la campana (abre los avisos en un popover) y el avatar (abre perfil → Ajustes).
 - **Segunda fila** con los controles propios de cada pantalla: Mías/Todos + filtros (Tareas), Día/Semana (Timeline), semana anterior/siguiente (Resumen), Miembros/Categorías/Premios (Grupo, se abre en Premios).
 - **Regla de color**: el color siempre es la **categoría**. Las personas son su **foto de perfil** o un **avatar neutro** (inicial sobre `#E9E4F5`), nunca un color de categoría. Nunca se mezclan.
-- **Foto de perfil**: Ajustes › Tu cuenta › «Poner foto» (el móvil ofrece cámara o galería). El navegador la recorta en cuadrado y la reduce a 256 px JPEG (`lib/photo.ts`; así se van también los datos EXIF, como la ubicación) antes de la Server Action. Se ve en todos los `<Avatar>` de personas (`photo`).
+- **Foto de perfil**: Cuenta (menú de perfil › «Tu cuenta») › «Poner foto» (el móvil ofrece cámara o galería). El navegador la recorta en cuadrado y la reduce a 256 px JPEG (`lib/photo.ts`; así se van también los datos EXIF, como la ubicación) antes de la Server Action. Se ve en todos los `<Avatar>` de personas (`photo`).
 - **Tareas**: agrupadas por categoría. Las vencidas van en un bloque rojo arriba del todo. Las hechas, plegadas al final de cada grupo. Se arrastran entre categorías.
 - **Timeline**: vista Día (tira de 7 días + línea "ahora") y vista Semana (arrastrar una tarea a otro día cambia la fecha).
 - **Filtros**: en un modal (persona, categoría, estado). Los activos se muestran como chips que se quitan con una X.
@@ -182,7 +183,7 @@ Diseño de referencia: **`docs/design/`** (capturas de las 15 pantallas en `pant
 - **WeDo es su propio servidor OAuth 2.1** (sin librería): `/.well-known/oauth-protected-resource` y `oauth-authorization-server`, clientes por documento CIMD (solo de claude.ai / claude.com / anthropic.com) o registro dinámico (`/oauth/register`), `/oauth/authorize` (permiso; sin sesión pide un código de dispositivo), `/oauth/token` (PKCE S256, el código vale una vez, el refresh rota), `/oauth/revoke`.
 - Herramientas: leer (grupos, tareas, una tarea, resumen semanal, mis puntos y premios; marcadas de solo lectura) y hacer (crear desde una frase con el parser, completar/desmarcar, cambiar, comentar). **No** borran tareas, canjean premios ni tocan miembros o grupos.
 - Lo que hacen pasa por `lib/core/tasks.ts`, lo mismo que la app: siguiente repetición, avisos y puntos se comportan igual. No dupliques esa lógica.
-- Ajustes › «Conectar con Claude»: la dirección para Claude, las apps conectadas y «Desconectar».
+- Cuenta › «Conectar con Claude»: la dirección para Claude, las apps conectadas y «Desconectar».
 
 ## Convenciones
 

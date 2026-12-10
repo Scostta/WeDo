@@ -7,7 +7,7 @@ import { primaryButtonBase, textButtonClass } from "@/components/ui";
 import { toProfilePhoto } from "@/lib/photo";
 
 /**
- * Ajustes › «Tu foto»: one profile photo for all my groups, from the camera
+ * Cuenta › «Tu foto»: one profile photo for all my groups, from the camera
  * or the gallery (the phone offers both for an image input). The browser
  * crops and shrinks it before it's sent; until it's saved, the new one shows.
  */

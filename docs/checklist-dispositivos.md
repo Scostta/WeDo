@@ -14,7 +14,7 @@ Marca cada punto en los dos: **A** = Android (Chrome) · **i** = iPhone (Safari 
 | El enlace recibido por WhatsApp abre «¿Quién eres?» y al elegir tu nombre entras en el grupo | ☐ | ☐ |
 | El QR (Grupo › Miembros › QR) se escanea con la cámara del otro móvil y abre el mismo enlace | ☐ | ☐ |
 | iPhone: tras unirte en Safari salen los pasos para instalar y un código; en la app instalada, «Ya uso WeDo en otro dispositivo» + ese código entra con la misma cuenta | — | ☐ |
-| Ajustes › «Abrir en otro dispositivo»: el QR o el código abren la cuenta en otro móvil u ordenador, y no sirven una segunda vez | ☐ | ☐ |
+| Cuenta › «Abrir en otro dispositivo»: el QR o el código abren la cuenta en otro móvil u ordenador, y no sirven una segunda vez | ☐ | ☐ |
 | Nada queda bajo la muesca ni bajo la barra de inicio; la barra inferior y las hojas respetan el borde | ☐ | ☐ |
 
 ## 2. Gestos

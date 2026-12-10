@@ -6,7 +6,7 @@ import { listConnections } from "@/lib/oauth/server";
 import { DisconnectButton } from "./DisconnectButton";
 
 /**
- * Ajustes › Conexiones: apps that use my account (Claude, through the MCP
+ * Cuenta › Conexiones: apps that use my account (Claude, through the MCP
  * connector), each with «Desconectar»; with none, how to connect Claude.
  */
 export async function Connections() {
