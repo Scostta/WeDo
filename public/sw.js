@@ -28,7 +28,7 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-const isAppPage = (path) => GROUP_PAGE.test(path) || path === "/grupos" || path === "/ajustes";
+const isAppPage = (path) => GROUP_PAGE.test(path) || path === "/grupos" || path === "/ajustes" || path === "/ayuda";
 
 async function cacheFirst(request) {
   const cached = await caches.match(request, { cacheName: STATIC });

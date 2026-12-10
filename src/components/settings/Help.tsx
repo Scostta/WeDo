@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { focusRing, sheetLabelClass } from "@/components/ui";
+import { focusRing } from "@/components/ui";
 
 const QUESTIONS: { q: string; a: string }[] = [
   {
@@ -20,7 +20,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: "No me llegan los avisos",
-    a: "Arriba en Ajustes, toca «Activar avisos» y acepta el permiso. En iPhone solo funcionan con WeDo instalada. Revisa también el horario silencioso: lo que llegue dentro espera hasta que acabe.",
+    a: "En Ajustes, toca «Activar avisos» y acepta el permiso. En iPhone solo funcionan con WeDo instalada. Revisa también el horario silencioso: lo que llegue dentro espera hasta que acabe.",
   },
   {
     q: "¿Funciona sin conexión?",
@@ -28,13 +28,10 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
 ];
 
-/** Ajustes › Ayuda (the profile menu's «Ayuda» links here). */
+/** The questions of the Ayuda page, each one folded until it's opened. */
 export function Help() {
   return (
-    <section id="ayuda" aria-labelledby="help-title" className="flex scroll-mt-4 flex-col gap-2">
-      <h2 id="help-title" className={`${sheetLabelClass} px-1`}>
-        AYUDA
-      </h2>
+    <section aria-label="Preguntas frecuentes">
       <div className="rounded-card border border-border bg-surface">
         {QUESTIONS.map(({ q, a }) => (
           <details key={q} className="group border-divider not-first:border-t">

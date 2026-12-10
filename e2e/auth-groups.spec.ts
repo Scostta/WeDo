@@ -313,6 +313,19 @@ test.describe("profile menu", () => {
     const menu = page.getByRole("dialog", { name: "Perfil y ajustes" });
     await expect(menu).toContainText("Admin de Casa");
     await expect(menu.getByRole("link", { name: "Invitar a Casa" })).toBeVisible();
+
+    // «Ayuda» is its own page, not a part of Ajustes.
+    await menu.getByRole("link", { name: "Ayuda" }).click();
+    await expect(page).toHaveURL(/\/ayuda$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Ayuda" })).toBeVisible();
+    await page.getByText("¿Puedo añadir tareas hablando?").click();
+    await expect(page.getByText(/mantén pulsado el botón \+/)).toBeVisible();
+    await page.goto("/ajustes");
+    await expect(page.getByRole("heading", { level: 1, name: "Ajustes" })).toBeVisible();
+    await expect(page.getByText("¿Puedo añadir tareas hablando?")).toHaveCount(0);
+
+    await page.goto(`${CASA}/tareas`);
+    await header(page).getByRole("button", { name: "Tu perfil y ajustes" }).click();
     await menu.getByRole("button", { name: "Salir de este dispositivo" }).click();
     await expect(page).toHaveURL(/\/bienvenida$/);
     await page.goto(`${CASA}/tareas`);

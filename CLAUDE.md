@@ -50,6 +50,7 @@ src/
     [grupo]/resumen/   # recap semanal + insights
     [grupo]/grupo/     # nombre e icono, miembros + categorías
     ajustes/           # ajustes y preferencias de avisos
+    ayuda/             # preguntas frecuentes (su propia página, desde el menú de perfil)
     api/push/          # suscripción y envío de push
     api/cron/          # recordatorios y resumen diario
     api/mcp/           # conector de Claude (MCP); su OAuth en oauth/ y .well-known/

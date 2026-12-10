@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { ChevronLeft } from "lucide-react";
 import { Connections } from "@/components/settings/Connections";
 import { DeviceLinkCard } from "@/components/settings/DeviceLinkCard";
-import { Help } from "@/components/settings/Help";
 import { PushCard } from "@/components/settings/PushCard";
 import { SettingsForm } from "@/components/settings/SettingsForm";
 import { focusRing, sheetLabelClass } from "@/components/ui";
@@ -50,8 +49,6 @@ export default function AjustesPage() {
       <Suspense fallback={<div className="h-96 rounded-card bg-surface" />}>
         <Settings />
       </Suspense>
-
-      <Help />
     </main>
   );
 }

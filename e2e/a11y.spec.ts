@@ -124,6 +124,10 @@ test("tabs, sheets and popovers", async ({ page }) => {
   await expect(page.getByRole("switch", { name: /^Me asignan/ })).toBeVisible();
   await check(page, "ajustes");
 
+  await page.goto("/ayuda");
+  await expect(page.getByRole("region", { name: "Preguntas frecuentes" })).toBeVisible();
+  await check(page, "ayuda");
+
   await page.goto("/grupos");
   await expect(page.getByRole("list", { name: "Tus grupos" })).toBeVisible();
   await check(page, "grupos");

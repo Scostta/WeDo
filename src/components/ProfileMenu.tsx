@@ -41,7 +41,7 @@ export async function ProfileMenu({ params }: { params: GroupParams }) {
         <UserPlus aria-hidden size={18} strokeWidth={2} />
         Invitar a {active.name}
       </Link>
-      <Link href="/ajustes#ayuda" className={menuItemClass}>
+      <Link href="/ayuda" className={menuItemClass}>
         <CircleHelp aria-hidden size={18} strokeWidth={2} />
         Ayuda
       </Link>
