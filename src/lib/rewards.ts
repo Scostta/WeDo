@@ -47,17 +47,41 @@ export function nearestReward<R extends Pick<Reward, "cost" | "onlyFor">>(reward
 /** Only points from tasks count as «earned» (not redeeming, cancelling or adjustments). */
 const TASK_REASONS = new Set(["task_done", "task_undone"]);
 
-/** Points earned from tasks in the week starting on `monday` (Europe/Madrid). */
-export function weekPoints(events: { delta: number; reason: string; created: string }[], monday: string): number {
-  const from = Date.parse(fromLocalInputs(monday, null));
-  const to = Date.parse(fromLocalInputs(shiftDays(monday, 7), null));
-  return events
+type WeekEvent = { delta: number; reason: string; created: string };
+
+/** The week starting on `monday` (Europe/Madrid), as [from, to) in ms. */
+function weekBounds(monday: string): [number, number] {
+  return [Date.parse(fromLocalInputs(monday, null)), Date.parse(fromLocalInputs(shiftDays(monday, 7), null))];
+}
+
+/**
+ * Points earned from tasks in the week starting on `monday` (Europe/Madrid).
+ * Never below 0: undoing in this week a task done the week before doesn't
+ * make it «-3 puntos».
+ */
+export function weekPoints(events: WeekEvent[], monday: string): number {
+  const [from, to] = weekBounds(monday);
+  const total = events
     .filter((e) => TASK_REASONS.has(e.reason))
     .filter((e) => {
       const at = Date.parse(e.created);
       return at >= from && at < to;
     })
     .reduce((sum, e) => sum + e.delta, 0);
+  return Math.max(0, total);
+}
+
+/** Resumen › «Por persona»: each person's points of that week (as weekPoints; 0 without events). */
+export function weekPointsByPerson(events: (WeekEvent & { user: string })[], monday: string): Map<string, number> {
+  const byUser = new Map<string, WeekEvent[]>();
+  for (const e of events) byUser.set(e.user, [...(byUser.get(e.user) ?? []), e]);
+  return new Map([...byUser].map(([user, list]) => [user, weekPoints(list, monday)]));
+}
+
+/** Filter for the task point events of the week starting on `monday` (PocketBase `created` bounds). */
+export function weekEventsRange(monday: string): { from: Date; to: Date } {
+  const [from, to] = weekBounds(monday);
+  return { from: new Date(from), to: new Date(to) };
 }
 
 /** Points per person and week in the group (from the last 4 weeks of task points). Null without data. */

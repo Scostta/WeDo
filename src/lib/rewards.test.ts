@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupWeeklyAverage, nearestReward, priceEquivalence, progress, rewardMeta, weekPoints } from "./rewards";
+import { groupWeeklyAverage, nearestReward, priceEquivalence, progress, rewardMeta, weekPoints, weekPointsByPerson } from "./rewards";
 
 describe("progress towards a reward", () => {
   it("«Te faltan N» until there are enough points", () => {
@@ -42,6 +42,30 @@ describe("points of the week", () => {
       { delta: 20, reason: "adjust", created: "2026-12-02T10:00:00.000Z" },
     ];
     expect(weekPoints(events, monday)).toBe(4);
+  });
+
+  it("never below 0 (undoing this week a task done the week before)", () => {
+    const events = [
+      { delta: 3, reason: "task_done", created: "2026-11-29T20:00:00.000Z" }, // previous Sunday
+      { delta: -3, reason: "task_undone", created: "2026-11-30T09:00:00.000Z" },
+    ];
+    expect(weekPoints(events, monday)).toBe(0);
+    expect(weekPoints(events, "2026-11-23")).toBe(3);
+  });
+
+  it("per person: changing weeks, undone tasks, redeems that don't count", () => {
+    const events = [
+      { user: "ana", delta: 3, reason: "task_done", created: "2026-12-01T10:00:00.000Z" },
+      { user: "ana", delta: 1, reason: "task_done", created: "2026-12-06T22:59:00.000Z" }, // Sunday 23:59
+      { user: "ana", delta: -15, reason: "redeem", created: "2026-12-02T10:00:00.000Z" },
+      { user: "bea", delta: 5, reason: "task_done", created: "2026-12-02T10:00:00.000Z" },
+      { user: "bea", delta: -5, reason: "task_undone", created: "2026-12-02T11:00:00.000Z" },
+      { user: "bea", delta: 15, reason: "redeem_cancel", created: "2026-12-03T10:00:00.000Z" },
+      { user: "carlos", delta: 1, reason: "task_done", created: "2026-12-06T23:00:00.000Z" }, // next Monday
+      { user: "dani", delta: -3, reason: "task_undone", created: "2026-12-01T10:00:00.000Z" },
+    ];
+    expect(Object.fromEntries(weekPointsByPerson(events, monday))).toEqual({ ana: 4, bea: 0, carlos: 0, dani: 0 });
+    expect(weekPointsByPerson(events, "2026-12-07").get("carlos")).toBe(1);
   });
 });
 

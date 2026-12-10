@@ -11,6 +11,7 @@ import type { GroupRecord, MemberRecord, PointEventRecord, PrefsRecord, Redempti
 import { parseQuickAdd } from "@/lib/parse";
 import { balanceOf, isPoints, pointsLabel, type Points } from "@/lib/points";
 import { isForMe, progress, weekPoints } from "@/lib/rewards";
+import { getWeekPointsByPerson } from "@/lib/rewards-server";
 import { getBoardData, getSummaryData, getTaskDetail } from "@/lib/tasks";
 import { isDay, weekStart } from "@/lib/timeline";
 import { filterTasks, findAssignee, findByName, isNobody, NOBODY, taskView, type TaskFilter } from "./format";
@@ -80,9 +81,10 @@ const people = (members: Member[]) => members.map((m) => ({ id: m.userId, name: 
 const nameOf = (members: Member[]) => (userId: string | null) =>
   userId ? (members.find((m) => m.userId === userId)?.displayName ?? "Someone") : `${NOBODY} (unassigned: whoever completes it takes it)`;
 
-async function myBalance(pb: PocketBase, groupId: string) {
+/** My points in a group (the group's members see everyone's events: filter by me). */
+async function myBalance(pb: PocketBase, groupId: string, userId: string) {
   const events = await pb.collection("point_events").getFullList<Pick<PointEventRecord, "delta" | "reason" | "created">>({
-    filter: pb.filter("group = {:group}", { group: groupId }),
+    filter: pb.filter("group = {:group} && user = {:user}", { group: groupId, user: userId }),
     fields: "delta,reason,created",
   });
   return { balance: balanceOf(events), events };
@@ -132,7 +134,7 @@ export function createWedoServer(ctx: Ctx): McpServer {
       return ok(
         await Promise.all(
           groups.map(async (g) => {
-            const [members, { balance }] = await Promise.all([getMembers(g.id, ctx.pb), myBalance(ctx.pb, g.id)]);
+            const [members, { balance }] = await Promise.all([getMembers(g.id, ctx.pb), myBalance(ctx.pb, g.id, ctx.userId)]);
             return {
               id: g.id,
               name: g.name,
@@ -225,7 +227,7 @@ export function createWedoServer(ctx: Ctx): McpServer {
     "weekly_summary",
     {
       title: "Resumen de la semana",
-      description: "A week's recap (Monday to Sunday): done/total, per person, per category, overdue and what's left; plus the person's own points that week.",
+      description: "A week's recap (Monday to Sunday): done/total and points earned per person (in the group's order, not a ranking), per category, overdue and what's left; plus the person's own points that week.",
       inputSchema: {
         group: groupArg,
         week: z.string().optional().describe("Any day of the week as YYYY-MM-DD. Default: this week."),
@@ -236,7 +238,11 @@ export function createWedoServer(ctx: Ctx): McpServer {
       const g = await pickGroup(ctx, group);
       if (!g.ok) return fail(g.error);
       const monday = weekStart(week && isDay(week) ? week : localDate(ctx.now));
-      const [data, { events }] = await Promise.all([getSummaryData(g.item.id, monday, ctx.pb), myBalance(ctx.pb, g.item.id)]);
+      const [data, { events }, points] = await Promise.all([
+        getSummaryData(g.item.id, monday, ctx.pb),
+        myBalance(ctx.pb, g.item.id, ctx.userId),
+        getWeekPointsByPerson(g.item.id, monday, ctx.pb),
+      ]);
       const recap = weeklyRecap(data.tasks, data.members, data.categories, monday, ctx.now);
       const name = nameOf(data.members);
       return ok({
@@ -247,7 +253,7 @@ export function createWedoServer(ctx: Ctx): McpServer {
         remaining: recap.remaining,
         overdue: recap.overdue,
         vs_previous_week: recap.delta,
-        by_person: recap.byPerson.map((p) => ({ name: p.name, done: p.done, total: p.total })),
+        by_person: recap.byPerson.map((p) => ({ name: p.name, done: p.done, total: p.total, points: points.get(p.userId) ?? 0 })),
         by_category: recap.byCategory.map((c) => ({ name: c.name, done: c.done, total: c.total })),
         missing: recap.missing.map((t) => ({
           id: t.id,
@@ -273,7 +279,7 @@ export function createWedoServer(ctx: Ctx): McpServer {
       if (!g.ok) return fail(g.error);
       const inGroup = ctx.pb.filter("group = {:group}", { group: g.item.id });
       const [{ balance }, rewards, pending, members] = await Promise.all([
-        myBalance(ctx.pb, g.item.id),
+        myBalance(ctx.pb, g.item.id, ctx.userId),
         ctx.pb.collection("rewards").getFullList<RewardRecord>({ filter: `${inGroup} && archived = false`, sort: "cost" }),
         ctx.pb.collection("reward_redemptions").getFullList<RedemptionRecord>({ filter: `${inGroup} && status = "pending"` }),
         getMembers(g.item.id, ctx.pb),

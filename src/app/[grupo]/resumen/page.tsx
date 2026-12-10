@@ -4,7 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { getISOWeek, parseISO } from "date-fns";
 import { BadgeCheck, BellPlus, CalendarRange, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
-import { PointsStar } from "@/components/Points";
+import { PointsPill, PointsStar } from "@/components/Points";
 import { Header } from "@/components/Header";
 import { RemindButton } from "@/components/summary/RemindButton";
 import { focusRing, primaryButtonBase } from "@/components/ui";
@@ -13,7 +13,7 @@ import { formatWhen, isOverdue, localDate } from "@/lib/dates";
 import { getActiveGroup } from "@/lib/groups";
 import { groupPath } from "@/lib/group-path";
 import { weeklyInsights, weeklyRecap, type Insight } from "@/lib/insights";
-import { getPointsSummary, type PointsSummary } from "@/lib/rewards-server";
+import { getPointsSummary, getWeekPointsByPerson, type PointsSummary } from "@/lib/rewards-server";
 import { getSummaryData } from "@/lib/tasks";
 import { isDay, shiftDays, weekLabel, weekStart } from "@/lib/timeline";
 
@@ -125,9 +125,10 @@ async function Summary({ params: route, searchParams }: Props) {
   const now = new Date();
   const current = weekStart(localDate(now));
   const monday = weekStart(isDay(params.semana) ? params.semana : localDate(now));
-  const [data, points] = await Promise.all([
+  const [data, points, pointsByPerson] = await Promise.all([
     getSummaryData(active.id, monday),
     getPointsSummary(active.id, monday, monday === current),
+    getWeekPointsByPerson(active.id, monday),
   ]);
   const recap = weeklyRecap(data.tasks, data.members, data.categories, monday, now);
   // Insights talk about «now»: only for the current week.
@@ -188,9 +189,12 @@ async function Summary({ params: route, searchParams }: Props) {
         {recap.total ? (
           <>
             <section aria-labelledby="people-title" className={`${card} gap-3 p-4`}>
-              <h2 id="people-title" className={heading}>
-                Por persona
-              </h2>
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 id="people-title" className={heading}>
+                  Por persona
+                </h2>
+                <span className="text-xs text-ink-2">Tareas · puntos de la semana</span>
+              </div>
               <ul className="flex flex-col gap-3">
                 {recap.byPerson.map((p) => (
                   <li key={p.userId} className="flex items-center gap-2.5">
@@ -202,6 +206,8 @@ async function Summary({ params: route, searchParams }: Props) {
                     <span className="w-10 text-right text-[13px] font-semibold" aria-label={`${p.done} de ${p.total} hechas`}>
                       {p.done}/{p.total}
                     </span>
+                    {/* Members in their fixed order, never ranked by points. */}
+                    <PointsPill points={pointsByPerson.get(p.userId) ?? 0} size="row" />
                   </li>
                 ))}
               </ul>

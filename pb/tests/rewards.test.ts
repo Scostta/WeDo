@@ -56,9 +56,11 @@ async function newGroup(members: [Person, "admin" | "member"][]) {
   return group.id;
 }
 
-/** My balance in a group, as I can read it (only my own events). */
+/** My balance in a group: my own events (the group's members see everyone's). */
 async function balance(p: Person, group = g) {
-  const events = await p.pb.collection("point_events").getFullList({ filter: `group = "${group}"`, fields: "delta" });
+  const events = await p.pb
+    .collection("point_events")
+    .getFullList({ filter: `group = "${group}" && user = "${p.id}"`, fields: "delta" });
   return events.reduce((sum, e) => sum + (e.delta as number), 0);
 }
 
@@ -119,11 +121,11 @@ afterAll(async () => {
   for (const id of users) await service.collection("users").delete(id).catch(() => {});
 });
 
-describe("the ledger is private and read-only", () => {
+describe("the ledger is the group's and read-only", () => {
   it("nobody creates, edits or deletes point events or redemptions through the API", async () => {
     expect(await status(bea.pb.collection("point_events").create({ group: g, user: bea.id, delta: 50, reason: "adjust" }))).not.toBe(200);
     await give(bea, 1);
-    const [mine] = await bea.pb.collection("point_events").getFullList({ filter: `group = "${g}"` });
+    const [mine] = await bea.pb.collection("point_events").getFullList({ filter: `group = "${g}" && user = "${bea.id}"` });
     expect(await status(bea.pb.collection("point_events").update(mine!.id, { delta: 99 }))).not.toBe(200);
     expect(await status(bea.pb.collection("point_events").delete(mine!.id))).not.toBe(200);
 
@@ -134,12 +136,24 @@ describe("the ledger is private and read-only", () => {
     ).not.toBe(200);
   });
 
-  it("nobody sees anyone else's points (no ranking)", async () => {
+  it("a member sees the group's point events; someone outside the group sees none", async () => {
     await give(ana, 7);
+    const [anas] = await service.collection("point_events").getFullList({ filter: `user = "${ana.id}" && group = "${g}"` });
     const seen = await bea.pb.collection("point_events").getFullList({ filter: `group = "${g}"` });
-    expect(seen.every((e) => e.user === bea.id)).toBe(true);
-    const [anas] = await service.collection("point_events").getFullList({ filter: `user = "${ana.id}"` });
-    expect(await status(bea.pb.collection("point_events").getOne(anas!.id))).toBe(404);
+    expect(seen.some((e) => e.user === ana.id)).toBe(true);
+    expect((await bea.pb.collection("point_events").getOne(anas!.id)).user).toBe(ana.id);
+
+    expect(await dani.pb.collection("point_events").getFullList({ filter: `group = "${g}"` })).toEqual([]);
+    expect(await status(dani.pb.collection("point_events").getOne(anas!.id))).toBe(404);
+  });
+
+  it("my balance is only mine, though I see everyone's events", async () => {
+    const before = await balance(bea);
+    await give(ana, 5);
+    await give(carla, 3);
+    expect(await balance(bea)).toBe(before);
+    await give(bea, 2);
+    expect(await balance(bea)).toBe(before + 2);
   });
 });
 

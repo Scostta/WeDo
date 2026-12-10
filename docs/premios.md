@@ -9,7 +9,7 @@ Diseño: `docs/design/pantallas/` → 01 (⭐ en tarjetas y saldo en cabecera), 
 - **Puntos por tarea**: 1 (normal, por defecto), 3 (grande) o 5 (muy grande). Se eligen al crear la tarea o en el detalle.
 - Los puntos van a la persona **asignada**; si la tarea no tiene asignada, a quien la marca como hecha. Desmarcarla los resta.
 - **Saldo por grupo**: los puntos de «Casa» no sirven en «Familia».
-- **Sin ranking**: cada persona ve solo su saldo y sus puntos de la semana. Se aplica en las reglas de API, no solo en la UI.
+- **Puntos visibles para el grupo, sin ranking**: en Resumen › «Por persona» cada miembro ve los puntos de la semana de todos, en el orden fijo de los miembros (nunca ordenado por puntos, sin podio ni medallas). El saldo y los canjes de cada uno se ven en Grupo › Premios solo para uno mismo.
 - **Catálogo por grupo**. Cualquiera puede **proponer** un premio. El **precio** solo lo cambia quien lo propuso o un admin, y el cambio avisa al grupo. Borrar: quien lo propuso o un admin.
 - Un premio puede ser **para todos** o **solo para** una persona, y **repetible** o de **una vez** (al canjearlo se archiva).
 - **Confirmación opcional** (ajuste del grupo, apagado por defecto): si está encendida, los puntos de una tarea no se suman hasta que otra persona del grupo la confirma.
@@ -25,7 +25,7 @@ Colecciones nuevas:
 - `rewards`: group, title (1–60), cost (entero 5–100, múltiplo de 5), only_for (relation users, vacío = todos; debe ser miembro del grupo), repeatable (bool), color (uno de `CATEGORY_COLORS`), created_by, archived (bool), created, updated.
   - list/view: miembros del grupo. create: miembro y `created_by = @request.auth.id`. update/delete: miembro; el hook exige quien lo creó o admin para cambiar `cost` o borrar, y que `group` y `created_by` no cambien.
 - `point_events` (registro de movimientos, nunca se edita): group, user, delta (entero, puede ser negativo), reason (`task_done` | `task_undone` | `redeem` | `redeem_cancel` | `adjust`), task (opcional), redemption (opcional), created.
-  - list/view: **solo `user = @request.auth.id`**. create/update/delete: `null` (solo hooks y rutas). El saldo es `SUM(delta)` del usuario en ese grupo.
+  - list/view: **miembros del grupo** (para los puntos de la semana de cada persona en el Resumen). create/update/delete: `null` (solo hooks y rutas). El saldo es `SUM(delta)` del usuario en ese grupo.
 - `reward_redemptions`: group, reward, user, title y cost (copiados al canjear, por si el premio cambia), status (`pending` | `delivered` | `cancelled`), delivered_by, delivered_at, created.
   - list/view: miembros del grupo. create/update/delete: `null` (solo rutas).
 
@@ -58,14 +58,14 @@ Colecciones nuevas:
 - Los puntos de las **tareas** siguen siendo botones 1 / 3 / 5 (no slider).
 - **Canjear**: diálogo con «Tienes / Cuesta / Te quedan» y «Ahora no» / «Canjear».
 - **Avisos**: el canje aparece con el botón «Ya se lo he dado».
-- **Resumen**: tarjeta «+N puntos esta semana · Te faltan X para «premio más cercano»» (solo los tuyos).
-- Colores: ámbar de la paleta (`#FFF1CC` / `#7A4A00`, estrella `#F5C155`). Nada de podios ni comparaciones entre personas.
+- **Resumen**: tarjeta «+N puntos esta semana · Te faltan X para «premio más cercano»» (los tuyos) y, en «Por persona», una píldora «⭐ N» con los puntos de la semana de cada miembro junto a sus tareas hechas/total (cabecera «Tareas · puntos de la semana»). Los puntos de la semana son los eventos `task_done` + `task_undone` de lunes a domingo y **nunca bajan de 0** (desmarcar el lunes una tarea del domingo no deja «−3»).
+- Colores: ámbar de la paleta (`#FFF1CC` / `#7A4A00`, estrella `#F5C155`). Nada de podios, medallas ni listas ordenadas por puntos.
 
 ## Tests mínimos
 
 - `pb/tests/rewards.test.ts` (contra PocketBase local):
   - Nadie puede crear, editar ni borrar `point_events` ni `reward_redemptions` por API.
-  - Nadie ve los `point_events` de otra persona.
+  - Un miembro ve los `point_events` de su grupo; alguien de fuera del grupo no ve ninguno.
   - Completar → +points a quien toca; desmarcar → vuelve a 0; completar, desmarcar y completar → +points una vez.
   - Cambiar `points` o `assignee` en una tarea hecha → rechazado.
   - Canjear sin saldo → 400. Canjear un premio «solo para» otra persona → 403. Dos canjes simultáneos con saldo para uno solo → solo uno pasa.

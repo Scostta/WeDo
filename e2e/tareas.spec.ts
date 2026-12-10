@@ -696,6 +696,26 @@ test("resumen: weekly recap, people, what's left and the week arrows", async ({ 
   const people = page.getByRole("region", { name: "Por persona" });
   for (const name of ["Patricia", "Marcos", "Lucía", "Andrés"]) await expect(people).toContainText(name);
 
+  // Everyone's points of the week, in the members' order: Marcos' 3-point task adds 3 to his row.
+  await expect(people).toContainText("Tareas · puntos de la semana");
+  const pointsOf = async (name: string) => {
+    const text = await people.getByRole("listitem").filter({ hasText: name }).getByText(/^\d+ puntos?$/).textContent();
+    return Number(text!.match(/\d+/)![0]);
+  };
+  const marcos = await pointsOf("Marcos");
+  await page.goto(`${CASA}/tareas`);
+  const overdue = page.getByRole("region", { name: /^Vencidas/ });
+  await overdue.getByRole("button", doneButton("Arreglar la persiana")).click();
+  await expect(pointsToast(page, "+3 para Marcos")).toBeVisible();
+  await page.goto(`${CASA}/resumen`);
+  expect(await pointsOf("Marcos")).toBe(marcos + 3);
+  await expect(people.getByRole("listitem").first()).toContainText("Patricia");
+  await page.goto(`${CASA}/tareas`);
+  await section(page, "Casa").getByRole("button", { name: /^\d+ hechas?$/ }).click();
+  await section(page, "Casa").getByRole("button", pendingButton("Arreglar la persiana")).click();
+  await expect(overdue.getByRole("button", doneButton("Arreglar la persiana"))).toBeVisible();
+  await page.goto(`${CASA}/resumen`);
+
   // «Lo que falta» opens the task.
   const missing = page.getByRole("region", { name: "Lo que falta" });
   await missing.getByRole("link", { name: /Comprar pan y fruta/ }).click();
