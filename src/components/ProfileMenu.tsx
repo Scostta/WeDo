@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CircleHelp, SlidersVertical, UserPlus } from "lucide-react";
+import { getUser } from "@/lib/auth";
 import { getActiveGroup } from "@/lib/groups";
 import { groupPath } from "@/lib/group-path";
 import type { GroupParams } from "./Header";
@@ -10,7 +11,7 @@ import { focusRing, menuItemClass } from "./ui";
 
 /** The avatar in the header and the profile popover it opens. */
 export async function ProfileMenu({ params }: { params: GroupParams }) {
-  const { active, groups } = await getActiveGroup((await params).grupo);
+  const [{ active, groups }, user] = await Promise.all([getActiveGroup((await params).grupo), getUser()]);
   const role = active.role === "admin" ? "Admin" : "Miembro";
   const groupCount = `${groups.length} ${groups.length === 1 ? "grupo" : "grupos"}`;
 
@@ -21,10 +22,10 @@ export async function ProfileMenu({ params }: { params: GroupParams }) {
       top={72}
       triggerLabel="Tu perfil y ajustes"
       triggerClassName={`rounded-full ${focusRing}`}
-      trigger={<Avatar name={active.displayName} size={44} me />}
+      trigger={<Avatar name={active.displayName} photo={user.photo} size={44} me />}
     >
       <div className="flex items-center gap-3 px-2.5 pt-2.5 pb-3.5">
-        <Avatar name={active.displayName} size={48} me />
+        <Avatar name={active.displayName} photo={user.photo} size={48} me />
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate text-[17px] font-semibold">{active.displayName}</span>
           <span className="text-xs text-ink-2">

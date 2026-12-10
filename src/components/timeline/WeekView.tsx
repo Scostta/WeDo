@@ -28,7 +28,7 @@ import { useTimeline } from "./TimelineProvider";
 type RowProps = { task: TimelineTask; href?: string; dragging?: boolean; overlay?: boolean } & HTMLAttributes<HTMLDivElement>;
 
 const Row = forwardRef<HTMLDivElement, RowProps>(function Row({ task, href, dragging, overlay, className, ...rest }, ref) {
-  const { categories, memberName, now } = useTimeline();
+  const { categories, memberName, memberPhoto, now } = useTimeline();
   const late = isOverdue(task, now);
   const category = categories.find((c) => c.id === task.categoryId);
   const classes = `relative flex min-h-11 items-center gap-2.5 rounded-xl border bg-surface px-2.5 select-none [-webkit-touch-callout:none] ${
@@ -42,7 +42,7 @@ const Row = forwardRef<HTMLDivElement, RowProps>(function Row({ task, href, drag
       </span>
       <span aria-hidden className={`size-2 shrink-0 rounded-full ${late ? "bg-danger" : category ? CATEGORY_DOT[category.color] : "bg-ink-3"}`} />
       {href ? <StretchedLink href={href} title={task.title} className={titleClass} /> : <span className={titleClass}>{task.title}</span>}
-      <Avatar name={task.assigneeId ? memberName(task.assigneeId) : null} size={24} />
+      <Avatar name={task.assigneeId ? memberName(task.assigneeId) : null} photo={memberPhoto(task.assigneeId)} size={24} />
     </div>
   );
 });

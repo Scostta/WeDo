@@ -332,6 +332,35 @@ test.describe("profile menu", () => {
     await expect(page).toHaveURL(/\/bienvenida$/);
   });
 
+  test("a profile photo from the gallery shows for the group, and can be removed", async ({ page }) => {
+    await signInAs(page, "andres@e2e.test");
+    await page.goto("/ajustes");
+    const card = page.getByText("Tu foto").locator("xpath=ancestor::div[contains(@class,'rounded-card')][1]");
+    await expect(card.getByRole("img")).toHaveCount(0);
+
+    // A 64×48 PNG, as if picked from the gallery.
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAs0lEQVR4nO3PiUEBAABGYUspHSpEKkquckSndEdv3DeMFQzwfxt8BYqyI7tSkj3ZlwM5lLIcybGcSEWqUpNTqUtDzqQp53Ihl9KStlzJtXTkRrrSk74MZCi3cicjGctEpnIvM5nLgzzKkzzLi7zKQt5kKe/yIZ/yJd/yI7/yJytZy79gIYEEEkgggQQSSCCBBBJIIIEEEkgggQQSSCCBBBJIIIEEEkgggQQSSCCBBBLYNrABOvu3Hl5030sAAAAASUVORK5CYII=",
+      "base64",
+    );
+    // Retried: a change before React hydrates Ajustes (no bottom bar to wait for) is lost.
+    await expect(async () => {
+      await page.getByLabel("Elegir una foto").setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: png });
+      await expect(card.getByRole("button", { name: "Cambiar foto" })).toBeVisible({ timeout: 3000 });
+    }).toPass();
+    await expect(card.locator("img")).toHaveAttribute("src", /\/api\/files\/users\/.+\.jpg$/);
+
+    // Everyone in the group sees it instead of the initial: in the header and in Grupo › Miembros.
+    await page.goto(`${CASA}/grupo?vista=miembros`);
+    await expect(header(page).getByRole("button", { name: "Tu perfil y ajustes" }).locator("img")).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: "Andrés" }).locator("img")).toBeVisible();
+
+    await page.goto("/ajustes");
+    await card.getByRole("button", { name: "Quitar" }).click();
+    await expect(card.getByRole("button", { name: "Poner foto" })).toBeVisible();
+    await expect(card.locator("img")).toHaveCount(0);
+  });
+
   test("Ajustes makes a code to open the account on another device", async ({ page, browser }) => {
     await signInAs(page, "lucia@e2e.test");
     await page.goto("/ajustes");

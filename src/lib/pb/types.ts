@@ -1,7 +1,8 @@
 /** Records as PocketBase returns them (see pb/pb_migrations). Dates are PocketBase strings ("" = none). */
 type Base = { id: string };
 
-export type UserRecord = Base & { email: string };
+/** `avatar`: the profile photo's file name ("" = none: their initial). */
+export type UserRecord = Base & { email: string; avatar?: string };
 
 export type GroupRecord = Base & {
   name: string;

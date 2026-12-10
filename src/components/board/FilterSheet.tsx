@@ -23,7 +23,7 @@ const tile = (on: boolean) =>
 
 /** «Filtros» sheet: person, category and status. Changes apply on «Aplicar filtros». */
 export function FilterSheet({ onClose, onEditCategories }: { onClose: () => void; onEditCategories: () => void }) {
-  const { filters, setFilters, members, categories, me, memberName } = useBoard();
+  const { filters, setFilters, members, categories, me, memberName, memberPhoto } = useBoard();
   const [draft, setDraft] = useState<Filters>(filters);
   const set = (patch: Partial<Filters>) => setDraft({ ...draft, ...patch });
   const others = members.filter((m) => m.userId !== me);
@@ -66,7 +66,7 @@ export function FilterSheet({ onClose, onEditCategories }: { onClose: () => void
               Todos
             </button>
             <button type="button" aria-pressed={draft.person === "me"} onClick={() => set({ person: "me" })} className={tile(draft.person === "me")}>
-              <Avatar name={memberName(me)} size={36} />
+              <Avatar name={memberName(me)} photo={memberPhoto(me)} size={36} />
               Yo
             </button>
             {others.map((m) => (
@@ -77,7 +77,7 @@ export function FilterSheet({ onClose, onEditCategories }: { onClose: () => void
                 onClick={() => set({ person: m.userId })}
                 className={tile(draft.person === m.userId)}
               >
-                <Avatar name={m.displayName} size={36} />
+                <Avatar name={m.displayName} photo={m.photo} size={36} />
                 <span className="max-w-full truncate px-1">{m.displayName}</span>
               </button>
             ))}

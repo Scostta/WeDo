@@ -4,8 +4,9 @@ import { UserRound } from "lucide-react";
 export const UNASSIGNED_LABEL = "Sin asignar";
 
 /**
- * People are always a neutral avatar: initial on lavender. The signed-in user's
- * own avatar (header, profile menu) is the dark variant, as in the design.
+ * People are their profile photo, or a neutral avatar: initial on lavender
+ * (never a category color). The signed-in user's own initial (header, profile
+ * menu) is the dark variant, as in the design.
  * The initial is drawn with CSS, not text: it's decoration, and as text it
  * would leak into the visible label of the control around it (WCAG 2.5.3).
  * `name` null: nobody (an unassigned task), a dashed circle with a person icon.
@@ -13,10 +14,13 @@ export const UNASSIGNED_LABEL = "Sin asignar";
 export function Avatar({
   name,
   size = 40,
+  photo = null,
   me = false,
   pending = false,
 }: {
   name: string | null;
+  /** Their photo's URL (users.avatar): shown instead of the initial. */
+  photo?: string | null;
   size?: 20 | 24 | 30 | 36 | 40 | 44 | 48;
   me?: boolean;
   /** A participant who hasn't opened the link yet: dashed outline. */
@@ -39,6 +43,20 @@ export function Avatar({
       >
         <UserRound size={size <= 24 ? 12 : size <= 36 ? 15 : 20} strokeWidth={2} />
       </span>
+    );
+  }
+  if (photo) {
+    return (
+      // A small square photo from PocketBase, already 256 px: next/image would add nothing.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={photo}
+        alt=""
+        aria-hidden
+        loading="lazy"
+        decoding="async"
+        className={`shrink-0 rounded-full bg-avatar object-cover ${sizes[size]} ${pending ? "opacity-60" : ""}`}
+      />
     );
   }
   return (

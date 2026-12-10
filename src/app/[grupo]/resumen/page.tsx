@@ -144,6 +144,7 @@ async function Summary({ params: route, searchParams }: Props) {
     isCurrent && recap.daysAhead ? `${plural(recap.daysAhead, "día", "días")} por delante` : null,
   ].filter(Boolean);
   const name = (userId: string) => data.members.find((m) => m.userId === userId)?.displayName ?? "?";
+  const photo = (userId: string | null) => data.members.find((m) => m.userId === userId)?.photo ?? null;
 
   return (
     <>
@@ -198,7 +199,7 @@ async function Summary({ params: route, searchParams }: Props) {
               <ul className="flex flex-col gap-3">
                 {recap.byPerson.map((p) => (
                   <li key={p.userId} className="flex items-center gap-2.5">
-                    <Avatar name={p.name} size={30} />
+                    <Avatar name={p.name} photo={photo(p.userId)} size={30} />
                     <span className="w-16 truncate text-sm">{p.name}</span>
                     <span aria-hidden className="h-2 flex-1 overflow-hidden rounded-full bg-divider">
                       <span className="block h-full rounded-full bg-primary" style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
@@ -243,7 +244,7 @@ async function Summary({ params: route, searchParams }: Props) {
               {recap.missing.map((t) => (
                 <li key={t.id} className="border-divider not-first:border-t">
                   <Link href={groupPath(active.id, `/tareas?tarea=${t.id}`)} className={`flex min-h-12 items-center gap-2.5 px-3.5 py-2 ${focusRing}`}>
-                    <Avatar name={t.assigneeId ? name(t.assigneeId) : null} size={24} />
+                    <Avatar name={t.assigneeId ? name(t.assigneeId) : null} photo={photo(t.assigneeId)} size={24} />
                     <span className="flex-1 text-sm text-ink">{t.title}</span>
                     {isOverdue(t, now) ? (
                       <span className="rounded-full bg-danger-bg px-2 py-0.5 text-xs font-semibold text-danger">Vencida</span>

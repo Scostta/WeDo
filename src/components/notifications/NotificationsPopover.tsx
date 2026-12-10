@@ -236,7 +236,7 @@ export function NotificationsPopover({ inbox, me, nowIso }: { inbox: Inbox; me: 
           value={me}
           options={inbox.members
             .filter((m) => m.groupId === reassigning.groupId)
-            .map((m) => ({ value: m.userId, label: m.displayName, leading: <Avatar name={m.displayName} size={30} /> }))}
+            .map((m) => ({ value: m.userId, label: m.displayName, leading: <Avatar name={m.displayName} photo={m.photo} size={30} /> }))}
           onPick={(userId) => {
             if (userId !== me) run(() => reassignFromNotification(reassigning.id, userId));
           }}

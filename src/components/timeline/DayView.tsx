@@ -72,7 +72,7 @@ function DayStrip() {
 
 /** «Día»: the 7-day strip and the selected day as a vertical timeline with the «now» line. */
 export function DayView() {
-  const { selected, today, byDay, categories, now, memberName } = useTimeline();
+  const { selected, today, byDay, categories, now, memberName, memberPhoto } = useTimeline();
   const href = useDetailHref();
   const items = dayItems(byDay.get(selected) ?? [], selected === today ? now : null);
   const hasTasks = items.some((it) => it.kind === "task");
@@ -119,7 +119,7 @@ export function DayView() {
                     className={`text-sm font-medium ${t.doneAt ? "text-ink-2 line-through" : "text-ink"}`}
                   />
                   <span className={`flex items-center gap-1.5 text-xs ${late ? "font-semibold text-danger" : "text-ink-2"}`}>
-                    <Avatar name={name} size={20} />
+                    <Avatar name={name} photo={memberPhoto(t.assigneeId)} size={20} />
                     {name ?? UNASSIGNED_LABEL}
                     {note ? ` · ${note}` : ""}
                   </span>

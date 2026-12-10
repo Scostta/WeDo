@@ -100,9 +100,12 @@ describe("groups and members", () => {
     await rejects(bea.collection("group_members").update(anas!.id, { display_name: "X" }));
   });
 
-  it("a person can't read other people's accounts or create accounts", async () => {
-    expect((await bea.collection("users").getFullList()).map((u) => u.id)).toEqual([ids.bea]);
-    await rejects(bea.collection("users").getOne(ids.ana));
+  it("a person sees their own account and their groupmates' (for the photo, never the email); not others; can't create accounts", async () => {
+    const seen = await bea.collection("users").getFullList();
+    expect(seen.map((u) => u.id).sort()).toEqual([ids.ana, ids.bea].sort());
+    expect(seen.find((u) => u.id === ids.ana)!.email).toBeFalsy();
+    await rejects(bea.collection("users").getOne(ids.dani));
+    await rejects(dani.collection("users").getOne(ids.ana));
     const pw = randomBytes(12).toString("hex");
     await rejects(new PocketBase(URL).collection("users").create({ email: `x-${run}@rules.test`, password: pw, passwordConfirm: pw }));
   });

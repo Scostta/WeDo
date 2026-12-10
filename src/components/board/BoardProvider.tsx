@@ -31,6 +31,8 @@ type Board = BoardData & {
   filters: Filters;
   setFilters: (filters: Filters) => void;
   memberName: (userId: string) => string;
+  /** Their profile photo's URL, or null (nobody, or no photo: their initial). */
+  memberPhoto: (userId: string | null) => string | null;
   toggleDone: (task: BoardTask) => void;
   /** Tasks just ticked, still celebrating in their place before folding into «hechas». */
   completing: ReadonlySet<string>;
@@ -105,6 +107,7 @@ export function BoardProvider({
 
   const board = useMemo<Board>(() => {
     const names = new Map(data.members.map((m: Member) => [m.userId, m.displayName]));
+    const photos = new Map(data.members.map((m) => [m.userId, m.photo]));
     const categoryIds = new Set(data.categories.map((c) => c.id));
 
     function run(change: Change, action: () => Promise<ActionResult>) {
@@ -131,6 +134,7 @@ export function BoardProvider({
       filters: effective,
       setFilters,
       memberName: (userId) => names.get(userId) ?? "Alguien",
+      memberPhoto: (userId) => (userId ? (photos.get(userId) ?? null) : null),
       toggleDone: (task) => {
         const done = !task.doneAt;
         if (done) {

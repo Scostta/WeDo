@@ -4,7 +4,8 @@ import type PocketBase from "pocketbase";
 import { getUser } from "@/lib/auth";
 import { anyOf } from "@/lib/pb/filter";
 import { createClient } from "@/lib/pb/server";
-import type { GroupRecord, MemberRecord, TaskRecord } from "@/lib/pb/types";
+import { photoUrl, WITH_PHOTO } from "@/lib/pb/files";
+import type { GroupRecord, MemberRecord, TaskRecord, UserRecord } from "@/lib/pb/types";
 
 export { ACTIVE_GROUP_COOKIE, activeGroupCookie } from "@/lib/group-path";
 
@@ -31,6 +32,8 @@ export type Member = {
   role: Role;
   /** Someone has taken this participant from a device (false: waiting for them to open the link). */
   joined: boolean;
+  /** Their profile photo's URL, or null (their initial). */
+  photo: string | null;
   pendingCount: number;
   /** Tasks assigned to or created by them, done or not (a free participant without any can be removed). */
   taskCount: number;
@@ -90,7 +93,9 @@ export async function getMembers(groupId: string, client?: PocketBase): Promise<
   const pb = client ?? (await createClient());
   const inGroup = pb.filter("group = {:groupId}", { groupId });
   const [members, tasks] = await Promise.all([
-    pb.collection("group_members").getFullList<MemberRecord>({ filter: inGroup, sort: "created" }),
+    pb
+      .collection("group_members")
+      .getFullList<MemberRecord & { expand?: { user?: UserRecord } }>({ filter: inGroup, sort: "created", ...WITH_PHOTO }),
     pb
       .collection("tasks")
       .getFullList<Pick<TaskRecord, "assignee" | "created_by" | "done_at">>({
@@ -116,6 +121,7 @@ export async function getMembers(groupId: string, client?: PocketBase): Promise<
     displayName: m.display_name,
     role: m.role,
     joined: m.joined_at !== "",
+    photo: photoUrl(m.user, m.expand?.user?.avatar),
     pendingCount: pendingBy.get(m.user) ?? 0,
     taskCount: tasksBy.get(m.user) ?? 0,
   }));

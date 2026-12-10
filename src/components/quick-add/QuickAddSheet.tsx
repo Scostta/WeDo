@@ -112,6 +112,7 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
 
   const fields: Fields | null = parsed ? { ...parsed, ...overrides } : null;
   const person = fields?.assigneeId ? (ctx?.members.find((m) => m.userId === fields.assigneeId)?.displayName ?? "Alguien") : null;
+  const personPhoto = ctx?.members.find((m) => m.userId === fields?.assigneeId)?.photo ?? null;
   const category = ctx?.categories.find((c) => c.id === fields?.categoryId) ?? null;
   const when = fields?.dueAt ? formatWhen(fields.dueAt, fields.allDay, new Date(), { separator: " · " }) : null;
   const set = (patch: Partial<Fields>) => setOverrides({ ...overrides, ...patch });
@@ -270,7 +271,7 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
               {(
                 [
                   [<SquareCheckBig key="i" aria-hidden size={18} />, parsed?.title || "Sin título", null],
-                  [<Avatar key="i" name={person} size={30} />, person ?? UNASSIGNED_LABEL, "person"],
+                  [<Avatar key="i" name={person} photo={personPhoto} size={30} />, person ?? UNASSIGNED_LABEL, "person"],
                   [<CalendarDays key="i" aria-hidden size={18} />, when ?? "Sin fecha", "when"],
                   [
                     <span key="i" aria-hidden className={`size-2.5 rounded-full ${category ? CATEGORY_DOT[category.color] : "bg-ink-3"}`} />,
@@ -306,7 +307,7 @@ export function QuickAddSheet({ voice, holding, onClose }: { voice: boolean; hol
             <>
               <div className="flex flex-wrap gap-x-2">
                 <Chip label={`Persona: ${person ?? UNASSIGNED_LABEL}. Cambiar`} onClick={() => setPicker("person")}>
-                  <Avatar name={person} size={30} />
+                  <Avatar name={person} photo={personPhoto} size={30} />
                   {person ?? UNASSIGNED_LABEL}
                 </Chip>
                 <Chip label={`Cuándo: ${when ?? "sin fecha"}. Cambiar`} empty={!when} onClick={() => setPicker("when")}>

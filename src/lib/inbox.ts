@@ -4,14 +4,15 @@ import { anyOf } from "@/lib/pb/filter";
 import type { AppNotification } from "@/lib/notifications";
 import { fromPbDate, fromPbMinutes } from "@/lib/pb/convert";
 import { createClient } from "@/lib/pb/server";
-import type { MemberRecord, NotificationRecord, PrefsRecord, RedemptionRecord, TaskRecord } from "@/lib/pb/types";
+import { photoUrl } from "@/lib/pb/files";
+import type { MemberRecord, NotificationRecord, PrefsRecord, RedemptionRecord, TaskRecord, UserRecord } from "@/lib/pb/types";
 import type { Prefs } from "@/lib/push/deliver";
 
 export type Inbox = {
   items: AppNotification[];
   unread: number;
   /** Members of the groups with a pending assignment (for «Reasignar»). */
-  members: { groupId: string; userId: string; displayName: string }[];
+  members: { groupId: string; userId: string; displayName: string; photo: string | null }[];
 };
 
 export function toAppNotification(n: NotificationRecord): AppNotification {
@@ -70,16 +71,22 @@ export const getInbox = cache(async (): Promise<Inbox> => {
     ...new Set(items.filter((n) => n.type === "assigned" && !n.respondedAt && n.groupId).map((n) => n.groupId!)),
   ];
   const members = groups.length
-    ? await pb.collection("group_members").getFullList<MemberRecord>({
+    ? await pb.collection("group_members").getFullList<MemberRecord & { expand?: { user?: UserRecord } }>({
         filter: anyOf(pb, groups),
-        fields: "group,user,display_name",
+        expand: "user",
+        fields: "group,user,display_name,expand.user.avatar",
       })
     : [];
 
   return {
     items,
     unread: unread.totalItems,
-    members: members.map((m) => ({ groupId: m.group, userId: m.user, displayName: m.display_name })),
+    members: members.map((m) => ({
+      groupId: m.group,
+      userId: m.user,
+      displayName: m.display_name,
+      photo: photoUrl(m.user, m.expand?.user?.avatar),
+    })),
   };
 });
 

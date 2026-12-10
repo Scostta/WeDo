@@ -35,7 +35,7 @@ function sectionName(section: Section) {
 }
 
 function DraggableTask({ task, inOverdue }: { task: BoardTask; inOverdue: boolean }) {
-  const { now, memberName, categories, toggleDone, completing, group } = useBoard();
+  const { now, memberName, memberPhoto, categories, toggleDone, completing, group } = useBoard();
   const celebrating = completing.has(task.id);
   // Celebrating, then folding away (height and opacity) before it moves to «hechas»
   // (where it's a new card: this one is never reused, so `folded` never needs resetting).
@@ -61,6 +61,7 @@ function DraggableTask({ task, inOverdue }: { task: BoardTask; inOverdue: boolea
         {...listeners}
         task={task}
         assigneeName={task.assigneeId ? memberName(task.assigneeId) : null}
+        assigneePhoto={memberPhoto(task.assigneeId)}
         category={category}
         late={isOverdue(task, now)}
         now={now}
@@ -147,7 +148,7 @@ function TaskSection({ section, dragging, forceDoneOpen }: { section: Section; d
 
 /** The task list grouped by category, with drag & drop between categories. */
 export function BoardList() {
-  const { tasks, categories, members, group, filters, me, now, memberName, moveToSection, completing } = useBoard();
+  const { tasks, categories, members, group, filters, me, now, memberName, memberPhoto, moveToSection, completing } = useBoard();
   const [active, setActive] = useState<BoardTask | null>(null);
   // A task that's celebrating stays in its place (as pending) until it folds away.
   const shown = useMemo(
@@ -216,6 +217,7 @@ export function BoardList() {
           <TaskCard
             task={active}
             assigneeName={active.assigneeId ? memberName(active.assigneeId) : null}
+            assigneePhoto={memberPhoto(active.assigneeId)}
             late={isOverdue(active, now)}
             now={now}
             overlay

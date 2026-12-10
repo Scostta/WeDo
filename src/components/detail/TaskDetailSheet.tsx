@@ -171,6 +171,7 @@ export function TaskDetailSheet({
   const late = isOverdue(task, now);
   const when = task.dueAt ? formatWhen(task.dueAt, task.allDay, now, { separator: " · " }) : null;
   const name = (userId: string) => members.find((m) => m.userId === userId)?.displayName ?? "Alguien";
+  const photo = (userId: string | null) => members.find((m) => m.userId === userId)?.photo ?? null;
 
   function submitStep(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -272,7 +273,7 @@ export function TaskDetailSheet({
 
         <div className={card}>
           <Row label="Asignada a" disabled={done} onClick={() => setPicker("assignee")}>
-            <Avatar name={assignee} size={30} />
+            <Avatar name={assignee} photo={photo(task.assigneeId)} size={30} />
             <span className="truncate">{assignee ?? UNASSIGNED_LABEL}</span>
           </Row>
           <Row label="Cuándo" onClick={() => setPicker("when")}>
@@ -372,7 +373,7 @@ export function TaskDetailSheet({
             <ul className="flex flex-col gap-2">
               {task.comments.map((c) => (
                 <li key={c.id} className="flex items-start gap-2">
-                  <Avatar name={name(c.userId)} size={30} />
+                  <Avatar name={name(c.userId)} photo={photo(c.userId)} size={30} />
                   <div className={`${card} flex flex-1 flex-col gap-0.5 rounded-xl px-3 py-2`}>
                     <span className="text-xs text-ink-2">
                       <strong className="font-semibold text-ink">{name(c.userId)}</strong> ·{" "}

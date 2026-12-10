@@ -4,15 +4,24 @@ import { Suspense } from "react";
 import { ChevronLeft } from "lucide-react";
 import { Connections } from "@/components/settings/Connections";
 import { DeviceLinkCard } from "@/components/settings/DeviceLinkCard";
+import { PhotoCard } from "@/components/settings/PhotoCard";
 import { PushCard } from "@/components/settings/PushCard";
 import { SettingsForm } from "@/components/settings/SettingsForm";
 import { focusRing, sheetLabelClass } from "@/components/ui";
+import { getUser } from "@/lib/auth";
+import { getMyGroups } from "@/lib/groups";
 import { getPrefs } from "@/lib/inbox";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
 async function Settings() {
   return <SettingsForm initial={await getPrefs()} />;
+}
+
+/** My photo; without one, the initial of my name in my first group. */
+async function Photo() {
+  const [user, groups] = await Promise.all([getUser(), getMyGroups()]);
+  return <PhotoCard name={groups[0]?.displayName ?? "?"} photo={user.photo} />;
 }
 
 export default function AjustesPage() {
@@ -40,6 +49,9 @@ export default function AjustesPage() {
         <h2 id="account" className={`${sheetLabelClass} px-1`}>
           TU CUENTA
         </h2>
+        <Suspense fallback={<div className="h-36 rounded-card bg-surface" />}>
+          <Photo />
+        </Suspense>
         <DeviceLinkCard />
         <Suspense fallback={<div className="h-40 rounded-card bg-surface" />}>
           <Connections />

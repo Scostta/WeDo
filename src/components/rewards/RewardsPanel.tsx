@@ -30,6 +30,7 @@ export function RewardsPanel({ data, members, groupId }: { data: RewardsData; me
   const [error, setError] = useFlash();
   const [pending, start] = useTransition();
   const name = (userId: string) => members.find((m) => m.userId === userId)?.displayName ?? "Alguien";
+  const photo = (userId: string) => members.find((m) => m.userId === userId)?.photo ?? null;
   const now = new Date();
 
   useRealtimeRefresh(`rewards:${groupId}`, [
@@ -70,7 +71,7 @@ export function RewardsPanel({ data, members, groupId }: { data: RewardsData; me
               const mine = r.userId === data.me;
               return (
                 <li key={r.id} className="flex items-center gap-3 border-divider px-3.5 py-3 not-first:border-t">
-                  <Avatar name={name(r.userId)} size={36} />
+                  <Avatar name={name(r.userId)} photo={photo(r.userId)} size={36} />
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <p className="text-sm leading-snug text-ink">
                       <strong className="font-semibold">{mine ? "Tú" : name(r.userId)}</strong> {mine ? "canjeaste" : "canjeó"}{" "}

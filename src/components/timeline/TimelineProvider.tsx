@@ -22,6 +22,8 @@ type Timeline = TimelineData & {
   /** Tasks of each day of the week, by local day. */
   byDay: Map<string, TimelineTask[]>;
   memberName: (userId: string) => string;
+  /** Their profile photo's URL, or null (nobody, or no photo: their initial). */
+  memberPhoto: (userId: string | null) => string | null;
   moveToDay: (task: TimelineTask, day: string) => void;
   error: string | null;
 };
@@ -97,6 +99,7 @@ export function TimelineProvider({
     const byDay = new Map(days.map((d) => [d, [] as TimelineTask[]]));
     for (const t of tasks) byDay.get(localDay(t.dueAt))?.push(t);
     const names = new Map(data.members.map((m) => [m.userId, m.displayName]));
+    const photos = new Map(data.members.map((m) => [m.userId, m.photo]));
 
     return {
       ...data,
@@ -111,6 +114,7 @@ export function TimelineProvider({
       select: setChosen,
       byDay,
       memberName: (userId) => names.get(userId) ?? "Alguien",
+      memberPhoto: (userId) => (userId ? (photos.get(userId) ?? null) : null),
       moveToDay: (task, day) => {
         if (localDay(task.dueAt) === day) return;
         startTransition(async () => {

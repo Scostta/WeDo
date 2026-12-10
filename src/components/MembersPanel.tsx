@@ -21,7 +21,7 @@ function Count({ n }: { n: number }) {
 function RowContent({ m, me }: { m: Member; me: boolean }) {
   return (
     <>
-      <Avatar name={m.displayName} pending={!m.joined} />
+      <Avatar name={m.displayName} photo={m.photo} pending={!m.joined} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-[15px] font-medium">
           {m.displayName}

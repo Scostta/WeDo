@@ -16,6 +16,7 @@ type Props = {
   task: BoardTask;
   /** null: unassigned. */
   assigneeName: string | null;
+  assigneePhoto?: string | null;
   /** Shown in the «Vencidas» block, where tasks are out of their category. */
   category?: BoardCategory | null;
   late: boolean;
@@ -45,7 +46,7 @@ function Tick({ animate }: { animate: boolean }) {
 
 /** One task in the list. Long press (touch) or drag (mouse) moves it. */
 export const TaskCard = forwardRef<HTMLDivElement, Props>(function TaskCard(
-  { task, assigneeName, category, late, now, onToggle, href, dragging, overlay, celebrating = false, burstColor = null, floatPoints = true, className, ...rest },
+  { task, assigneeName, assigneePhoto = null, category, late, now, onToggle, href, dragging, overlay, celebrating = false, burstColor = null, floatPoints = true, className, ...rest },
   ref,
 ) {
   const done = Boolean(task.doneAt) || celebrating;
@@ -122,7 +123,7 @@ export const TaskCard = forwardRef<HTMLDivElement, Props>(function TaskCard(
         }
       </div>
       <span role="img" aria-label={assigneeName ? `Asignada a ${assigneeName}` : UNASSIGNED_LABEL}>
-        <Avatar name={assigneeName} size={30} />
+        <Avatar name={assigneeName} photo={assigneePhoto} size={30} />
       </span>
     </div>
   );

@@ -33,9 +33,13 @@ export function remindLabel(minutes: number | null): string {
 type Option<T> = { value: T; label: string; leading?: ReactNode };
 
 /** «Asignada a»: the group's members, then «Sin asignar» (null). */
-export function assigneeOptions(members: { userId: string; displayName: string }[]): Option<string | null>[] {
+export function assigneeOptions(members: { userId: string; displayName: string; photo: string | null }[]): Option<string | null>[] {
   return [
-    ...members.map((m) => ({ value: m.userId, label: m.displayName, leading: <Avatar name={m.displayName} size={30} /> })),
+    ...members.map((m) => ({
+      value: m.userId,
+      label: m.displayName,
+      leading: <Avatar name={m.displayName} photo={m.photo} size={30} />,
+    })),
     { value: null, label: UNASSIGNED_LABEL, leading: <Avatar name={null} size={30} /> },
   ];
 }

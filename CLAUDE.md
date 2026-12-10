@@ -81,7 +81,7 @@ docs/
 
 ## Modelo de datos (colecciones de PocketBase)
 
-- `users` (colección de auth de PocketBase; email inventado, sin login propio: las sesiones las da la cuenta de servicio). Las cuentas antiguas con email real siguen funcionando con su sesión.
+- `users` (colección de auth de PocketBase; email inventado, sin login propio: las sesiones las da la cuenta de servicio; `avatar`: la foto de perfil, una para todos sus grupos). Las cuentas antiguas con email real siguen funcionando con su sesión. Ves tu cuenta y la de quien comparte grupo contigo (el email, nunca); cada uno cambia solo su `avatar` y nada más del registro.
 - `groups` (name, icon: un emoji (`isEmoji` en `lib/group-icons.ts`) o vacío = la inicial, invite_code único: va en el enlace `/unirse/…`, created_by). Cualquier miembro cambia nombre e icono; el código y el creador, nadie.
 - `group_members` (group, user, role: `admin` | `member`, display_name, joined_at: vacío = participante libre que aún no ha entrado; nombres únicos en el grupo sin tildes ni mayúsculas)
 - `device_links` (user, code_hash = sha256 del código, used_at, created): códigos de un uso para abrir la cuenta en otro dispositivo; caducan a los 10 min de `created` (reloj de PocketBase). Sin acceso por API.
@@ -114,7 +114,8 @@ Diseño de referencia: **`docs/design/`** (capturas de las 15 pantallas en `pant
 - **Icono del grupo**: un **emoji** elegido con el teclado del móvil, como en WhatsApp: el cuadrado pequeño junto al nombre (en los ajustes del grupo y al crearlo) es un campo que solo acepta un emoji; vacío = la inicial. El color de fondo sale del id del grupo (`groupColor`).
 - **Cabecera común** en las 4 pestañas: a la izquierda «‹ [icono] Nombre del grupo» (vuelve a `/grupos`) y el título; a la derecha la píldora ⭐ con tu saldo de puntos (lleva a Grupo › Premios), la campana (abre los avisos en un popover) y el avatar (abre perfil → Ajustes).
 - **Segunda fila** con los controles propios de cada pantalla: Mías/Todos + filtros (Tareas), Día/Semana (Timeline), semana anterior/siguiente (Resumen), Miembros/Categorías/Premios (Grupo, se abre en Premios).
-- **Regla de color**: el color siempre es la **categoría**. Las personas son siempre **avatares neutros** (inicial sobre `#E9E4F5`). Nunca se mezclan.
+- **Regla de color**: el color siempre es la **categoría**. Las personas son su **foto de perfil** o un **avatar neutro** (inicial sobre `#E9E4F5`), nunca un color de categoría. Nunca se mezclan.
+- **Foto de perfil**: Ajustes › Tu cuenta › «Poner foto» (el móvil ofrece cámara o galería). El navegador la recorta en cuadrado y la reduce a 256 px JPEG (`lib/photo.ts`; así se van también los datos EXIF, como la ubicación) antes de la Server Action. Se ve en todos los `<Avatar>` de personas (`photo`).
 - **Tareas**: agrupadas por categoría. Las vencidas van en un bloque rojo arriba del todo. Las hechas, plegadas al final de cada grupo. Se arrastran entre categorías.
 - **Timeline**: vista Día (tira de 7 días + línea "ahora") y vista Semana (arrastrar una tarea a otro día cambia la fecha).
 - **Filtros**: en un modal (persona, categoría, estado). Los activos se muestran como chips que se quitan con una X.

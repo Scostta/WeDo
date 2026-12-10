@@ -1,10 +1,12 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import type { UserRecord } from "@/lib/pb/types";
+import { photoUrl } from "@/lib/pb/files";
 import { createClient, isNotFound } from "@/lib/pb/server";
 import { isLive, tokenPayload } from "@/lib/pb/session";
 
-export type CurrentUser = { id: string; email: string };
+/** `photo`: the URL of my profile photo, or null (my initial). */
+export type CurrentUser = { id: string; email: string; photo: string | null };
 
 /**
  * The signed-in person, checked with PocketBase (a forged or revoked token is
@@ -19,12 +21,12 @@ export const getUser = cache(async (): Promise<CurrentUser> => {
   if (!isLive(payload)) redirect("/bienvenida");
   let user: UserRecord;
   try {
-    user = await pb.collection("users").getOne<UserRecord>(payload.id, { fields: "id,email" });
+    user = await pb.collection("users").getOne<UserRecord>(payload.id, { fields: "id,email,avatar" });
   } catch (error) {
     if (isNotFound(error) || (error as { status?: number }).status === 401) redirect("/auth/salir");
     throw error;
   }
-  return { id: user.id, email: user.email };
+  return { id: user.id, email: user.email, photo: photoUrl(user.id, user.avatar) };
 });
 
 /**
@@ -36,8 +38,8 @@ export const optionalUser = cache(async (): Promise<CurrentUser | null> => {
   const payload = tokenPayload(pb.authStore.token);
   if (!isLive(payload)) return null;
   try {
-    const user = await pb.collection("users").getOne<UserRecord>(payload.id, { fields: "id,email" });
-    return { id: user.id, email: user.email };
+    const user = await pb.collection("users").getOne<UserRecord>(payload.id, { fields: "id,email,avatar" });
+    return { id: user.id, email: user.email, photo: photoUrl(user.id, user.avatar) };
   } catch (error) {
     if (isNotFound(error) || (error as { status?: number }).status === 401) return null;
     throw error;
